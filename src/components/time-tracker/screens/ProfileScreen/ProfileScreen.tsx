@@ -81,7 +81,7 @@ export function ProfileScreen({
       <div className="grid gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
         <ProfileSidebar
           name={displayName}
-          email={member.email}
+          email={selfProfile.user.email}
           avatarUrl={displayAvatar}
           initials={initials}
           roleColor={roleColor}

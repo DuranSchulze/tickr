@@ -12,6 +12,7 @@ import {
 import { ThemeControls } from '#/components/settings/ThemeSection'
 import { Info } from '../shared/Info'
 import { MemberStatusBadge } from '../shared/MemberStatusBadge'
+import { ChangeEmailDialog } from './ChangeEmailDialog'
 
 export function ProfileSidebar({
   name,
@@ -58,7 +59,7 @@ export function ProfileSidebar({
           )}
         </div>
         <h2 className="m-0 text-2xl font-bold text-foreground">{name}</h2>
-        <p className="m-0 mt-1 text-sm text-smoke">{email}</p>
+        <p className="m-0 mt-1 text-sm break-all text-smoke">{email}</p>
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
           <span
             className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold text-primary-action-foreground"
@@ -87,6 +88,7 @@ export function ProfileSidebar({
           <Palette className="size-3.5" />
           Appearance
         </Button>
+        <ChangeEmailDialog currentEmail={email} />
         <Button
           type="button"
           variant="outline"

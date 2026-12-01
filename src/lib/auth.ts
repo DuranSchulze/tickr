@@ -14,6 +14,7 @@ import { renderVerificationEmail } from '#/lib/server/email-templates/verify-ema
 import { renderResetPasswordEmail } from '#/lib/server/email-templates/reset-password'
 import { allPasswordRulesPass, isBlockedDomain } from '#/lib/auth-validation'
 import { checkAndSendSuspiciousLoginAlert } from '#/lib/server/auth-security.server'
+import { changeSignInEmail } from '#/lib/server/change-sign-in-email.server'
 import { getTrustedOrigins } from '#/lib/server/trusted-origins.server'
 import {
   isMcpEnabled,
@@ -130,6 +131,10 @@ export const auth = betterAuth({
         window: 60,
         max: 5,
       },
+      '/change-sign-in-email': {
+        window: 60,
+        max: 5,
+      },
       // Unauthenticated MCP client registration creates rows; keep it scarce.
       '/oauth2/register': {
         window: 600,
@@ -208,6 +213,7 @@ export const auth = betterAuth({
     },
   },
   plugins: [
+    changeSignInEmail(),
     // MCP pilot: read always, write only when the user approves
     // time_entries:write on the consent page. Opaque tokens are looked up on every call so a
     // disconnect takes effect on the next request (spec REQ-2, Q1).
