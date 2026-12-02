@@ -1,0 +1,58 @@
+# Keep the build context small and free of secrets.
+
+# Dependencies and package-manager state
+node_modules
+**/node_modules
+.pnpm-store
+.pnpm-home
+
+# Secrets: pass env at runtime (compose env_file), never bake it in
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+
+# Build output and caches
+.output
+.nitro
+.tanstack
+.vinxi
+.vite
+.cache
+.turbo
+.eslintcache
+dist
+dist-ssr
+coverage
+.vitest
+*.log
+
+# VCS, CI and editor/agent tooling
+.git
+.github
+.husky
+.vscode
+.idea
+.claude
+.agents
+.harness
+.superdesign
+.do
+
+# Not part of the web server. mobile/package.json stays: pnpm-workspace.yaml
+# lists `mobile`, and the frozen lockfile needs it to resolve.
+mobile/*
+!mobile/package.json
+extension
+appscript
+e2e
+perf
+docs
+*.md
+!README.md
+
+# Docker files themselves
+Dockerfile
+docker-compose*.yml
+.dockerignore

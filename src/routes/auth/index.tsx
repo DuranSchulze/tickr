@@ -18,7 +18,8 @@ import { DevLoginButton } from '#/components/auth/DevLoginButton'
 import { PasswordStrengthChecklist } from '#/components/auth/PasswordStrengthChecklist'
 import ColorBends from '#/components/ColorBends'
 import { cn } from '#/lib/utils'
-import { allPasswordRulesPass, isBlockedDomain } from '#/lib/auth-validation'
+import { isBlockedDomain } from '#/lib/auth-validation'
+import { describeAuthError, validateAuthForm } from '#/lib/auth-form-errors'
 import { getSessionFn } from '#/lib/server/session'
 import { weeklyDepartmentReportId } from '#/lib/time-tracker/weekly-department-report'
 import { dailyReportToken } from '#/lib/time-tracker/daily-report-link'
@@ -132,6 +133,7 @@ function AuthPage() {
   const [loading, setLoading] = useState(false)
   const [nameError, setNameError] = useState('')
   const [emailError, setEmailError] = useState('')
+  const [passwordError, setPasswordError] = useState('')
   const [confirmPasswordError, setConfirmPasswordError] = useState('')
   const [serverError, setServerError] = useState('')
   // Checked → persistent cookie (stays logged in across browser restarts for
@@ -174,23 +176,26 @@ function AuthPage() {
     event.preventDefault()
     setServerError('')
 
-    if (mode === 'signup') {
-      if (nameError || emailError) return
-      if (isBlockedDomain(formEmail)) {
-        setEmailError(
-          'Please use your company or work email. Personal email providers are not permitted.',
-        )
-        return
-      }
-      if (!allPasswordRulesPass(password)) return
-      if (!confirmPassword) {
-        setConfirmPasswordError('Please confirm your password.')
-        return
-      }
-      if (confirmPassword !== password) {
-        setConfirmPasswordError('Passwords do not match.')
-        return
-      }
+    // Check every field at once so the user sees all problems together,
+    // instead of a disabled button that gives no reason.
+    const errors = validateAuthForm({
+      mode,
+      name: formName,
+      email: formEmail,
+      password,
+      confirmPassword,
+    })
+    setNameError(errors.name)
+    setEmailError(errors.email)
+    setPasswordError(errors.password)
+    setConfirmPasswordError(errors.confirmPassword)
+    if (
+      errors.name ||
+      errors.email ||
+      errors.password ||
+      errors.confirmPassword
+    ) {
+      return
     }
 
     setLoading(true)
@@ -214,16 +219,10 @@ function AuthPage() {
             })
 
       if (result.error) {
-        if (mode === 'signup') {
-          setServerError(
-            result.error.message ??
-              'Could not create account. Please try again.',
-          )
-        } else {
-          toast.error('Sign in failed', {
-            description: result.error.message ?? 'Authentication failed',
-          })
-        }
+        const { field, message } = describeAuthError(mode, result.error)
+        if (field === 'email') setEmailError(message)
+        else if (field === 'password') setPasswordError(message)
+        else setServerError(message)
         return
       }
 
@@ -264,9 +263,9 @@ function AuthPage() {
         })
       }
     } catch {
-      toast.error('Something went wrong', {
-        description: 'Please try again.',
-      })
+      setServerError(
+        'Could not reach the server. Check your connection and try again.',
+      )
     } finally {
       setLoading(false)
     }
@@ -437,6 +436,7 @@ function AuthPage() {
                 loading={loading}
                 nameError={nameError}
                 emailError={emailError}
+                passwordError={passwordError}
                 confirmPasswordError={confirmPasswordError}
                 serverError={serverError}
                 rememberMe={rememberMe}
@@ -444,20 +444,25 @@ function AuthPage() {
                 onNameChange={(v) => {
                   setFormName(v)
                   if (nameError) setNameError('')
+                  if (serverError) setServerError('')
                 }}
                 onNameBlur={() => validateName(formName)}
                 onEmailChange={(v) => {
                   setFormEmail(v)
                   if (emailError) setEmailError('')
+                  if (serverError) setServerError('')
                 }}
                 onEmailBlur={() => validateEmail(formEmail)}
                 onPasswordChange={(v) => {
                   setPassword(v)
+                  if (passwordError) setPasswordError('')
                   if (confirmPasswordError) setConfirmPasswordError('')
+                  if (serverError) setServerError('')
                 }}
                 onConfirmPasswordChange={(v) => {
                   setConfirmPassword(v)
                   if (confirmPasswordError) setConfirmPasswordError('')
+                  if (serverError) setServerError('')
                 }}
                 onConfirmPasswordBlur={() =>
                   validateConfirmPassword(confirmPassword)
@@ -466,6 +471,7 @@ function AuthPage() {
                   setMode(m)
                   setNameError('')
                   setEmailError('')
+                  setPasswordError('')
                   setConfirmPassword('')
                   setConfirmPasswordError('')
                   setServerError('')
@@ -616,6 +622,7 @@ function SignInForm({
   loading,
   nameError,
   emailError,
+  passwordError,
   confirmPasswordError,
   serverError,
   rememberMe,
@@ -638,6 +645,7 @@ function SignInForm({
   loading: boolean
   nameError: string
   emailError: string
+  passwordError: string
   confirmPasswordError: string
   serverError: string
   rememberMe: boolean
@@ -653,17 +661,9 @@ function SignInForm({
   onSubmit: (e: React.FormEvent) => void
 }) {
   const isSignup = mode === 'signup'
-  const passwordValid = allPasswordRulesPass(password)
-  const confirmPasswordValid =
-    !isSignup || (confirmPassword.length > 0 && confirmPassword === password)
-  const submitDisabled =
-    loading ||
-    (isSignup &&
-      (!passwordValid ||
-        !confirmPasswordValid ||
-        !!emailError ||
-        !!nameError ||
-        !!confirmPasswordError))
+  // Only block while a request is in flight. Validation runs on submit and
+  // shows a message per field, so the user always learns what to fix.
+  const submitDisabled = loading
 
   // Sliding tab pill: CSS owns the tween, this only measures the active tab.
   // On first paint and resize the position is written without a transition so
@@ -751,6 +751,10 @@ function SignInForm({
         onSubmit={onSubmit}
         className="t-stagger mt-6 grid gap-4"
         autoComplete="on"
+        noValidate
+        // If someone submits before the page's JavaScript loads, POST keeps
+        // the password out of the URL, browser history and server logs.
+        method="post"
       >
         {isSignup && (
           <div
@@ -849,13 +853,24 @@ function SignInForm({
             value={password}
             onChange={(event) => onPasswordChange(event.target.value)}
             autoComplete={isSignup ? 'new-password' : 'current-password'}
+            aria-describedby={passwordError ? 'password-error' : undefined}
+            aria-invalid={!!passwordError}
+            className={cn(
+              passwordError ? 'border-red-500 focus:border-red-500' : '',
+            )}
             required
           />
-          {isSignup && (
-            <p className="text-xs text-smoke">
-              Must be at least 8 characters with uppercase, lowercase, number,
-              and special character.
+          {passwordError ? (
+            <p id="password-error" className="text-xs text-red-500">
+              {passwordError}
             </p>
+          ) : (
+            isSignup && (
+              <p className="text-xs text-smoke">
+                Must be at least 8 characters with uppercase, lowercase, number,
+                and special character.
+              </p>
+            )
           )}
           {isSignup && <PasswordStrengthChecklist password={password} />}
         </div>

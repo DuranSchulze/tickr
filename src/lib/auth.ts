@@ -33,6 +33,8 @@ const REMEMBERED_SESSION_EXPIRES_IN_SECONDS = 60 * 60 * 24 * 30
 const REMEMBERED_SESSION_UPDATE_AGE_SECONDS = 60 * 60 * 24
 /** MCP access tokens are short-lived; disconnect also deletes them outright. */
 const MCP_ACCESS_TOKEN_EXPIRES_IN_SECONDS = 60 * 15
+/** Longest a login waits for the new-device alert before responding anyway. */
+const SUSPICIOUS_LOGIN_WAIT_MS = 8000
 const MCP_RESOURCE = `${process.env.BETTER_AUTH_URL ?? ''}/api/mcp`
 
 function isOAuthProviderPath(path: string): boolean {
@@ -206,8 +208,16 @@ export const auth = betterAuth({
     session: {
       create: {
         after: async (session) => {
-          // Fire-and-forget — never block the login
-          void checkAndSendSuspiciousLoginAlert(session)
+          // Wait for the alert: on Vercel the function can be frozen as soon
+          // as the login response is sent, which would cut off a background
+          // send. It never throws, and known addresses return after one query.
+          // The cap keeps a slow provider from holding up the login.
+          await Promise.race([
+            checkAndSendSuspiciousLoginAlert(session),
+            new Promise((resolve) =>
+              setTimeout(resolve, SUSPICIOUS_LOGIN_WAIT_MS),
+            ),
+          ])
         },
       },
     },

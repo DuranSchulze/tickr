@@ -1,6 +1,12 @@
 import { db } from '#/db'
-import { sessions, users, workspaceMembers, auditLogs } from '#/db/schema'
-import { and, eq, ne, desc, gte } from 'drizzle-orm'
+import {
+  sessions,
+  users,
+  workspaceMembers,
+  auditLogs,
+  userKnownIps,
+} from '#/db/schema'
+import { and, eq, ne, desc, gte, sql } from 'drizzle-orm'
 import { sendEmail } from '#/lib/server/mailer'
 import { renderSuspiciousLoginEmail } from '#/lib/server/email-templates/suspicious-login'
 import type { KnownDevice } from '#/lib/server/email-templates/suspicious-login'
@@ -29,31 +35,59 @@ export async function checkAndSendSuspiciousLoginAlert(session: {
   // Never block the login — wrap everything in a top-level try/catch
   try {
     if (!session.ipAddress) return
+    const ipAddress = session.ipAddress
 
-    // ── 1. Fetch previous sessions for this user ────────────────────────────
-    const previousSessions = await db
-      .select({
-        ipAddress: sessions.ipAddress,
-        userAgent: sessions.userAgent,
-        createdAt: sessions.createdAt,
+    // ── 1. Addresses this user signed in from before ────────────────────────
+    // `user_known_ips` survives sign-out; open sessions cover users who last
+    // signed in before that table existed.
+    const [rememberedIps, previousSessions] = await Promise.all([
+      db
+        .select({
+          ipAddress: userKnownIps.ipAddress,
+          lastSeenAt: userKnownIps.lastSeenAt,
+        })
+        .from(userKnownIps)
+        .where(eq(userKnownIps.userId, session.userId))
+        .orderBy(desc(userKnownIps.lastSeenAt))
+        .limit(50),
+      db
+        .select({
+          ipAddress: sessions.ipAddress,
+          createdAt: sessions.createdAt,
+        })
+        .from(sessions)
+        .where(
+          and(eq(sessions.userId, session.userId), ne(sessions.id, session.id)),
+        )
+        .orderBy(desc(sessions.createdAt))
+        .limit(20),
+    ])
+
+    // Remember this address for next time, whatever we decide below.
+    await db
+      .insert(userKnownIps)
+      .values({ userId: session.userId, ipAddress })
+      .onConflictDoUpdate({
+        target: [userKnownIps.userId, userKnownIps.ipAddress],
+        set: { lastSeenAt: sql`now()` },
       })
-      .from(sessions)
-      .where(
-        and(eq(sessions.userId, session.userId), ne(sessions.id, session.id)),
-      )
-      .orderBy(desc(sessions.createdAt))
-      .limit(20)
 
-    // ── 2. No previous sessions → first-ever login, no baseline to compare ──
-    const knownIps = new Set(
-      previousSessions
-        .map((s) => s.ipAddress)
-        .filter((ip): ip is string => ip !== null),
-    )
+    const seen = [
+      ...rememberedIps.map((r) => ({
+        ipAddress: r.ipAddress,
+        lastSeen: r.lastSeenAt,
+      })),
+      ...previousSessions.flatMap((s) =>
+        s.ipAddress ? [{ ipAddress: s.ipAddress, lastSeen: s.createdAt }] : [],
+      ),
+    ]
+
+    // ── 2. Nothing seen before → first-ever login, no baseline to compare ──
+    const knownIps = new Set(seen.map((s) => s.ipAddress))
     if (knownIps.size === 0) return
 
     // ── 3. IP already known → no alert needed ───────────────────────────────
-    if (knownIps.has(session.ipAddress)) return
+    if (knownIps.has(ipAddress)) return
 
     // ── 4. Rate limit: skip if an alert was already sent in the last hour ───
     const cooldownCutoff = new Date(Date.now() - ALERT_COOLDOWN_MS)
@@ -86,18 +120,19 @@ export async function checkAndSendSuspiciousLoginAlert(session: {
       .limit(1)
 
     // ── 7. Enrich IP with geolocation (optional, degrades gracefully) ────────
-    const geo = await geolocateIp(session.ipAddress)
+    const geo = await geolocateIp(ipAddress)
     const location = geo?.location ?? null
 
-    // ── 8. Build known-devices list (deduplicated, max 5) ───────────────────
+    // ── 8. Build known-devices list (most recent first, deduplicated, max 5) ─
     const knownDevices: KnownDevice[] = []
-    for (const s of previousSessions) {
-      if (!s.ipAddress) continue
+    for (const s of [...seen].sort(
+      (a, b) => b.lastSeen.getTime() - a.lastSeen.getTime(),
+    )) {
       if (knownDevices.some((d) => d.ipAddress === s.ipAddress)) continue
       knownDevices.push({
         ipAddress: s.ipAddress,
         location: null, // skip geo calls for known devices to keep latency low
-        lastSeen: s.createdAt.toISOString(),
+        lastSeen: s.lastSeen.toISOString(),
       })
       if (knownDevices.length >= 5) break
     }
@@ -105,7 +140,7 @@ export async function checkAndSendSuspiciousLoginAlert(session: {
     // ── 9. Render and send the alert email ──────────────────────────────────
     const { subject, html, text } = renderSuspiciousLoginEmail({
       name: user.name,
-      ipAddress: session.ipAddress,
+      ipAddress,
       userAgent: session.userAgent ?? null,
       location,
       timestamp: new Date().toISOString(),

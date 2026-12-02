@@ -16,6 +16,9 @@ export type SendEmailInput = {
   text: string
 }
 
+/** Longest a single provider attempt may take before it counts as failed. */
+const SEND_TIMEOUT_MS = 10_000
+
 /** From address for SMTP (Brevo) — supports any format Brevo accepts. */
 function getSmtpFromAddress(): string {
   return (
@@ -59,8 +62,10 @@ export async function sendEmail(input: SendEmailInput): Promise<void> {
   logLinks(links)
 
   try {
-    await deliverEmail(input)
-    console.info(`[mailer] Delivered "${input.subject}" → ${input.to}`)
+    const delivered = await deliverEmail(input)
+    if (delivered) {
+      console.info(`[mailer] Delivered "${input.subject}" → ${input.to}`)
+    }
   } catch (err) {
     console.error(
       `[mailer] FAILED to send "${input.subject}" → ${input.to}:`,
@@ -88,6 +93,11 @@ async function sendViaSmtp(input: SendEmailInput): Promise<void> {
       user: process.env.SMTP_USER,
       pass: process.env.SMTP_PASS,
     },
+    // Nodemailer's defaults allow minutes per stage; a stuck server would
+    // hold the whole request or cron run until the platform kills it.
+    connectionTimeout: SEND_TIMEOUT_MS,
+    greetingTimeout: SEND_TIMEOUT_MS,
+    socketTimeout: SEND_TIMEOUT_MS,
   })
   await transporter.sendMail({
     from: getSmtpFromAddress(),
@@ -129,6 +139,7 @@ async function sendViaResend(
         content: a.content,
       })),
     }),
+    signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
   })
 
   if (!response.ok) {
@@ -144,7 +155,8 @@ async function sendViaResend(
 // Resend is the primary provider when RESEND_API_KEY is configured.
 // Falls back to SMTP if Resend fails or isn't configured.
 // Throws only when every configured provider failed.
-async function deliverEmail(input: SendEmailInput): Promise<void> {
+// Returns false when no provider is configured (dev only) and nothing was sent.
+async function deliverEmail(input: SendEmailInput): Promise<boolean> {
   const smtpHost = process.env.SMTP_HOST
   const resendApiKey = process.env.RESEND_API_KEY
 
@@ -157,13 +169,13 @@ async function deliverEmail(input: SendEmailInput): Promise<void> {
     console.warn(
       '[mailer] No email provider configured — email not sent (link logged above).',
     )
-    return
+    return false
   }
 
   if (resendApiKey) {
     try {
       await sendViaResend(resendApiKey, input)
-      return
+      return true
     } catch (err) {
       if (!smtpHost) throw err
       console.warn(
@@ -179,6 +191,7 @@ async function deliverEmail(input: SendEmailInput): Promise<void> {
 
   await sendViaSmtp(input)
   console.info('[mailer] Delivered via SMTP fallback.')
+  return true
 }
 
 export async function sendInviteEmail(params: {
