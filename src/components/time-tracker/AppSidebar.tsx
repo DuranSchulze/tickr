@@ -21,6 +21,7 @@ import { AppLogo } from '#/components/ui/AppLogo'
 import { AppearanceDialog } from '#/components/settings/AppearanceDialog'
 import { AnnouncementCard } from '#/features/announcements/AnnouncementCard'
 import { useSignOut } from '#/components/time-tracker/offline/useSignOut'
+import { SyncStatusPill } from './offline/SyncStatusPill'
 import { Button } from '#/components/ui/button'
 
 type NavItem = {
@@ -304,6 +305,9 @@ export const AppSidebar = memo(function ({
       </div>
 
       <div className="mt-auto shrink-0 border-t border-stone px-2.5 py-3">
+        <div className="flex justify-center empty:hidden">
+          <SyncStatusPill workspaceId={workspaceId} compact={collapsed} />
+        </div>
         <div className="flex items-center gap-2">
           <Link
             to="/app/profile"

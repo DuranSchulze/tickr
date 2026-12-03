@@ -23,8 +23,8 @@ import {
 /** Ends the server session left open by an offline logout. */
 export async function completePendingSignOut() {
   try {
-    await authClient.signOut()
-    clearSignOutPending()
+    const result = await authClient.signOut()
+    if (!result.error) clearSignOutPending()
   } catch {
     // still offline: the marker keeps the app signed out until it works
   }

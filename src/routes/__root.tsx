@@ -102,25 +102,24 @@ function ServiceWorkerRegistrar() {
   async function applyUpdate() {
     if (!waiting) return
     setApplying(true)
-    // Wait for an offline sync in this browser to finish first.
-    for (let attempt = 0; attempt < 30; attempt += 1) {
-      // Web Locks are missing in some older WebViews.
-      const locks = (navigator as { locks?: LockManager }).locks
-      const held = locks
-        ? await locks
-            .query()
-            .then((snapshot) => snapshot.held ?? [])
-            .catch(() => [])
-        : []
-      if (!held.some((lock) => lock.name === 'trackly-offline-replay')) break
-      await new Promise((resolve) => setTimeout(resolve, 1000))
+    function activate() {
+      navigator.serviceWorker.addEventListener(
+        'controllerchange',
+        () => window.location.reload(),
+        { once: true },
+      )
+      waiting?.postMessage({ type: 'SKIP_WAITING' })
     }
-    navigator.serviceWorker.addEventListener(
-      'controllerchange',
-      () => window.location.reload(),
-      { once: true },
-    )
-    waiting.postMessage({ type: 'SKIP_WAITING' })
+    // Queue behind the same lock used by replay, regardless of its duration.
+    // Older WebViews without Web Locks keep the existing update behavior.
+    const locks = (navigator as { locks?: LockManager }).locks
+    try {
+      if (locks?.request)
+        await locks.request('trackly-offline-replay', activate)
+      else activate()
+    } catch {
+      setApplying(false)
+    }
   }
 
   if (!waiting) return null

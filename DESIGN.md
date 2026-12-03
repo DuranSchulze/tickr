@@ -473,3 +473,190 @@ Full-width sections flow vertically in a single max-width 1280px centered column
   --shadow-subtle-7: rgb(235, 232, 228) 0px 0px 0px 0.5px inset;
 }
 ```
+
+---
+
+# Trackly design record
+
+This is a design record, not approval. The workflow gate covers the revision it binds. The ElevenLabs reference above is preserved as the visual source; Trackly's adaptation decisions live in [`docs/ui-design-system.md`](docs/ui-design-system.md) and are implemented in [`src/styles.css`](src/styles.css).
+
+## Project design context
+
+### Frontends
+
+| Frontend                         | Stack                                             | Coverage                            |
+| -------------------------------- | ------------------------------------------------- | ----------------------------------- |
+| Web app (`src/`)                 | React 19.2.5, TanStack Start 1.167.39, Vite 8.0.8 | Documented here; TIM-19 target      |
+| Android shell (`mobile/`)        | Capacitor 8.6.0 WebView of the same web build     | Shares this record                  |
+| Browser extension (`extension/`) | Vanilla JS, CSS, HTML side panel                  | Separate frontend; not covered here |
+
+### Detected stack
+
+| Area                      | Detected                                                                                              | Evidence                                                                                      |
+| ------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Framework and version     | React 19.2.5, TanStack Start 1.167.39, Vite 8.0.8 (installed versions)                                | `package.json`, `node_modules`, `vite.config.ts`                                              |
+| Router                    | TanStack Router 1.168.21, file-based routes                                                           | `src/router.tsx`, `src/routeTree.gen.ts`, `src/routes/`                                       |
+| Language                  | TypeScript 5.9.3                                                                                      | `package.json`, `tsconfig.json`                                                               |
+| Styling and tokens        | Tailwind CSS 4.2.2 via `@tailwindcss/vite`; CSS custom properties; `tw-animate-css`                   | `src/styles.css`, `vite.config.ts`, `package.json`                                            |
+| Component library         | shadcn/ui (`radix-vega`), `radix-ui` 1.4.3, local primitives                                          | `components.json`, `src/components/ui/`, `package.json`                                       |
+| Animation                 | `motion` 12.40.0 plus a shared CSS motion scale                                                       | `package.json`, `src/styles.css`, `src/components/time-tracker/dashboard/InputSection.tsx`    |
+| Icons and assets          | `lucide-react` 0.577.0, `@tabler/icons-react` 3.41.1                                                  | `package.json`, `components.json`, `extension/icons/`, `public/`                              |
+| Fonts                     | `@fontsource-variable` Inter, Roboto, DM Sans, Nunito, Work Sans; five `data-font` presets            | `package.json`, `src/styles.css`                                                              |
+| Data and state            | TanStack Query, TanStack Form, `zod`; encrypted IndexedDB offline stores                              | `package.json`, `src/lib/time-tracker/offline-db.ts`, `src/lib/time-tracker/offline-store.ts` |
+| Testing and visual checks | Vitest 3.2.4, Testing Library, `fake-indexeddb` 6.2.5, Playwright 1.60.0; no visual-regression tool   | `package.json`, `vitest.config.ts`, `e2e/offline.e2e.ts`                                      |
+| Accessibility tooling     | Partial: ARIA roles, live regions, and focus styles in components; no axe or `eslint-plugin-jsx-a11y` | offline components, `eslint.config.js`, `package.json`                                        |
+| Android shell             | Capacitor 8.6.0 WebView of the web build                                                              | `mobile/package.json`, `mobile/android/`                                                      |
+
+Design implications:
+
+- Reuse the tokens in `src/styles.css` and the shadcn primitives in `src/components/ui/`; do not introduce a second visual layer for offline work.
+- The offline surfaces already reuse the Editorial hierarchy through `SyncStatusPill`, `OfflineBanner`, `SyncIssuesDrawer`, `OfflineSaveErrorDialog`, `OfflineSignInGate`, and `OfflineAwareErrorComponent`.
+- Use the shared motion scale (`--duration-*`, `--ease-*`) or CSS transitions; keep the reduced-motion path.
+- Installed versions come from `node_modules`. The Android WebView version varies by device and must be recorded in QA.
+
+### Motion standards
+
+These are the defaults for every surface. Apply them with `motion` or CSS and respect `prefers-reduced-motion` without hiding content.
+
+| Rule                 | Standard                   |
+| -------------------- | -------------------------- |
+| Entrances            | ease-out                   |
+| Dropdowns            | 150-250ms                  |
+| List rows            | 30ms stagger               |
+| Press                | scale 0.97                 |
+| Moving knobs         | stretch 12%                |
+| Details settling     | stagger                    |
+| Object movement      | arcs                       |
+| Success confirmation | pulse                      |
+| Moves                | ease-in-out                |
+| Popovers             | start at 0.95              |
+| Enter and exit       | from and to the trigger    |
+| Everyday UI          | no bounce                  |
+| Help surfaces        | no tween while open        |
+| Exits                | 20% shorter than entrances |
+| State changes        | overlap old and new        |
+| Reveals and color    | masks                      |
+| Icons                | crossfade with slight blur |
+| Past bounds          | rubber band                |
+| Shared elements      | reuse the same `layoutId`  |
+
+Evidenced position and deviations:
+
+- The app scale is already close to the defaults: dropdowns open at 250ms and close at 150ms, modals open at 250ms and close at 150ms, and popovers start at `--scale-medium: 0.97` (`src/styles.css` L255-318).
+- The landing page keeps its own identity: `--landing-ease: cubic-bezier(0.2, 0, 0, 1)` at 140/360/620ms (`src/styles.css` L24-36). This is a deliberate marketing-surface deviation; do not copy it into app surfaces.
+- Reconcile two small deviations in new work: `--duration-stagger: 40ms` versus the 30ms default, and `active:scale-95` / `active:scale-[0.99]` in `FeedbackForm.tsx` and the performance cards versus the 0.97 press default.
+- `--ease-bounce` exists for rare celebrations. Everyday UI must not bounce.
+- `prefers-reduced-motion` is handled globally (`src/styles.css` L688-692, L716-726, L913-923, L926-936): animations and transitions are removed or shortened, while content stays visible.
+
+## Design assessment
+
+| Area                    | State    | Evidence                                                                                                 | Gap                                                                                  |
+| ----------------------- | -------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Design tokens and theme | existing | `src/styles.css`, [`docs/ui-design-system.md`](docs/ui-design-system.md) section 2                       | Dark mode is a documented Trackly adaptation; three documents hold related decisions |
+| Typography              | existing | Five `data-font` presets, `docs/ui-design-system.md` sections 2.5-2.6                                    | None material                                                                        |
+| Color and contrast      | partial  | `docs/ui-design-system.md` section 4.2; status colours in `.superdesign/design-system.md`                | Accent-as-text remains low contrast; `ash` is footnote-only                          |
+| Spacing and layout      | existing | Radius, elevation, and spacing tokens in `src/styles.css`                                                | Project baseline says 40px touch targets; offline controls use `min-h-11` (44px)     |
+| Component library       | existing | `components.json`, `src/components/ui/`, `radix-ui`                                                      | No component catalog or Storybook                                                    |
+| Component states        | partial  | `SyncStatusPill`, `SyncIssuesDrawer`, dialogs implement focus, disabled, busy, empty, and error states   | No documented state matrix for the shared primitives                                 |
+| Responsive behavior     | partial  | `sm:` and `lg:` in `Navbar.tsx` and `SyncStatusPill.tsx`; breakpoints in `.superdesign/design-system.md` | Breakpoints are not consolidated in the design record                                |
+| Motion                  | existing | Shared `--duration-*` / `--ease-*` scale and reduced-motion rules in `src/styles.css`                    | 40ms stagger and 0.95/0.99 press scales deviate from the defaults                    |
+| Content and microcopy   | existing | Offline copy in `OfflineBanner`, `OfflineSignInGate`, `SyncIssuesDrawer`, `useSignOut`                   | Review new strings for the same plain, specific tone                                 |
+| Accessibility           | partial  | `aria-live`, `role="status"`, `role="alertdialog"`, focus-visible rings, 44px targets                    | No automated axe or `jsx-a11y` check; contrast deviation remains                     |
+| Design documentation    | partial  | This record, `docs/ui-design-system.md`, `.superdesign/design-system.md`                                 | Decisions are split across three files                                               |
+
+## Improvement plan
+
+| Priority | Step                                                                  | Why                                                                                  | Verification                                                                                          |
+| -------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| 1        | Adopt one motion and press standard for app surfaces                  | New offline controls should not invent timings or press scales                       | Compare against the table above; confirm reduced motion still works                                   |
+| 2        | Add automated accessibility checks                                    | Offline flows rely on manual review and carry payroll consequences                   | Add axe or `eslint-plugin-jsx-a11y` and run it in `pnpm lint` / CI                                    |
+| 3        | Consolidate the breakpoint and touch-target policy                    | 40px and 44px baselines coexist                                                      | Document one policy and apply it from 360px up                                                        |
+| 4        | Document the state matrix for Button, Dialog, Drawer, and status pill | States are implemented ad hoc                                                        | Review each primitive against default, hover, focus, active, disabled, loading, empty, error, success |
+| 5        | Converge the design documents                                         | `DESIGN.md`, `docs/ui-design-system.md`, and `.superdesign/design-system.md` overlap | Link sections or merge; confirm no conflicting guidance                                               |
+
+## Offline time tracking reliability (TIM-19)
+
+- Spec: [`context-spec.md`](.harness/tim-19-offline-reliability/context-spec.md), workflow: none yet
+- Requirements in scope: REQ-1 to REQ-9; revision 2026-12-03
+
+### Users and goal
+
+- The surface serves a signed-in member whose connection drops during work. They must keep tracking, know that their work is saved locally, and trust that accepted records appear once after reconnecting. Payroll depends on the captured times; shared-device users depend on isolation between accounts.
+- Observable success signal from the spec: after reconnect, each accepted capture produces one server entry with the owner, timestamps, and selections intact, and the member can review or discard anything the server rejected. No metric is invented here.
+
+### Directions considered
+
+| Direction                                                            | Gain                                             | Loss                                                                                    | Who bears the cost   | Fit                                                            |
+| -------------------------------------------------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------- | -------------------- | -------------------------------------------------------------- |
+| Keep the existing Editorial offline surfaces (recommended, proposed) | Consistent with the app, already wired, low risk | The sync pill shares the nav with the "Workspace live" chip and needs a clear hierarchy | Members              | High: matches the current implementation and the approved spec |
+| Add a dedicated offline dashboard or full-screen offline mode        | Stronger offline clarity                         | New navigation and layout that duplicate the tracker; outside the approved scope        | Members and the team | Low                                                            |
+| Use transient toasts only                                            | Less persistent chrome                           | Status and rejected work become undiscoverable; payroll trust suffers                   | Payroll and members  | Low                                                            |
+
+### Chosen direction
+
+Keep the current Editorial hierarchy and visual language: a persistent `SyncStatusPill` in the app nav, an `OfflineBanner` on `/app`, and a `SyncIssuesDrawer` for pending and rejected work. Status is always conveyed by text and icon, never colour alone. No new component, token, or motion identity is introduced.
+
+### Layout and components
+
+- `SyncStatusPill` (`src/components/time-tracker/offline/SyncStatusPill.tsx`, mounted in `src/components/time-tracker/Navbar.tsx`):
+  - Online and synced: `Cloud` icon, "Synced", eggshell surface, smoke text.
+  - Online with pending work: `RefreshCw` icon, "N pending".
+  - Offline: `CloudOff` icon, "Offline" or "Offline · N pending", warm-taupe surface.
+  - Attention: `AlertTriangle` icon, "N need review", destructive tint.
+  - Below 640px the label compacts to a count, `!`, or "Off"; the target is at least 44px; the button has an accessible name and opens `SyncIssuesDrawer`.
+- `OfflineBanner` (`src/components/time-tracker/offline/OfflineBanner.tsx`, rendered by `src/routes/app.tsx`): offline notice, "Back online. Refreshing your workspace...", and a stale-catalog line after seven days from `isCatalogStale`. It is hidden when online unless the app booted offline.
+- `SyncIssuesDrawer` (`src/components/time-tracker/offline/SyncIssuesDrawer.tsx`): sections for "Needs review", "Check the time", and "Waiting to sync"; empty copy "Nothing waiting."; actions Retry, Send corrected time, Discard with an inline permanent-discard confirmation, and Sync now when online. Each item can show a support ID.
+- `OfflineSaveErrorDialog` (`src/components/time-tracker/offline/OfflineSaveErrorDialog.tsx`): blocking `alertdialog` for a local storage write failure, with Close and Try again; the draft stays available.
+- `OfflineSignInGate` (`src/components/time-tracker/offline/OfflineSignInGate.tsx`): separate copy for an expired snapshot and a missing snapshot, plus the pending-change count and Try again / Sign in.
+- `OfflineAwareErrorComponent` (`src/components/time-tracker/offline/OnlineRequired.tsx`, set as the router default error component in `src/router.tsx`): "Online required" for screens that are not kept offline.
+- `useSignOut` (`src/components/time-tracker/offline/useSignOut.tsx`): unsynced-work warning with the count, Cancel, Export, and Sign out anyway; sign-out wipes local data.
+- Cached reads: own timesheet data comes from the persisted Query cache and `pendingDisplay` entries (`src/lib/time-tracker/offline-cache.ts`, `src/lib/time-tracker/pending-entries.ts`); cached catalogs remain usable for capture.
+
+Microcopy stays plain and specific, for example "Your work is saved on this device and syncs when you reconnect." Avoid blame, "oops", and vague failure messages.
+
+### States and responsive behavior
+
+- Default, hover, focus, active, disabled, loading, empty, error, and success:
+  - Focus uses the shared `focus-visible:ring` treatment.
+  - Busy actions disable the affected control and show progress through the existing button states.
+  - Empty queue reads "Nothing waiting."
+  - Local write failure opens `OfflineSaveErrorDialog`; server rejection appears under "Needs review"; success is "Synced" after acknowledgement.
+- Responsive:
+  - Below 640px: compact status pill, full-width banner, and stacked drawer content.
+  - 640-1023px: header and mobile nav, with the pill in the header.
+  - 1024px and up: sidebar plus the nav pill. The "Workspace live" chip is `lg` and up.
+  - Offline controls use `min-h-11` (44px) and the layout supports 360px width without horizontal page scroll.
+- Motion: status changes are text swaps, not looping animation; the drawer and dialogs use the shared 250ms open / 150ms close panel motion; reduced motion follows the global CSS rules. Do not add a repeated pulse to the pill or banner.
+
+### Accessibility
+
+- Keyboard path: the pill is a button; the drawer and dialogs trap and restore focus through their primitives; Retry, Send corrected time, Discard, Keep, and Sync now are reachable in reading order; the inline discard confirmation keeps focus in context.
+- Names and announcements: `aria-label="Sync status: {label}. Open sync details."`, a polite `aria-live` live region for the status label, `role="status"` for banners and gates, and `role="alertdialog"` for blocking errors and sign-out.
+- Contrast: status is text plus icon, not colour alone; destructive tint is reserved for review items; follow the accent-as-text guidance in `docs/ui-design-system.md` section 4.2 and do not use `ash` for essential copy.
+- Known limits: no automated accessibility tooling; screen-reader announcement cadence for rapidly changing counts must be checked in QA.
+
+### Assets and references
+
+- Icons from `lucide-react`: `AlertTriangle`, `Cloud`, `CloudOff`, `RefreshCw`, `Clock`, `Download`.
+- Primitives from `src/components/ui/`: `Button`, `Dialog`, `Drawer`; toast feedback comes from `src/lib/toast.ts`.
+- Decisions: [`docs/ui-design-system.md`](docs/ui-design-system.md), [`.superdesign/design-system.md`](.superdesign/design-system.md), and the reference above.
+
+Open questions:
+
+| Question                                                     | Impact | Recommended answer                                                                    |
+| ------------------------------------------------------------ | ------ | ------------------------------------------------------------------------------------- |
+| Should the pill render for a member with no offline data?    | 2      | No. Keep returning `null` so the nav has no status chrome without saved offline work. |
+| Should the nav keep both "Workspace live" and the sync pill? | 2      | Yes. They answer different questions: workspace presence versus locally saved work.   |
+| Should the Android shell add a native offline indicator?     | 3      | No. Reuse the web pill and banner, then verify them in the WebView.                   |
+
+### Design acceptance checks
+
+- [REQ-1] After an offline timer and manual entry, both stay visible as pending with their original times and selections. A simulated storage failure shows `OfflineSaveErrorDialog` with Try again and keeps the draft.
+- [REQ-2] The pill reports "Synced" only after acknowledgement, and no duplicate row is visible for a retried mutation.
+- [REQ-3] A rejected timer start and its dependent stop appear under "Needs review" with the rejection reason. Retry keeps the same mutation identity, Discard requires the inline confirmation, and an unrelated pending item can still sync.
+- [REQ-4] With queued work, reconnect while on the own timesheet. The nav pill and `SyncIssuesDrawer` show the outcome without returning to the tracker; a failed reachability check leaves the work queued.
+- [REQ-5] After capture and reload offline, the pill reads "Offline · N pending" (or the compact count), and the polite live region announces the label.
+- [REQ-6] Offline boot shows `OfflineBanner` and no onboarding redirect. A missing or expired snapshot shows `OfflineSignInGate` with the matching copy and the pending count.
+- [REQ-7] The own timesheet renders cached entries, cached selections remain usable for capture, and analytics shows the "Online required" card.
+- [REQ-8] Sign-out with unsynced work shows the count and Cancel / Export / Sign out anyway. After sign-out, a second account sees none of the first account's tracker, entries, or queue.
+- [REQ-9] An Android WebView relaunch shows the cached tracker with the offline status. Online timer start/stop, manual entry, and timesheet reads still pass on the same revision.

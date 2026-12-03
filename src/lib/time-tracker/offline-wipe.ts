@@ -36,52 +36,22 @@ function clearOfflineKeys(storage: Storage) {
   for (const key of keys) storage.removeItem(key)
 }
 
-async function clearShellCache() {
-  // Ask the worker (it owns the cache name), and clear directly as a fallback.
-  // `serviceWorker` is absent on insecure origins and in some WebViews.
-  const container =
-    typeof navigator !== 'undefined'
-      ? (navigator as { serviceWorker?: ServiceWorkerContainer }).serviceWorker
-      : undefined
-  const controller = container?.controller
-  if (controller) {
-    await new Promise<void>((resolve) => {
-      const channel = new MessageChannel()
-      const timer = setTimeout(resolve, 1000)
-      channel.port1.onmessage = () => {
-        clearTimeout(timer)
-        resolve()
-      }
-      controller.postMessage({ type: 'CLEAR_OFFLINE_SHELL' }, [channel.port2])
-    })
-  }
-  if (typeof caches !== 'undefined') {
-    const names = await caches.keys()
-    await Promise.all(
-      names.filter((n) => n.endsWith('-shell')).map((n) => caches.delete(n)),
-    )
-  }
-}
-
-/** Removes every offline queue, cache, key, snapshot and setting on this device. */
+/** Removes the member's offline data. The public shell displays the sign-in gate. */
 export async function wipeLocalData(queryClient?: QueryClient): Promise<void> {
   setOnlineCacheOwner(null)
   setCatalogSavedAt(null)
   clearOfflineStoreMirrors()
-  const results = await Promise.allSettled([
-    deleteOfflineDatabase(),
-    clearShellCache(),
-  ])
   try {
+    await deleteOfflineDatabase()
+  } finally {
     clearOfflineSettings()
-    clearOfflineKeys(localStorage)
-    clearOfflineKeys(sessionStorage)
-  } catch {
-    // storage unavailable: nothing stored there either
-  }
-  queryClient?.clear()
-  for (const result of results) {
-    if (result.status === 'rejected') throw result.reason
+    try {
+      clearOfflineKeys(localStorage)
+      clearOfflineKeys(sessionStorage)
+    } catch {
+      // storage unavailable: nothing stored there either
+    }
+    queryClient?.clear()
   }
 }
 

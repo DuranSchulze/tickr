@@ -19,6 +19,7 @@ import {
 import { AppSidebar } from './AppSidebar'
 import { BirthdayCelebration } from './BirthdayCelebration'
 import { MobileNav } from './MobileNav'
+import { SyncStatusPill } from './offline/SyncStatusPill'
 import { fireSideCannons } from '#/components/ui/confetti'
 import type { Workspace } from '#/lib/time-tracker/types'
 import { SubscriptionStatusBanner } from '#/components/subscription/SubscriptionStatusBanner'
@@ -231,7 +232,8 @@ export function AppShell({
               userId={user.id}
               userName={user.name}
             />
-            <div className="flex h-14 shrink-0 items-center justify-end border-b border-stone px-3 lg:hidden print:hidden">
+            <div className="flex h-14 shrink-0 items-center justify-end gap-2 border-b border-stone px-3 lg:hidden print:hidden">
+              <SyncStatusPill workspaceId={workspace.id} />
               <MobileNav
                 workspaceName={workspace.name}
                 userEmail={user.email}

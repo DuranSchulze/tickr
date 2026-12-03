@@ -49,9 +49,17 @@ describe.skipIf(!connectionString)('client_mutation_id on PostgreSQL', () => {
   })
 
   it('does not constrain online entries without an id', async () => {
-    const nulls = await client.query<{ n: number }>(
-      'select count(*)::int as n from time_entries where client_mutation_id is null',
+    const nulls = await client.query<{ client_mutation_id: string | null }>(
+      `insert into time_entries
+         (id, workspace_id, workspace_member_id, description, started_at)
+       select fixture.id, member.workspace_id, member.id, 'online dedupe test', now()
+       from (select id, workspace_id from workspace_members limit 1) member
+       cross join (values ('online_dedupe_a'), ('online_dedupe_b')) fixture(id)
+       returning client_mutation_id`,
     )
-    expect(nulls.rows[0].n).toBeGreaterThan(1)
+    expect(nulls.rows).toEqual([
+      { client_mutation_id: null },
+      { client_mutation_id: null },
+    ])
   })
 })

@@ -36,11 +36,37 @@ export const Route = createFileRoute('/app/timesheet')({
   }),
   loaderDeps: ({ search }) => search,
   beforeLoad: async ({ context }) => {
-    await fetchFreshWorkspaceAuthorization(context.queryClient)
+    if (!context.offlineSnapshot) {
+      await fetchFreshWorkspaceAuthorization(context.queryClient)
+    }
   },
   loader: async ({ context, deps }) => {
+    const queryKey = trackerKeys.timesheet(deps)
+    if (context.offlineSnapshot) {
+      type Timesheet = Awaited<ReturnType<typeof getTimesheetFn>>
+      const { memberId, workspace } = context.offlineSnapshot.data
+      const isOwnView =
+        (!deps.memberId || deps.memberId === memberId) &&
+        !deps.departmentId &&
+        !deps.q
+      const ownQuery = { ...deps, memberId }
+      const cached = isOwnView
+        ? (context.queryClient.getQueryData<Timesheet>(queryKey) ??
+          context.queryClient.getQueryData<Timesheet>(
+            trackerKeys.timesheet(ownQuery),
+          ))
+        : undefined
+      const timesheet =
+        cached?.viewer?.workspaceId === workspace.id &&
+        cached.viewer.memberId === memberId
+          ? cached
+          : undefined
+      if (!timesheet)
+        throw new Error('This timesheet week is not saved offline.')
+      return { timesheet }
+    }
     const timesheet = await context.queryClient.ensureQueryData({
-      queryKey: trackerKeys.timesheet(deps),
+      queryKey,
       queryFn: () => getTimesheetFn({ data: deps }),
       staleTime: 30_000,
     })

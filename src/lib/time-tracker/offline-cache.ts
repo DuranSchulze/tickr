@@ -72,14 +72,21 @@ type TimesheetLike = {
   memberOptions: Array<{ id: string }>
 }
 
-/** Own row only, recent weeks only, default (unfiltered) view only. */
+/** Own row only, from the default view or an explicit self selection. */
 export function trimTimesheet(
   deps: Record<string, unknown> | undefined,
   data: TimesheetLike,
   memberId: string,
   now = Date.now(),
 ) {
-  if (deps && (deps.memberId || deps.departmentId || deps.q)) return null
+  if (
+    deps &&
+    ((deps.memberId && deps.memberId !== memberId) ||
+      deps.departmentId ||
+      deps.q)
+  ) {
+    return null
+  }
   if (Date.parse(data.weekStart) < now - TIMESHEET_DAYS * DAY_MS) return null
   const own = data.members.filter((m) => m.id === memberId)
   if (own.length === 0) return null
