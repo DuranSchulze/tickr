@@ -13,7 +13,7 @@
  *
  * Bump CACHE_VERSION to roll out changes to every installed client.
  */
-const CACHE_VERSION = 'trackly-v2'
+const CACHE_VERSION = 'trackly-v3'
 const STATIC_CACHE = `${CACHE_VERSION}-static`
 const ASSET_CACHE = `${CACHE_VERSION}-assets`
 const SHELL_CACHE = `${CACHE_VERSION}-shell`
@@ -97,14 +97,6 @@ self.addEventListener('message', (event) => {
   const type = event.data && event.data.type
   if (type === 'SKIP_WAITING') {
     void self.skipWaiting()
-  } else if (type === 'CLEAR_OFFLINE_SHELL') {
-    // Logout wipe (REQ-8): drop the cached shell; assets hold no user data.
-    event.waitUntil(
-      caches.delete(SHELL_CACHE).then(() => {
-        lastShellRefresh = 0
-        if (event.ports[0]) event.ports[0].postMessage({ ok: true })
-      }),
-    )
   }
 })
 
@@ -118,10 +110,15 @@ async function cacheFirstAsset(request) {
 }
 
 async function navigate(event, url) {
+  const isApp = url.pathname === '/app' || url.pathname.startsWith('/app/')
   try {
-    const response = await fetch(event.request)
+    // Authenticated HTML must never be recovered from the HTTP cache after
+    // a local sign-out. Offline app navigation uses the neutral shell only.
+    const response = isApp
+      ? await fetch(event.request, { cache: 'no-store' })
+      : await fetch(event.request)
     if (
-      url.pathname.startsWith('/app') &&
+      isApp &&
       response.ok &&
       Date.now() - lastShellRefresh > SHELL_REFRESH_MS
     ) {
@@ -129,7 +126,7 @@ async function navigate(event, url) {
     }
     return response
   } catch {
-    if (url.pathname === '/app' || url.pathname.startsWith('/app/')) {
+    if (isApp) {
       const shell = await caches.match(SHELL_URL, { cacheName: SHELL_CACHE })
       if (shell) return shell
     }

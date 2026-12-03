@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useCallback, useMemo } from 'react'
 import { AnalyticsScreen } from '#/components/time-tracker/analytics/AnalyticsScreen'
+import { OfflineAwareErrorComponent } from '#/components/time-tracker/offline/OnlineRequired'
 import type {
   AnalyticsQuery,
   AnalyticsScopeSearch,
@@ -82,6 +83,9 @@ export const Route = createFileRoute('/app/analytics')({
   }),
   loaderDeps: ({ search }) => resolveQuery(search),
   beforeLoad: async ({ context }) => {
+    if (typeof window !== 'undefined' && !navigator.onLine) {
+      throw new Error('Analytics requires a connection.')
+    }
     await fetchFreshWorkspaceAuthorization(context.queryClient)
   },
   loader: async ({ context, deps }) => {
@@ -101,6 +105,7 @@ export const Route = createFileRoute('/app/analytics')({
   },
   staleTime: 60_000,
   component: AnalyticsRoute,
+  errorComponent: OfflineAwareErrorComponent,
 })
 
 // oxlint-disable-next-line react/only-export-components

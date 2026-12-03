@@ -77,6 +77,7 @@ export const Route = createFileRoute('/app')({
     // Without a connection, never ask the server: a failed request must not
     // look like a signed-out session.
     if (isClient() && !navigator.onLine) {
+      if (isSignOutPending()) throw new OfflineGateError('none', 0)
       return {
         session: null,
         offlineSnapshot: await bootFromSnapshot<AppLoaderData>(

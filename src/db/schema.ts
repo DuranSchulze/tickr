@@ -139,6 +139,28 @@ export const sessions = pgTable(
   (table) => [index('sessions_user_id_idx').on(table.userId)],
 )
 
+/**
+ * Addresses each user has signed in from. Sessions are deleted on sign-out,
+ * so they cannot tell a returning device from a new one; this table can.
+ * Used by the new-device alert in `auth-security.server.ts`.
+ */
+export const userKnownIps = pgTable(
+  'user_known_ips',
+  {
+    userId: varchar('user_id', { length: 30 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    ipAddress: text('ip_address').notNull(),
+    firstSeenAt: timestamp('first_seen_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.ipAddress] })],
+)
+
 export const accounts = pgTable(
   'accounts',
   {

@@ -105,7 +105,7 @@ describe('what may be stored offline (C15)', () => {
     ).toBeUndefined()
   })
 
-  it('keeps only the own row of the default timesheet view', () => {
+  it('keeps only the own row of the default and self-selected timesheet views', () => {
     const sheet = {
       weekStart: new Date(NOW - 3 * DAY).toISOString().slice(0, 10),
       members: [
@@ -128,6 +128,9 @@ describe('what may be stored offline (C15)', () => {
     }
     expect(kept.members.map((m) => m.id)).toEqual(['me'])
     expect(kept.weeklyTotalSeconds).toBe(5)
+    expect(
+      persistableData(['timesheet', { memberId: 'me' }], sheet, OWNER, NOW),
+    ).toEqual(kept)
     expect(
       persistableData(
         ['timesheet', { memberId: 'colleague' }],

@@ -614,7 +614,7 @@ export function ProfileForm({
 
       {/* ── Work ───────────────────────────────────────────────────────────── */}
       <SectionCard title="Work">
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-4 grid grid-cols-1 items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {/* Employee number is editable by the member themselves. */}
           <div className="grid gap-2">
             <Label htmlFor="pf-employee-number">Employee number</Label>
@@ -675,10 +675,13 @@ export function ProfileForm({
             <FieldError id="pf-position-err" message={errors.positionTitle} />
           </div>
 
-          <div className="grid gap-2">
+          <div className="grid min-w-0 gap-2">
             <Label htmlFor="pf-department">Department</Label>
             <Select value={currentDepartmentId} disabled>
-              <SelectTrigger id="pf-department" className="w-full">
+              <SelectTrigger
+                id="pf-department"
+                className="w-full min-w-0 py-1.5 text-left whitespace-normal data-[size=default]:h-auto data-[size=default]:min-h-9 [&>[data-slot=select-value]]:line-clamp-none [&>[data-slot=select-value]]:min-w-0 [&>[data-slot=select-value]]:wrap-anywhere"
+              >
                 <SelectValue placeholder="Unassigned" />
               </SelectTrigger>
               <SelectContent>

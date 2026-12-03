@@ -9,6 +9,7 @@ import {
   DrawerTitle,
 } from '#/components/ui/drawer'
 import {
+  blockedEntryIds,
   discardParkedItem,
   removeQueuedItemsForEntry,
   retryParkedItem,
@@ -137,7 +138,11 @@ export default function SyncIssuesDrawer({
     })
 
   const confirmations = state.queue.filter((i) => i.needsConfirmation)
-  const pending = state.queue.filter((i) => !i.needsConfirmation)
+  const blocked = blockedEntryIds(owner)
+  const held = state.queue.filter((item) => blocked.has(itemEntryId(item)))
+  const pending = state.queue.filter(
+    (item) => !item.needsConfirmation && !blocked.has(itemEntryId(item)),
+  )
 
   function DiscardButton({
     id,
@@ -247,6 +252,21 @@ export default function SyncIssuesDrawer({
                       {review.message}
                     </p>
                     <SupportId id={review.id} />
+                    {held
+                      .filter(
+                        (item) =>
+                          review.item?.type === 'startTimer' &&
+                          itemEntryId(item) === review.item.optimisticId,
+                      )
+                      .map((item) => (
+                        <p
+                          key={item.id}
+                          className="m-0 mt-2 text-xs text-smoke"
+                        >
+                          {ACTION_LABELS[item.type]} on hold
+                          {itemTimes(item) ? ` · ${itemTimes(item)}` : ''}
+                        </p>
+                      ))}
                     <div className="mt-2 flex flex-wrap gap-2">
                       {review.item ? (
                         <Button
