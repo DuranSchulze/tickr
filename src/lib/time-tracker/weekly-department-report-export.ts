@@ -1,5 +1,7 @@
 import { formatTimesheetDuration } from './timesheet'
 import { safeSpreadsheetText } from './timesheet-export'
+import { describeDay } from './holidays'
+import type { Holiday } from './holidays'
 import type {
   DepartmentReportRow,
   DepartmentReportScope,
@@ -16,6 +18,8 @@ const columns = [
   { header: 'Status', width: 19 },
   { header: 'N/A from', width: 12 },
   { header: 'N/A to', width: 12 },
+  // Appended (TIM-24): holiday / Saturday / Sunday / No logs explanation.
+  { header: 'Details', width: 34 },
 ]
 
 const weekday = new Intl.DateTimeFormat('en', {
@@ -27,7 +31,9 @@ function reportRows(
   scope: DepartmentReportScope,
   rows: DepartmentReportRow[],
   excel: boolean,
+  holidays: ReadonlyArray<Holiday>,
 ) {
+  const holidayByDate = new Map(holidays.map((h) => [h.date, h.name]))
   const time = new Intl.DateTimeFormat('en-GB', {
     timeZone: scope.timezone,
     hour: '2-digit',
@@ -49,6 +55,11 @@ function reportRows(
     row.status,
     row.status === 'N/A' ? '08:00' : '',
     row.status === 'N/A' ? '17:00' : '',
+    describeDay(
+      row.local_date,
+      holidayByDate.get(row.local_date) ?? null,
+      row.worked_seconds > 0 || row.status === 'WORK',
+    ),
   ])
 }
 
@@ -71,6 +82,7 @@ function reportTitle(scope: DepartmentReportScope) {
 export async function buildWeeklyDepartmentPdf(
   scope: DepartmentReportScope,
   rows: DepartmentReportRow[],
+  holidays: ReadonlyArray<Holiday> = [],
 ) {
   const [{ jsPDF }, { autoTable }] = await Promise.all([
     import('jspdf'),
@@ -96,7 +108,7 @@ export async function buildWeeklyDepartmentPdf(
   )
   autoTable(doc, {
     head: [columns.map(({ header }) => header)],
-    body: reportRows(scope, rows, false),
+    body: reportRows(scope, rows, false, holidays),
     margin: { top: 30, left: 36, right: 36 },
     startY: metadataY + 24,
     styles: { fontSize: 8, overflow: 'linebreak' },
@@ -107,6 +119,7 @@ export async function buildWeeklyDepartmentPdf(
 export async function buildWeeklyDepartmentExcel(
   scope: DepartmentReportScope,
   rows: DepartmentReportRow[],
+  holidays: ReadonlyArray<Holiday> = [],
 ) {
   const { default: ExcelJS } = await import('exceljs')
   const workbook = new ExcelJS.Workbook()
@@ -131,9 +144,9 @@ export async function buildWeeklyDepartmentExcel(
   })
   sheet.columns = columns
   sheet.getRow(1).font = { bold: true }
-  sheet.autoFilter = 'A1:J1'
+  sheet.autoFilter = 'A1:K1'
   sheet.getColumn(6).numFmt = '[h]:mm:ss'
   sheet.getColumn(7).numFmt = '[h]:mm:ss'
-  sheet.addRows(reportRows(scope, rows, true))
+  sheet.addRows(reportRows(scope, rows, true, holidays))
   return new Uint8Array(await workbook.xlsx.writeBuffer())
 }

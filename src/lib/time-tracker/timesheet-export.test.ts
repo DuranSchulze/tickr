@@ -19,6 +19,8 @@ function makePayload(): TimesheetExportPayload {
       'Saturday',
       'Sunday',
     ][index],
+    // 2026-08-31 is National Heroes Day; use the Friday for a weekday holiday.
+    holidayName: index === 4 ? 'National Heroes Day' : null,
   }))
 
   return {
@@ -69,6 +71,15 @@ describe('timesheet spreadsheet export', () => {
       totalSeconds: 3661,
       status: 'WORK',
     })
+    expect(rows.map((row) => row.details)).toEqual([
+      '',
+      'No logs',
+      'No logs',
+      'No logs',
+      'Holiday – National Heroes Day',
+      'Saturday',
+      'Sunday',
+    ])
     expect(safeSpreadsheetText(' ordinary')).toBe(' ordinary')
     expect(safeSpreadsheetText(' @formula')).toBe("' @formula")
   })
@@ -86,7 +97,10 @@ describe('timesheet spreadsheet export', () => {
     const sheet = reloaded.getWorksheet('Payroll DTR')
     expect(sheet).toBeDefined()
     expect(sheet?.rowCount).toBe(8)
-    expect(sheet?.autoFilter).toBe('A1:M1')
+    expect(sheet?.autoFilter).toBe('A1:N1')
+    expect(sheet?.getCell('N1').value).toBe('Details')
+    expect(sheet?.getCell('N6').value).toBe('Holiday – National Heroes Day')
+    expect(sheet?.getCell('N7').value).toBe('Saturday')
     expect(sheet?.views[0]).toMatchObject({ state: 'frozen', ySplit: 1 })
     expect(sheet?.getCell('A2').value).toBe("'=Payroll Formula")
     expect(sheet?.getCell('H2').value).toBeInstanceOf(Date)

@@ -23,6 +23,7 @@ import type { DayGroup, TaskGroup } from './entries-grouping'
 import { useNowTick } from './hooks/useNowTick'
 import { useIsDesktop } from './hooks/useIsDesktop'
 import { useStableCallback } from './hooks/useStableCallback'
+import { useHolidays } from './hooks/useHolidays'
 
 // ─── Shared types ────────────────────────────────────────────────────────────
 
@@ -173,11 +174,15 @@ function DayStatusPill({
   dateKey,
   completedSeconds,
   expectedDailyHours,
+  isHoliday,
 }: {
   dateKey: string
   completedSeconds: number
   expectedDailyHours: number
+  isHoliday: boolean
 }) {
+  // Holidays are rest days: never flag them as "Short".
+  if (isHoliday) return null
   if (getDayKind(dateKey, NO_HOLIDAYS) !== 'weekday') return null
   const minimum = minimumSecondsFor('weekday', DAY_RULES, expectedDailyHours)
   const met = completedSeconds >= minimum
@@ -195,6 +200,21 @@ function DayStatusPill({
   )
 }
 
+/**
+ * Informational holiday label (TIM-24). Text, not colour alone; time can
+ * still be logged on a holiday.
+ */
+function HolidayBadge({ name }: { name: string }) {
+  return (
+    <span
+      className="inline-flex min-w-0 max-w-full shrink items-center truncate rounded-full bg-sky-600/10 px-2 py-0.5 text-[11px] font-semibold text-sky-800 dark:text-sky-300"
+      title={`Holiday: ${name}`}
+    >
+      <span className="truncate">Holiday · {name}</span>
+    </span>
+  )
+}
+
 function DayGroupHeaderRow({
   group,
   view,
@@ -202,6 +222,7 @@ function DayGroupHeaderRow({
   dayCollapsed,
   runningEntry,
   expectedDailyHours,
+  holidayName,
   formatTime,
   onToggle,
 }: {
@@ -210,6 +231,7 @@ function DayGroupHeaderRow({
   entryCount: number
   dayCollapsed: boolean
   expectedDailyHours: number
+  holidayName?: string | null
   runningEntry?: TimeEntry | null
   formatTime: (seconds: number) => string
   onToggle: () => void
@@ -238,10 +260,12 @@ function DayGroupHeaderRow({
           </span>
         </div>
         <div className="flex min-w-0 items-center justify-end gap-2">
+          {holidayName && <HolidayBadge name={holidayName} />}
           <DayStatusPill
             dateKey={group.dateKey}
             completedSeconds={group.completedSeconds}
             expectedDailyHours={expectedDailyHours}
+            isHoliday={!!holidayName}
           />
           {copyButton}
           <LiveGroupTotal
@@ -281,10 +305,12 @@ function DayGroupHeaderRow({
         </span>
       </button>
       <div className="flex min-w-0 items-center justify-end gap-2">
+        {holidayName && <HolidayBadge name={holidayName} />}
         <DayStatusPill
           dateKey={group.dateKey}
           completedSeconds={group.completedSeconds}
           expectedDailyHours={expectedDailyHours}
+          isHoliday={!!holidayName}
         />
         {copyButton}
         <LiveGroupTotal
@@ -716,6 +742,12 @@ export function DayGroupsList({
   const handleDuplicate = useStableCallback(onDuplicate)
   const handleDelete = useStableCallback(onDelete)
 
+  const visibleDateKeys = useMemo(
+    () => groups.map((group) => group.dateKey),
+    [groups],
+  )
+  const holidayByDate = useHolidays(visibleDateKeys)
+
   // The running entry is pinned as the first row(s) of the day group it
   // belongs to (falling back to the newest visible group). It stays visible
   // even when history filters hide everything else.
@@ -833,6 +865,7 @@ export function DayGroupsList({
               entryCount={entryCount}
               dayCollapsed={dayCollapsed}
               expectedDailyHours={expectedDailyHours}
+              holidayName={holidayByDate.get(group.dateKey) ?? null}
               runningEntry={
                 group.runningEntry ?? (isPinnedGroup ? activeEntry : null)
               }

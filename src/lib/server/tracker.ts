@@ -167,6 +167,24 @@ const memberMonthlyReportSchema = memberReportRangeSchema
   })
   .merge(reportSortSchema)
 
+const MAX_HOLIDAY_RANGE_DAYS = 400
+
+const holidayRangeSchema = z
+  .object({
+    startDate: z.string().date(), // YYYY-MM-DD
+    endDate: z.string().date(), // YYYY-MM-DD
+  })
+  .refine(
+    ({ startDate, endDate }) => {
+      const days =
+        (Date.parse(`${endDate}T00:00:00Z`) -
+          Date.parse(`${startDate}T00:00:00Z`)) /
+        86_400_000
+      return days >= 0 && days <= MAX_HOLIDAY_RANGE_DAYS
+    },
+    { message: 'Invalid holiday date range.' },
+  )
+
 const bulkReportSchema = z
   .object({
     startDate: z.string().date(), // YYYY-MM-DD
@@ -385,6 +403,20 @@ export const getMemberReportFilterOptionsFn = createServerFn({
   .handler(async ({ data }) => {
     const { getMemberReportFilterOptions } = await import('./tracker.server')
     return getMemberReportFilterOptions(data)
+  })
+
+/**
+ * Holidays for a date range (TIM-24): public holidays from the holiday API
+ * merged with `DAILY_REPORT_HOLIDAYS`. Signed-in workspace members only, so
+ * the endpoint is not an open proxy to the upstream API.
+ */
+export const getHolidaysFn = createServerFn({ method: 'GET' })
+  .inputValidator((input) => holidayRangeSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { requireWorkspaceAccess } = await import('./workspace-access.server')
+    await requireWorkspaceAccess()
+    const { getHolidaysForRange } = await import('./holidays.server')
+    return getHolidaysForRange(data.startDate, data.endDate)
   })
 
 export const getBulkReportFn = createServerFn({ method: 'GET' })

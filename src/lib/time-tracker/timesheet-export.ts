@@ -1,6 +1,7 @@
 import type { TimesheetExportPayload } from '#/lib/server/tracker/timesheet.server'
 import { buildCsv, downloadTextFile } from './export-utils'
 import { formatTimesheetDuration } from './timesheet'
+import { describeDay } from './holidays'
 
 export const TIMESHEET_EXPORT_HEADERS = [
   'Member',
@@ -16,6 +17,8 @@ export const TIMESHEET_EXPORT_HEADERS = [
   'Status',
   'Confirmation start',
   'Confirmation end',
+  // Appended (TIM-24): holiday / Saturday / Sunday / No logs explanation.
+  'Details',
 ] as const
 
 type TimesheetExportRow = {
@@ -32,6 +35,7 @@ type TimesheetExportRow = {
   status: 'WORK' | 'RUNNING' | 'NO_TIME' | 'N/A'
   confirmationStart: string
   confirmationEnd: string
+  details: string
 }
 
 // Cached per timezone: one formatter per row is wasteful across a timesheet.
@@ -79,6 +83,11 @@ export function buildTimesheetExportRows(
       status: day.status,
       confirmationStart: day.status === 'N/A' ? '08:00' : '',
       confirmationEnd: day.status === 'N/A' ? '17:00' : '',
+      details: describeDay(
+        day.date,
+        payload.dates[index]?.holidayName ?? null,
+        day.entryCount > 0,
+      ),
     })),
   )
 }
@@ -102,6 +111,7 @@ export function downloadTimesheetCsv(payload: TimesheetExportPayload): void {
         row.status,
         row.confirmationStart,
         row.confirmationEnd,
+        row.details,
       ]),
     ]),
     `timesheet-${payload.weekStart}-to-${payload.weekEnd}.csv`,
@@ -139,6 +149,7 @@ export async function buildTimesheetExcelWorkbook(
       width: 22,
     },
     { header: TIMESHEET_EXPORT_HEADERS[12], key: 'confirmationEnd', width: 22 },
+    { header: TIMESHEET_EXPORT_HEADERS[13], key: 'details', width: 34 },
   ]
 
   const header = sheet.getRow(1)
@@ -150,7 +161,7 @@ export async function buildTimesheetExcelWorkbook(
     fgColor: { argb: 'FF1F2937' },
   }
   header.alignment = { vertical: 'middle' }
-  sheet.autoFilter = 'A1:M1'
+  sheet.autoFilter = 'A1:N1'
 
   for (const row of buildTimesheetExportRows(payload)) {
     const worksheetRow = sheet.addRow({

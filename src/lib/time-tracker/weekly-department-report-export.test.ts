@@ -61,7 +61,7 @@ describe('weekly department export files', () => {
     const output = await buildWeeklyDepartmentExcel(scope, rows)
     await workbook.xlsx.load(output.buffer)
     const sheet = workbook.getWorksheet('Daily time')!
-    expect(sheet.autoFilter).toBe('A1:J1')
+    expect(sheet.autoFilter).toBe('A1:K1')
     expect(sheet.getCell('A2').value).toBe("'=Example")
     expect(sheet.getCell('D2').text).toBe('')
     expect(sheet.getCell('F2').value).toEqual(new Date('1899-12-30T00:00:00Z'))
@@ -71,5 +71,28 @@ describe('weekly department export files', () => {
     expect(sheet.getCell('F3').value).toEqual(new Date('1899-12-30T01:00:00Z'))
     expect(sheet.getCell('G3').value).toEqual(new Date('1899-12-30T00:30:00Z'))
     expect(sheet.getCell('F3').numFmt).toBe('[h]:mm:ss')
+    // Details column: 2026-10-23 is a Friday with no logs, 2026-10-24 a
+    // worked Saturday.
+    expect(sheet.getCell('K1').value).toBe('Details')
+    expect(sheet.getCell('K2').value).toBe('No logs')
+    expect(sheet.getCell('K3').text).toBe('')
+  })
+
+  it('labels holidays in the Details column, even on worked days', async () => {
+    const workbook = new ExcelJS.Workbook()
+    const output = await buildWeeklyDepartmentExcel(scope, rows, [
+      { date: '2026-10-23', name: 'Company Day', source: 'env' },
+      { date: '2026-10-24', name: 'Founders Day', source: 'api' },
+    ])
+    await workbook.xlsx.load(output.buffer)
+    const sheet = workbook.getWorksheet('Daily time')!
+    expect(sheet.getCell('K2').value).toBe('Holiday – Company Day')
+    expect(sheet.getCell('K3').value).toBe('Holiday – Founders Day (Saturday)')
+    const pdf = new TextDecoder().decode(
+      await buildWeeklyDepartmentPdf(scope, rows, [
+        { date: '2026-10-23', name: 'Company Day', source: 'env' },
+      ]),
+    )
+    expect(pdf).toContain('Company Day')
   })
 })

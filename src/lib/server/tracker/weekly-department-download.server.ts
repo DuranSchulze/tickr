@@ -10,6 +10,7 @@ import {
   departmentReportRoster,
   getAccessibleDepartmentReport,
 } from './weekly-department-report.server'
+import { getHolidaysForRange } from '../holidays.server'
 
 const privateHeaders = { 'Cache-Control': 'private, no-store' }
 
@@ -27,10 +28,11 @@ export async function prepareDepartmentReportDownload(
   const scope = availability.report
   const rows = await buildDepartmentReport(scope)
   if (!rows) throw new Error('Could not load department report data')
+  const holidays = await getHolidaysForRange(scope.week_start, scope.week_end)
   const content =
     format === 'pdf'
-      ? await buildWeeklyDepartmentPdf(scope, rows)
-      : await buildWeeklyDepartmentExcel(scope, rows)
+      ? await buildWeeklyDepartmentPdf(scope, rows, holidays)
+      : await buildWeeklyDepartmentExcel(scope, rows, holidays)
   const stillAvailable = await getAccessibleDepartmentReport(
     id,
     departmentReportRoster(rows),

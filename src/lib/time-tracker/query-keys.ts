@@ -42,6 +42,9 @@ export const trackerKeys = {
   /** Current member's saved timer presets in a workspace. */
   timerPresets: (workspaceId: string) =>
     ['timer-presets', workspaceId] as const,
+  /** Holidays (API + env list) for an inclusive date range. */
+  holidays: (startDate: string, endDate: string) =>
+    ['holidays', startDate, endDate] as const,
 }
 
 // Marks the dashboard's tracker state stale so the next loader run refetches.

@@ -23,6 +23,7 @@ import {
   WeeklyEmailError,
 } from '../mailer'
 import type { SendEmailInput } from '../mailer'
+import { getHolidaysForRange } from '../holidays.server'
 import { reserveSend } from './resend-throttle.server'
 
 export function weeklyReportsEnabled() {
@@ -204,7 +205,11 @@ async function prepare(target: Recipient, deadline: number) {
     try {
       const rows = await buildDepartmentReport(target, maxAttachmentMembers)
       if (rows && Date.now() < deadline - 22_000) {
-        const pdf = await buildWeeklyDepartmentPdf(target, rows)
+        const holidays = await getHolidaysForRange(
+          target.week_start,
+          target.week_end,
+        )
+        const pdf = await buildWeeklyDepartmentPdf(target, rows, holidays)
         if (
           pdf.byteLength <= attachmentBudget &&
           Date.now() < deadline - 19_000

@@ -16,6 +16,7 @@ import type { TimesheetDayCell } from '#/lib/time-tracker/timesheet'
 import { requireWorkspaceAccess } from '../workspace-access.server'
 import { overlapsLocalDay } from './missing-weekday.server'
 import { getWorkspaceDateRange } from './shared/dates'
+import { getHolidaysForRange } from '../holidays.server'
 import type { timesheetQuerySchema } from './shared/schemas'
 
 type TimesheetQuery = z.infer<typeof timesheetQuerySchema>
@@ -40,7 +41,13 @@ export type TimesheetPayload = {
   viewer?: { workspaceId: string; userId: string; memberId: string }
   permissionLevel: string
   snapshotAt: string
-  dates: Array<{ date: string; shortLabel: string; dayLabel: string }>
+  dates: Array<{
+    date: string
+    shortLabel: string
+    dayLabel: string
+    /** Holiday name for this date, if any (TIM-24). */
+    holidayName: string | null
+  }>
   departments: Array<{ id: string; name: string; color: string }>
   memberOptions: Array<{
     id: string
@@ -282,6 +289,9 @@ async function loadTimesheet(
   `)
         ).rows
 
+  const holidays = await getHolidaysForRange(weekStart, weekEnd)
+  const holidayByDate = new Map(holidays.map((h) => [h.date, h.name]))
+
   const snapshot = new Date()
   const cellsByMember = aggregateTimesheetEntries(
     memberIds,
@@ -334,6 +344,7 @@ async function loadTimesheet(
       date,
       shortLabel: getDateLabel(date, { month: 'short', day: 'numeric' }),
       dayLabel: getDateLabel(date, { weekday: 'short' }),
+      holidayName: holidayByDate.get(date) ?? null,
     })),
     departments: departmentRows,
     memberOptions: memberOptionRows.map((member) => ({

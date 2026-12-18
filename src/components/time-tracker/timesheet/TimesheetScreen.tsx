@@ -541,6 +541,14 @@ export function TimesheetGrid({
                 <span className="mt-0.5 block font-mono text-xs font-medium text-smoke">
                   {date.shortLabel}
                 </span>
+                {date.holidayName && (
+                  <span
+                    className="mt-1 block max-w-36 truncate rounded-full bg-sky-600/10 px-2 py-0.5 text-[11px] font-semibold normal-case tracking-normal text-sky-800 dark:text-sky-300"
+                    title={`Holiday: ${date.holidayName}`}
+                  >
+                    Holiday · {date.holidayName}
+                  </span>
+                )}
               </th>
             ))}
             <th
