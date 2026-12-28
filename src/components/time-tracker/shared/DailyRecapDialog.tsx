@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { AlarmClock, CalendarCheck, CalendarX, Sunrise } from 'lucide-react'
@@ -11,10 +11,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '#/components/ui/dialog'
+import { NativeSelect } from '#/components/ui/native-select'
 import { getDailyRecapFn, setDailyLeaveFn } from '#/lib/server/daily-recap'
 import { confirmMissingWeekdayFn } from '#/lib/server/missing-weekday'
 import { MissingWeekdayDialog } from './MissingWeekdayDialog'
 import { DAILY_STATUS_LABELS } from '#/lib/time-tracker/daily-report'
+import { LEAVE_TYPES, LEAVE_TYPE_LABELS } from '#/lib/time-tracker/leave'
+import type { LeaveType } from '#/lib/time-tracker/leave'
 import { trackerKeys } from '#/lib/time-tracker/query-keys'
 import { useNetworkStatus } from '#/lib/time-tracker/useNetworkStatus'
 
@@ -179,6 +182,9 @@ export function DailyRecapDialog({
   const queryKey = ['daily-recap', workspaceId, userId] as const
   const storageKey = seenKey(workspaceId, userId)
   const [closedDate, setClosedDate] = useState<string | null>(null)
+  const [leaveType, setLeaveType] = useState<LeaveType | ''>('')
+  const [leaveTypeError, setLeaveTypeError] = useState<string | null>(null)
+  const leaveTypeRef = useRef<HTMLSelectElement>(null)
   const recapQuery = useQuery({
     queryKey,
     queryFn: () => getDailyRecapFn({ data: { workspaceId } }),
@@ -187,9 +193,16 @@ export function DailyRecapDialog({
     staleTime: 5 * 60_000,
   })
   const leave = useMutation({
-    mutationFn: (input: { date: string; onLeave: boolean }) =>
-      setDailyLeaveFn({ data: { workspaceId, userId, ...input } }),
-    onSuccess: async () => {
+    mutationFn: (input: {
+      date: string
+      onLeave: boolean
+      leaveType?: LeaveType | null
+    }) => setDailyLeaveFn({ data: { workspaceId, userId, ...input } }),
+    onSuccess: async (_result, input) => {
+      if (!input.onLeave) {
+        setLeaveType('')
+        setLeaveTypeError(null)
+      }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey }),
         queryClient.invalidateQueries({ queryKey: trackerKeys.timesheets }),
@@ -241,6 +254,16 @@ export function DailyRecapDialog({
     if (!recap || pending) return
     writeStorage('session', storageKey, recap.date)
     setClosedDate(recap.date)
+  }
+  function submitLeave() {
+    if (!recap || pending) return
+    if (!leaveType) {
+      setLeaveTypeError('Select Sick Leave or Vacation Leave to continue.')
+      leaveTypeRef.current?.focus()
+      return
+    }
+    setLeaveTypeError(null)
+    leave.mutate({ date: recap.date, onLeave: true, leaveType })
   }
 
   const day = dayName(recap)
@@ -298,6 +321,41 @@ export function DailyRecapDialog({
                   ? ' If you were working but had nothing to log, choose N/A.'
                   : ''}
               </p>
+              <label className="mt-3 grid gap-1.5 text-xs font-semibold text-foreground">
+                Leave type
+                <NativeSelect
+                  ref={leaveTypeRef}
+                  name="leaveType"
+                  value={leaveType}
+                  onChange={(event) => {
+                    setLeaveType(event.target.value as LeaveType | '')
+                    setLeaveTypeError(null)
+                  }}
+                  autoComplete="off"
+                  aria-invalid={leaveTypeError ? true : undefined}
+                  aria-describedby={
+                    leaveTypeError ? 'daily-recap-leave-type-error' : undefined
+                  }
+                  containerClassName="w-full"
+                  className="w-full aria-invalid:border-destructive"
+                >
+                  <option value="">Select leave type…</option>
+                  {LEAVE_TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {LEAVE_TYPE_LABELS[type]}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </label>
+              {leaveTypeError && (
+                <span
+                  id="daily-recap-leave-type-error"
+                  role="alert"
+                  className="mt-1.5 block text-xs font-normal text-destructive"
+                >
+                  {leaveTypeError}
+                </span>
+              )}
             </div>
           )}
 
@@ -307,7 +365,9 @@ export function DailyRecapDialog({
                 className="mt-0.5 size-4 shrink-0"
                 aria-hidden="true"
               />
-              {day} is marked as leave. It will not be flagged in daily reports.
+              {day} is marked as{' '}
+              {recap.leaveType ? LEAVE_TYPE_LABELS[recap.leaveType] : 'leave'}.
+              It will not be flagged in daily reports.
             </p>
           )}
 
@@ -355,14 +415,12 @@ export function DailyRecapDialog({
                   No, I’ll add my time
                 </Link>
               </Button>
-              <Button
-                type="button"
-                onClick={() =>
-                  leave.mutate({ date: recap.date, onLeave: true })
-                }
-                disabled={pending}
-              >
-                {leave.isPending ? 'Saving…' : 'Yes, I was on leave'}
+              <Button type="button" onClick={submitLeave} disabled={pending}>
+                {leave.isPending
+                  ? 'Saving…'
+                  : leaveType
+                    ? `Mark as ${LEAVE_TYPE_LABELS[leaveType]}`
+                    : 'Mark as leave'}
               </Button>
               {recap.status === 'NO_TIME' && recap.dayKind === 'weekday' && (
                 <Button

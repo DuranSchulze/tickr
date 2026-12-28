@@ -35,19 +35,24 @@ Saturday.
 If that day is Short or has no time, the dialog asks **"Were you on leave on
 …?"**:
 
-- **Yes, I was on leave** records the answer. The day becomes **On leave** in
-  daily reports and is no longer flagged. For a Monday–Friday with no entries it
-  also stores the existing N/A confirmation, so the weekly department export
-  shows the day as accounted for. The member can undo it.
+- Choose **Sick Leave** or **Vacation Leave** from the **Leave type** dropdown,
+  then **Mark as Sick Leave** / **Mark as Vacation Leave** records the typed
+  answer. The day becomes **On leave** in daily reports and is no longer
+  flagged. For a Monday–Friday with no entries it also stores the existing N/A
+  confirmation, so the weekly department export shows the day as accounted
+  for. The member can undo it.
 - **No work to log (N/A)** appears for a Monday–Friday with no time. It saves
   the existing N/A confirmation without adding tracked hours.
 - **No, I'll add my time** opens the Timesheet for that week.
 - **Later** asks again the next time the app is opened.
 
 Answers are audit events (`DAY_LEAVE_DECLARED` and `DAY_LEAVE_WITHDRAWN`,
-shown under **Attendance** in Audit logs), so no new table is needed. Members
-can answer for the last 14 days. The check-in only appears for people who
-logged time in the last 30 days.
+shown under **Attendance** in Audit logs), so no new table is needed. Typed
+answers store `leave:<date>:SICK_LEAVE` or `leave:<date>:VACATION_LEAVE`;
+legacy untyped `leave:<date>` rows still count as leave, and a withdrawal
+uses `leave:<date>` so it reverses either form. Members can answer for the last
+14 days. The check-in only appears for people who logged time in the last
+30 days.
 
 The check-in shows first. After it is closed, or when there is none, the
 missing-weekday N/A prompt may ask about an earlier weekday. It never asks about

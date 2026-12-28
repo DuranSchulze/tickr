@@ -1,6 +1,6 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useId } from 'react'
 import { Play, Pencil } from 'lucide-react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import type { SearchableItem } from '#/components/ui/searchable-create-popover'
 import type { Client, Project, TimeEntry } from '#/lib/time-tracker/types'
 import { ManualEntryPanel } from './ManualEntryPanel'
@@ -106,6 +106,8 @@ export function InputSection({
   descriptionDropdownUp?: boolean
 }) {
   const [mode, setMode] = useState<'timer' | 'manual'>('timer')
+  const id = useId()
+  const reducedMotion = useReducedMotion()
   const effectiveMode = activeEntry ? 'timer' : mode
 
   const applyPresetToDraft = useCallback(
@@ -129,7 +131,7 @@ export function InputSection({
   )
 
   const modeTabClass = (selected: boolean, disabled = false) =>
-    `inline-flex h-control items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+    `inline-flex h-control touch-manipulation items-center justify-center gap-1.5 rounded-full px-2 sm:px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
       disabled
         ? 'cursor-not-allowed text-smoke/50'
         : selected
@@ -139,14 +141,27 @@ export function InputSection({
 
   const modeToggle = (
     <div
-      className="inline-flex shrink-0 items-center rounded-full border border-stone bg-warm-taupe p-1"
+      className="grid w-full grid-cols-2 items-center sm:inline-flex sm:w-fit rounded-full border border-stone bg-warm-taupe p-1"
       role="tablist"
       aria-label="Entry mode"
+      onKeyDown={(event) => {
+        if (activeEntry) return
+        const { key } = event
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) return
+        event.preventDefault()
+        const manual =
+          key === 'End' || (key !== 'Home' && effectiveMode === 'timer')
+        setMode(manual ? 'manual' : 'timer')
+        event.currentTarget.querySelectorAll('button')[manual ? 1 : 0].focus()
+      }}
     >
       <button
         type="button"
         onClick={() => setMode('timer')}
         role="tab"
+        id={`${id}-timer`}
+        aria-controls={`${id}-panel`}
+        tabIndex={effectiveMode === 'timer' ? 0 : -1}
         aria-selected={effectiveMode === 'timer'}
         className={modeTabClass(effectiveMode === 'timer')}
       >
@@ -157,6 +172,9 @@ export function InputSection({
         type="button"
         onClick={() => setMode('manual')}
         role="tab"
+        id={`${id}-manual`}
+        aria-controls={`${id}-panel`}
+        tabIndex={effectiveMode === 'manual' ? 0 : -1}
         aria-selected={effectiveMode === 'manual'}
         title={activeEntry ? 'Stop the timer first' : undefined}
         disabled={!!activeEntry}
@@ -169,17 +187,25 @@ export function InputSection({
   )
 
   return (
-    <section className="min-w-0 rounded-xl border border-stone bg-eggshell p-3 sm:p-4">
-      <div className="mb-3 flex min-w-0 justify-center">{modeToggle}</div>
-      <div className="min-w-0">
-        <AnimatePresence mode="wait">
+    <section className="grid min-w-0 grid-cols-1 gap-3 rounded-[20px] border border-stone bg-eggshell p-3 sm:p-4">
+      {modeToggle}
+      <div
+        role="tabpanel"
+        id={`${id}-panel`}
+        aria-labelledby={`${id}-${effectiveMode}`}
+        className="min-w-0"
+      >
+        <AnimatePresence initial={false} mode="wait">
           {effectiveMode === 'timer' && (
             <motion.div
               key="timer"
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.18, ease: 'easeInOut' }}
+              transition={{
+                duration: reducedMotion ? 0 : 0.18,
+                ease: 'easeInOut',
+              }}
             >
               <TimerPanel
                 workspaceId={workspaceId}
@@ -229,7 +255,10 @@ export function InputSection({
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.18, ease: 'easeInOut' }}
+              transition={{
+                duration: reducedMotion ? 0 : 0.18,
+                ease: 'easeInOut',
+              }}
             >
               <ManualEntryPanel
                 workspaceId={workspaceId}

@@ -89,32 +89,34 @@ export function TimerMobileControls({
   return (
     <div className="grid min-w-0 grid-cols-1 gap-2 sm:hidden">
       <div className="grid min-w-0 grid-cols-1 gap-2">
-        <ClientProjectPicker
-          clients={selectableClients}
-          projects={projects}
-          tasks={projectTasks}
-          clientId={clientId}
-          projectId={projectId}
-          taskId={taskId}
-          onChange={(cid, pid, tid) => {
-            onClientIdChange(cid)
-            onProjectIdChange(pid)
-            onTaskIdChange(tid ?? '')
-          }}
-          onCreateTask={onCreateTask}
-          onDeleteTask={onDeleteTask}
-          wrap
-        />
+        <div className="grid min-w-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
+          <ClientProjectPicker
+            clients={selectableClients}
+            projects={projects}
+            tasks={projectTasks}
+            clientId={clientId}
+            projectId={projectId}
+            taskId={taskId}
+            onChange={(cid, pid, tid) => {
+              onClientIdChange(cid)
+              onProjectIdChange(pid)
+              onTaskIdChange(tid ?? '')
+            }}
+            onCreateTask={onCreateTask}
+            onDeleteTask={onDeleteTask}
+            wrap="stacked"
+          />
+          <TagPicker
+            tags={tags}
+            value={tagIds}
+            onChange={onTagIdsChange}
+            onCreate={canManageCatalog ? onCreateTag : undefined}
+            wrap
+          />
+        </div>
         {selectedClient?.clientStatus === 'SUSPENDED' && (
           <SuspendedClientWarning clientName={selectedClient.name} />
         )}
-        <TagPicker
-          tags={tags}
-          value={tagIds}
-          onChange={onTagIdsChange}
-          onCreate={canManageCatalog ? onCreateTag : undefined}
-          wrap
-        />
         <div className="flex min-h-control items-center gap-2 rounded-md border border-stone bg-eggshell px-3">
           <span className="min-w-0 text-sm font-semibold text-foreground">
             Billable

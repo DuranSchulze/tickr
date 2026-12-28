@@ -51,19 +51,24 @@ function LocationCaptureStatus({
   const content = {
     locating: {
       label: 'Getting location…',
-      icon: <Loader2 className="size-3 animate-spin" />,
+      icon: (
+        <Loader2
+          aria-hidden="true"
+          className="size-3 motion-safe:animate-spin"
+        />
+      ),
     },
     attached: {
       label: 'Device estimate attached',
-      icon: <MapPin className="size-3" />,
+      icon: <MapPin aria-hidden="true" className="size-3" />,
     },
     approximate: {
       label: 'Network estimate attached',
-      icon: <MapPin className="size-3" />,
+      icon: <MapPin aria-hidden="true" className="size-3" />,
     },
     unavailable: {
       label: 'Unavailable',
-      icon: <CircleAlert className="size-3" />,
+      icon: <CircleAlert aria-hidden="true" className="size-3" />,
     },
   }[status]
 
@@ -211,57 +216,57 @@ export function TimerPanel({
 
   return (
     <div className="grid min-w-0 gap-3">
-      <div className="grid min-w-0 gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="flex h-11 min-w-0 flex-1 items-stretch rounded-xl border border-stone bg-eggshell transition-shadow focus-within:border-primary/60 focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-primary)_12%,transparent)]">
-            <div className="min-w-0 flex-1">
-              <DescriptionAutocomplete
-                value={description}
-                onChange={onDescriptionChange}
-                onBlur={onDescriptionBlur}
-                suggestions={descriptionSuggestions}
-                onApplySuggestion={onApplySuggestion}
-                onSubmit={activeEntry ? onStop : onStart}
-                bare
-                dropdownUp={descriptionDropdownUp}
-              />
-            </div>
+      <div className="grid min-w-0 grid-cols-1 gap-2">
+        <div className="flex min-w-0 items-center sm:p-1 rounded-full border border-stone bg-eggshell transition-shadow focus-within:border-primary/60 focus-within:shadow-[0_0_0_3px_color-mix(in_oklab,var(--color-primary)_12%,transparent)]">
+          <div className="h-control min-w-0 flex-1">
+            <DescriptionAutocomplete
+              value={description}
+              onChange={onDescriptionChange}
+              onBlur={onDescriptionBlur}
+              suggestions={descriptionSuggestions}
+              onApplySuggestion={onApplySuggestion}
+              onSubmit={activeEntry ? onStop : onStart}
+              bare
+              dropdownUp={descriptionDropdownUp}
+            />
           </div>
-
-          {/* Hidden on phones — the full-width button in TimerMobileControls handles it. */}
-          <div className="hidden shrink-0 items-center sm:flex">
-            <button
-              type="button"
-              onClick={activeEntry ? onStop : onStart}
-              disabled={activeEntry ? stopPending || stopBlocked : startPending}
-              title={stopBlocked ? stopBlockedReason : undefined}
-              className={`inline-flex h-control min-w-[8.5rem] items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:bg-warm-taupe disabled:text-smoke ${
-                activeEntry
-                  ? 'bg-destructive text-destructive-foreground'
-                  : 'bg-primary-action text-primary-action-foreground hover:bg-primary-action/85'
-              }`}
-            >
-              {activeEntry ? (
-                stopPending ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Square className="size-4 fill-current" />
-                )
-              ) : startPending ? (
-                <Loader2 className="size-4 animate-spin" />
+          <button
+            type="button"
+            onClick={activeEntry ? onStop : onStart}
+            disabled={activeEntry ? stopPending || stopBlocked : startPending}
+            title={stopBlocked ? stopBlockedReason : undefined}
+            className={`hidden h-control shrink-0 sm:inline-flex items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-warm-taupe disabled:text-smoke ${
+              activeEntry
+                ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'
+                : 'bg-primary-action text-primary-action-foreground hover:bg-primary-action/85'
+            }`}
+          >
+            {activeEntry ? (
+              stopPending ? (
+                <Loader2
+                  aria-hidden="true"
+                  className="size-4 motion-safe:animate-spin"
+                />
               ) : (
-                <Play className="size-4" />
-              )}
-              {activeEntry ? 'Stop timer' : 'Start timer'}
-              <Kbd className="hidden bg-transparent text-current opacity-70 shadow-none lg:inline-flex">
-                ↵
-              </Kbd>
-            </button>
-          </div>
+                <Square aria-hidden="true" className="size-4 fill-current" />
+              )
+            ) : startPending ? (
+              <Loader2
+                aria-hidden="true"
+                className="size-4 motion-safe:animate-spin"
+              />
+            ) : (
+              <Play aria-hidden="true" className="size-4" />
+            )}
+            {activeEntry ? 'Stop timer' : 'Start timer'}
+            <Kbd className="hidden bg-transparent text-current opacity-70 shadow-none lg:inline-flex">
+              ↵
+            </Kbd>
+          </button>
         </div>
 
-        <div className="hidden min-w-0 flex-wrap items-center gap-2 sm:flex">
-          <div className="flex h-control min-w-0 max-w-md flex-[1_1_16rem] overflow-hidden rounded-full border border-stone bg-eggshell">
+        <div className="hidden min-w-0 items-center gap-2 sm:flex">
+          <div className="flex h-control min-w-0 flex-[3] focus-within:ring-2 focus-within:ring-ring overflow-hidden rounded-full border border-stone bg-eggshell">
             <ClientProjectPicker
               clients={selectableClients}
               projects={projects}
@@ -280,7 +285,7 @@ export function TimerPanel({
             />
           </div>
 
-          <div className="flex h-control min-w-0 max-w-xs flex-[0_1_13rem] overflow-hidden rounded-full border border-stone bg-eggshell">
+          <div className="flex h-control min-w-0 flex-[2] focus-within:ring-2 focus-within:ring-ring overflow-hidden rounded-full border border-stone bg-eggshell">
             <TagPicker
               tags={tags}
               value={tagIds}
@@ -290,16 +295,16 @@ export function TimerPanel({
             />
           </div>
 
-          <div className="flex h-control shrink-0 items-center gap-0.5 rounded-full border border-stone bg-eggshell px-1">
+          <div className="flex shrink-0 items-center gap-1 rounded-full ring-1 ring-inset ring-stone">
             <BillableToggleButton
               pressed={billable}
               onPressedChange={onBillableChange}
-              className="h-full w-control border-0 shadow-none"
+              className="size-control"
             />
             <Overtime25ToggleButton
               pressed={overtime25}
               onPressedChange={onOvertime25Change}
-              className="h-full w-control"
+              className="size-control"
             />
             <PresetDropdown
               workspaceId={workspaceId}
@@ -358,7 +363,7 @@ export function TimerPanel({
       />
 
       {stopBlocked && (
-        <p className="m-0 text-xs font-bold text-destructive">
+        <p role="status" className="m-0 text-xs font-bold text-destructive">
           {stopBlockedReason}
         </p>
       )}
@@ -379,6 +384,8 @@ export function TimerPanel({
               {editStarted ? (
                 <input
                   type="time"
+                  name="startedAt"
+                  autoComplete="off"
                   step="60"
                   className="h-control w-[7.375rem] rounded-md border border-stone bg-eggshell px-2 text-sm font-semibold tabular-nums text-foreground outline-none transition-colors hover:border-stone/80 focus:border-primary focus:bg-eggshell focus:ring-2 focus:ring-primary/15"
                   value={draftStarted}
@@ -420,9 +427,9 @@ export function TimerPanel({
               onClick={onDiscard}
               disabled={stopPending}
               aria-label="Discard timer (Esc)"
-              className="group relative grid size-control place-items-center rounded-full text-destructive transition-colors hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-60"
+              className="group relative grid size-control place-items-center rounded-full text-destructive transition-colors hover:bg-destructive/10 focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <Trash2 className="size-4" />
+              <Trash2 aria-hidden="true" className="size-4" />
               <ActionHint label="Discard" shortcut="Esc" />
             </button>
           </div>

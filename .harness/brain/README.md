@@ -1,6 +1,6 @@
 # Brain
 
-Durable Harness memory for this project. Generated on 2026-12-04 by `harness-brain.sh index`.
+Durable Harness memory for this project. Generated on 2026-12-28 by `harness-brain.sh index`.
 
 Entries: 13 active, 0 proposed, 0 stale, 0 retired.
 

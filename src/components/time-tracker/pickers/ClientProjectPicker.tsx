@@ -73,7 +73,7 @@ interface Props {
   /** Compact badge style — minimal text-only trigger for table rows. */
   compact?: boolean
   /** Let the selection label wrap onto two lines for touch-first layouts. */
-  wrap?: boolean
+  wrap?: boolean | 'stacked'
 }
 
 type GroupedRow =
@@ -395,6 +395,20 @@ export function ClientProjectPicker({
                         </span>
                       )}
                     </OverflowReveal>
+                  ) : wrap === 'stacked' ? (
+                    <span className="grid min-w-0 flex-1 text-left leading-tight">
+                      {selectedClient?.name && (
+                        <span className="truncate text-xs font-medium text-smoke">
+                          {selectedClient.name}
+                        </span>
+                      )}
+                      <span className="truncate">{selectedProject.name}</span>
+                      {selectedTask && (
+                        <span className="truncate text-xs">
+                          {selectedTask.name}
+                        </span>
+                      )}
+                    </span>
                   ) : wrapLabel ? (
                     <span className="line-clamp-2 min-w-0 flex-1 text-left leading-snug [overflow-wrap:anywhere]">
                       {selectedClient?.name ? (
@@ -467,7 +481,7 @@ export function ClientProjectPicker({
                     </OverflowReveal>
                   )
                 ) : (
-                  <span className="min-w-0 flex-1 truncate text-smoke">
+                  <span className="min-w-0 flex-1 truncate text-left text-smoke">
                     {placeholder}
                   </span>
                 )}

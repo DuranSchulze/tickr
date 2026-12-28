@@ -819,6 +819,60 @@ Deliberate exceptions: the timer description field stays 44px everywhere, map ma
 | 4        | Document the state matrix for Button, Dialog, Drawer, and status pill | States are implemented ad hoc                                                        | Review each primitive against default, hover, focus, active, disabled, loading, empty, error, success |
 | 5        | Converge the design documents                                         | `DESIGN.md`, `docs/ui-design-system.md`, and `.superdesign/design-system.md` overlap | Link sections or merge; confirm no conflicting guidance                                               |
 
+## Calendar navigation and day activity
+
+Proposed for the [web calendar](src/routes/app/calendar.tsx) on 2026-12-28. Spec and workflow — none yet. The local route redirected to sign-in. This assessment uses source inspection.
+
+### Users and goal
+
+People reviewing their own time or a teammate’s time should be able to find a date, inspect its activity and return to the same place. The visible period, selected day and member must stay in sync.
+
+### Directions considered
+
+| Direction                                         | Gain                                                             | Cost and who bears it                                                                                       | Fit                          |
+| ------------------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Keep Month and Week with a day dialog             | Small change to the current screen                               | People reviewing consecutive days repeatedly close and reopen the dialog                                    | Occasional lookups           |
+| Add Day and retain the selected date across views | One click per day, shareable dates and predictable Back behavior | Engineering must extend route validation and verify month boundaries. Phone users need a second toolbar row | Proposed for repeated review |
+
+### Layout and components
+
+Use one toolbar immediately above the calendar. Replace the introductory badge, instructions and repeated schedule heading with a single date heading. Keep the authorized member selector visible above the grid, showing the selected name whenever viewing a teammate.
+
+```text
+‹  December 2026 ▾  ›   Today                       Month  Week  Day
+Mon       Tue       Wed       Thu       Fri       Sat       Sun
+```
+
+- Keep previous and next in stable positions. Give the localized period heading enough width for long labels. Activate it to jump to a date using the shared date picker with month and year controls. Selecting a date keeps the current view. Escape dismisses without changing the date and returns focus.
+- Use a warm taupe segmented group with one pressed option. Keep Today separate from the arrows. Give each arrow an explicit accessible name such as “Next week”. Use existing Button, Lucide chevrons, stone borders, eggshell surfaces and the active theme’s ink action. No new assets.
+- Month uses seven Monday-first columns. Give dates a consistent position, a filled number for today and a separate outline for selection. Show up to two activity rows and a “3 more” button for overflow. Keep holidays distinct from activity counts. Avoid independent scroll regions inside dates.
+- Week shows seven dated columns with the same selection behavior. Day shows the full date, member, daily duration and chronological activity in the workspace time zone. Reuse the existing activity details and duration preference.
+
+### Navigation and state
+
+1. Use one local calendar date for the heading, highlighted cell, member changes and URL. Resolve a valid explicit date first, then today if the requested month contains it, otherwise the first of the requested month. Derive the loaded month from that date. Use workspace today when neither parameter is valid.
+2. Previous and next move by one calendar month, seven days or one day. Clamp to the last valid date in shorter months. January 31 goes to February 28 in 2027. The next step uses February 28 as its anchor. Today returns to workspace today without changing view or member.
+3. Switching Month, Week or Day retains the anchor. Selecting a date or “more” opens Day for that date, including adjacent-month cells. Selecting an activity opens its details. Closing details restores focus to the activity. Back restores the previous period, member, view and date focus.
+4. Preserve `month`, `date`, `view` and the permitted `memberId` in [calendar navigation](src/components/time-tracker/calendar/calendar-navigation.ts). Never expose another member’s cached activity while switching. Keep controls mounted during loading. Rapid clicks advance from the latest requested date and only the latest response may update the view.
+
+### States and responsive behavior
+
+- Desktop uses 36px controls. On touch use 44px controls. When the toolbar no longer fits, put arrows around the date on row one and Today beside the view group on row two. Let long localized dates use a shorter display format while retaining the full accessible name.
+- On phones replace the fixed-width schedule with a seven-column month showing dates and activity indicators. At 320px use the available width for each date target with at least 44px height. Keep full names, holiday labels and counts in accessible text. Week becomes a vertical list of seven days. Day remains a single column.
+- Keep the heading and navigation usable during loading. Mark the results busy. Show “No time logged for this day” only after a successful empty response. On failure show “Couldn’t load this period” with Retry for that same selection.
+- Follow [motion standards](#motion-standards). Update the date immediately. Use a 200ms ease-out date picker entrance from scale 0.95 and a 160ms exit. Skip transforms and delays with reduced motion. Keep the grid stable during repeated navigation.
+
+### Accessibility and acceptance checks
+
+- [CalendarHeader](src/components/time-tracker/calendar/CalendarHeader.tsx) lines 43–44 and 73–85 — verify month changes preserve the day where possible. Expose the view group’s name and pressed state. Keep keyboard focus on the navigation control and announce the settled date range once through a polite live region.
+- [CalendarGrid](src/components/time-tracker/calendar/CalendarGrid.tsx) lines 104–133 — verify no horizontal page scrolling at 320, 390, 768 and 1280px and at 200% zoom. Verify both themes with long names, holidays, empty days and 20 entries on one date.
+- [CalendarDayCell](src/components/time-tracker/calendar/CalendarDayCell.tsx) lines 38–72 — use a localized full date for each day button, mark today with `aria-current="date"`, and distinguish focus from selection. Test arrow keys for adjacent dates and weeks, Enter for Day, Escape for dialogs and visible focus after Back. Keep activity buttons separate from date buttons.
+- Exercise January 31, leap day, a week across New Year, midnight in a different workspace zone, fast repeated Next, stale responses, refresh and Back. Verify Month → Day → Week keeps the same date and authorized member. Verify Today from each view.
+
+### Open question
+
+Medium impact — Should selecting a day preserve the grid in a quick preview? The proposed full Day view favors consecutive dates. Back returns to the grid for occasional checks.
+
 ## Offline time tracking reliability (TIM-19)
 
 - Spec: [`context-spec.md`](.harness/tim-19-offline-reliability/context-spec.md), workflow: none yet
