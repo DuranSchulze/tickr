@@ -78,18 +78,25 @@ export function HeroSection({ isLoggedIn }: { isLoggedIn: boolean }) {
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <a
+              id="android-app"
               href={androidPreviewApk}
-              className="group inline-flex min-h-11 items-center gap-2.5 rounded-full border border-stone bg-eggshell/80 py-1 pl-1 pr-4 text-sm font-semibold text-foreground no-underline shadow-[var(--shadow-whisper)] transition-colors hover:border-graphite hover:bg-warm-taupe focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+              aria-describedby="android-app-requirements"
+              className="inline-flex min-h-12 scroll-mt-24 touch-manipulation items-center justify-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-5 text-sm font-bold text-foreground no-underline transition-colors hover:border-primary hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
             >
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary transition-colors group-hover:bg-primary/15">
-                <Download className="size-4" aria-hidden="true" />
-              </span>
-              Download Android APK
+              <Download className="size-4 shrink-0" aria-hidden="true" />
+              Download for Android
             </a>
-            <span className="rounded-full border border-stone/70 bg-warm-taupe/60 px-3 py-1.5 text-xs font-semibold text-graphite">
-              Internal test build · Android 10+
+            <span
+              id="android-app-requirements"
+              className="text-sm font-medium text-smoke"
+            >
+              Internal preview for Android 10+
             </span>
           </div>
+          <p className="mt-2 max-w-md text-sm leading-6 text-smoke">
+            On your Android phone, open the downloaded APK and follow the
+            installation prompts. Sign in once while online.
+          </p>
           <ul
             className="mt-7 flex flex-wrap gap-x-5 gap-y-2 p-0 text-sm text-smoke"
             aria-label="Product benefits"

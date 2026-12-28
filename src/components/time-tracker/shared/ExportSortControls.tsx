@@ -50,7 +50,7 @@ export function ExportSortControls({
           <button
             type="button"
             onClick={() => onSortOrderChange('asc')}
-            className={`inline-flex size-9 items-center justify-center rounded-xl transition-colors ${
+            className={`inline-flex size-control items-center justify-center rounded-xl transition-colors ${
               sortOrder === 'asc'
                 ? 'bg-primary-action text-primary-action-foreground'
                 : 'text-smoke hover:bg-accent hover:text-foreground'
@@ -62,7 +62,7 @@ export function ExportSortControls({
           <button
             type="button"
             onClick={() => onSortOrderChange('desc')}
-            className={`inline-flex size-9 items-center justify-center rounded-xl transition-colors ${
+            className={`inline-flex size-control items-center justify-center rounded-xl transition-colors ${
               sortOrder === 'desc'
                 ? 'bg-primary-action text-primary-action-foreground'
                 : 'text-smoke hover:bg-accent hover:text-foreground'
@@ -99,7 +99,7 @@ function SegmentedButtonGroup<TValue extends string>({
               key={option.value}
               type="button"
               onClick={() => onChange(option.value)}
-              className={`inline-flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition-colors ${
+              className={`inline-flex h-control min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold transition-colors ${
                 value === option.value
                   ? 'bg-primary-action text-primary-action-foreground'
                   : 'text-smoke hover:bg-accent hover:text-foreground'

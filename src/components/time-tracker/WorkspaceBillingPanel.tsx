@@ -162,7 +162,7 @@ export function WorkspaceBillingPanel({
                   value={defaultRate}
                   onChange={(event) => setDefaultRate(event.target.value)}
                   aria-invalid={defaultRateInvalid}
-                  className="h-10"
+                  className="h-control"
                   placeholder="0.00"
                 />
               </label>
@@ -174,7 +174,7 @@ export function WorkspaceBillingPanel({
                   onValueChange={(code) => setCurrency(code)}
                 >
                   <SelectTrigger
-                    className="h-10"
+                    className="h-control"
                     aria-invalid={currencyInvalid}
                   >
                     <SelectValue placeholder="Select currency…" />

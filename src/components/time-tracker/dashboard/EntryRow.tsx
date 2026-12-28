@@ -35,8 +35,9 @@ import { ClientProjectPicker } from '../pickers/ClientProjectPicker'
 import { TagPicker } from '../pickers/TagPicker'
 import { SuspendedClientWarning } from '../catalogs/CatalogFormParts'
 import { BillableToggleButton } from './BillableToggleButton'
-import { ConfirmDialog } from './ConfirmDialog'
-import { useNowTick } from './hooks/useNowTick'
+import { Button } from '#/components/ui/button'
+import { ConfirmDialog } from '#/components/ui/confirm-dialog'
+import { useNowTick } from '#/hooks/useNowTick'
 import {
   classifyEntryTimingIssue,
   isTimeInputMinutes,
@@ -45,8 +46,6 @@ import {
   timeInputMinutesToSeconds,
   toTimeInputMinutes,
 } from '#/lib/time-tracker/entry-timing'
-
-const noopCreate = () => Promise.resolve()
 
 // ─── Live ticking duration ────────────────────────────────────────────────
 // Extracted from EntryRow so only the tiny duration text re-renders every
@@ -137,7 +136,7 @@ const DurationCell = memo(function DurationCell({
         onClick={startEditing}
         disabled={disabled}
         title="Edit duration"
-        className="rounded-full px-1.5 py-1 font-mono text-sm font-bold tabular-nums text-foreground transition-colors hover:bg-accent focus:outline-none focus:ring-1 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
+        className="h-control rounded-full px-2 font-mono text-sm font-bold tabular-nums text-foreground transition-colors hover:bg-accent focus:outline-none focus:ring-1 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
       >
         {formatTime(entry.durationSeconds)}
       </button>
@@ -168,7 +167,7 @@ const DurationCell = memo(function DurationCell({
         }}
         aria-label="Duration"
         placeholder="1:30 or 1h 30m"
-        className="h-9 w-24 rounded-md border-2 border-stone bg-warm-taupe/30 px-2 font-mono text-sm font-semibold tabular-nums text-foreground outline-none transition-colors focus:border-primary focus:bg-eggshell focus:ring-2 focus:ring-primary/15"
+        className="h-control w-24 rounded-md border border-stone bg-eggshell px-2 font-mono text-sm font-semibold tabular-nums text-foreground outline-none transition-colors focus:border-primary focus:bg-eggshell focus:ring-2 focus:ring-primary/15"
       />
       {parseError && (
         <p className="m-0 text-[11px] font-semibold leading-tight text-destructive">
@@ -303,7 +302,7 @@ function EntryTimeCell({
 
   return (
     <div className="flex min-w-[14.5rem] flex-col items-center gap-1.5">
-      <div className="inline-flex items-center justify-center gap-1.5">
+      <div className="inline-flex items-center justify-center gap-1">
         <input
           type="time"
           step="60"
@@ -312,9 +311,9 @@ function EntryTimeCell({
           onBlur={commitTimeChange}
           disabled={disabled}
           aria-label="Start time"
-          className="h-9 w-[6.75rem] rounded-md border-2 border-stone bg-warm-taupe/30 px-2 text-sm font-semibold tabular-nums text-foreground outline-none transition-colors placeholder:text-smoke/60 hover:border-stone/80 focus:border-primary focus:bg-eggshell focus:ring-2 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-40"
+          className="h-control w-[7.375rem] rounded-md border border-stone bg-eggshell px-2 text-sm font-semibold tabular-nums text-foreground outline-none transition-colors placeholder:text-smoke/60 hover:border-stone/80 focus:border-primary focus:bg-eggshell focus:ring-2 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-40"
         />
-        <span className="text-base font-bold text-smoke select-none">—</span>
+        <span className="text-sm text-smoke select-none">–</span>
         <input
           type="time"
           step="60"
@@ -327,7 +326,7 @@ function EntryTimeCell({
           disabled={disabled || isRunning}
           placeholder={isRunning ? 'now' : undefined}
           aria-label="End time"
-          className="h-9 w-[6.75rem] rounded-md border-2 border-stone bg-warm-taupe/30 px-2 text-sm font-semibold tabular-nums text-foreground outline-none transition-colors placeholder:text-smoke/60 hover:border-stone/80 focus:border-primary focus:bg-eggshell focus:ring-2 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-40"
+          className="h-control w-[7.375rem] rounded-md border border-stone bg-eggshell px-2 text-sm font-semibold tabular-nums text-foreground outline-none transition-colors placeholder:text-smoke/60 hover:border-stone/80 focus:border-primary focus:bg-eggshell focus:ring-2 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-40"
         />
 
         <Popover
@@ -343,7 +342,7 @@ function EntryTimeCell({
               disabled={disabled}
               aria-label="Pick dates"
               title="Pick dates"
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-stone bg-warm-taupe/30 text-smoke transition-colors hover:border-stone/80 hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex size-control shrink-0 items-center justify-center rounded-full text-smoke transition-colors hover:border-stone/80 hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             >
               <CalendarDays className="size-4" />
             </button>
@@ -473,7 +472,7 @@ export const EntryRow = memo(function EntryRow({
         .join(' ')}
     >
       {/* Task — description, client/project, and tag controls */}
-      <TableCell className="py-3 px-4 w-[44%]">
+      <TableCell className="py-3 px-4 w-[36%]">
         <div className={`grid min-w-0 gap-2 ${isSubEntry ? 'pl-5' : ''}`}>
           <div className="flex min-w-0 items-center gap-2">
             {isSubEntry && (
@@ -539,7 +538,7 @@ export const EntryRow = memo(function EntryRow({
                 className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ${
                   timingIssue === 'needs-repair'
                     ? 'bg-destructive/10 text-destructive'
-                    : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                    : 'bg-warning/10 text-warning'
                 }`}
               >
                 <CircleAlert className="size-3" />
@@ -551,7 +550,7 @@ export const EntryRow = memo(function EntryRow({
           </div>
 
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <div className="h-9 min-w-0 flex-[1_1_18rem] max-w-[26rem]">
+            <div className="h-control min-w-0 flex-[1_1_12rem] max-w-[26rem]">
               <ClientProjectPicker
                 clients={selectableClients}
                 projects={projects}
@@ -566,13 +565,11 @@ export const EntryRow = memo(function EntryRow({
                 compact
               />
             </div>
-            <div className="h-9 min-w-[8rem] flex-[0_1_12rem]">
+            <div className="h-control min-w-[8rem] flex-[0_1_8rem]">
               <TagPicker
                 tags={tags}
                 value={entry.tagIds}
                 onChange={(ids) => update({ tagIds: ids })}
-                onCreate={noopCreate}
-                canCreate={false}
                 disabled={actionsDisabled}
                 bare
               />
@@ -590,7 +587,7 @@ export const EntryRow = memo(function EntryRow({
               className={`flex flex-wrap items-center justify-between gap-2 rounded-md border px-2.5 py-2 text-xs ${
                 timingIssue === 'needs-repair'
                   ? 'border-destructive/30 bg-destructive/5 text-destructive'
-                  : 'border-amber-500/30 bg-amber-500/5 text-amber-800 dark:text-amber-200'
+                  : 'border-warning/30 bg-warning/10 text-warning'
               }`}
             >
               <span>
@@ -603,7 +600,7 @@ export const EntryRow = memo(function EntryRow({
                   type="button"
                   onClick={() => onStartEdit(entry)}
                   disabled={actionsDisabled}
-                  className="inline-flex items-center gap-1 rounded-full border border-current/30 px-2 py-1 font-semibold hover:bg-eggshell/70 disabled:opacity-50"
+                  className="inline-flex h-control items-center gap-1.5 rounded-full border border-current/30 px-3 font-semibold hover:bg-eggshell/70 disabled:opacity-50"
                 >
                   <Pencil className="size-3" />
                   Edit time
@@ -612,7 +609,7 @@ export const EntryRow = memo(function EntryRow({
                   type="button"
                   onClick={() => setShowDeleteDialog(true)}
                   disabled={actionsDisabled}
-                  className="inline-flex items-center gap-1 rounded-full border border-current/30 px-2 py-1 font-semibold hover:bg-eggshell/70 disabled:opacity-50"
+                  className="inline-flex h-control items-center gap-1.5 rounded-full border border-current/30 px-3 font-semibold hover:bg-eggshell/70 disabled:opacity-50"
                 >
                   <Trash2 className="size-3" />
                   Delete
@@ -623,17 +620,16 @@ export const EntryRow = memo(function EntryRow({
         </div>
       </TableCell>
 
-      {/* Billable */}
       <TableCell className="py-3 px-2 w-[6%] text-center">
         <BillableToggleButton
           pressed={entry.billable}
           onPressedChange={(b) => update({ billable: b })}
-          className="size-8 mx-auto"
+          className="mx-auto size-control"
         />
       </TableCell>
 
       {/* Time — start/end with calendar date picker */}
-      <TableCell className="py-3 px-2 w-[28%] text-center">
+      <TableCell className="py-3 px-2 w-[34%] text-center">
         <EntryTimeCell
           entry={entry}
           onUpdate={update}
@@ -641,7 +637,6 @@ export const EntryRow = memo(function EntryRow({
         />
       </TableCell>
 
-      {/* Duration */}
       <TableCell className="py-3 px-2 w-[12%] text-right">
         <DurationCell
           entry={entry}
@@ -651,8 +646,7 @@ export const EntryRow = memo(function EntryRow({
         />
       </TableCell>
 
-      {/* Actions */}
-      <TableCell className="py-3 px-2 w-[10%]">
+      <TableCell className="py-3 px-2 w-[12%]">
         {isDeleting ? (
           <div className="flex items-center justify-end gap-1.5">
             <Loader2 className="size-4 animate-spin text-smoke" />
@@ -661,27 +655,24 @@ export const EntryRow = memo(function EntryRow({
         ) : (
           <div className="flex items-center justify-end gap-1">
             {!isSubEntry && entry.endedAt ? (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="icon"
                 onClick={() => onResume(entry)}
                 disabled={actionsDisabled}
                 title="Resume this task"
-                className="rounded-full border border-stone p-1.5 text-primary transition-colors hover:bg-warm-taupe disabled:cursor-not-allowed disabled:opacity-50"
                 aria-label="Resume entry"
               >
-                <Play className="size-3.5" />
-              </button>
+                <Play />
+              </Button>
             ) : (
-              <span
-                aria-hidden="true"
-                className="size-8 shrink-0 rounded-full border border-transparent"
-              />
+              <span aria-hidden="true" className="size-control shrink-0" />
             )}
 
             <DropdownMenu>
               <DropdownMenuTrigger
                 disabled={actionsDisabled}
-                className="inline-flex h-8 w-7 items-center justify-center rounded-full text-smoke transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex size-control shrink-0 items-center justify-center rounded-full text-smoke transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
                 aria-label="More actions"
                 title="More actions"
               >
@@ -692,7 +683,7 @@ export const EntryRow = memo(function EntryRow({
                   <Clock className="mr-2 size-4" />
                   Edit
                 </DropdownMenuItem>
-                {!isSubEntry && (
+                {entry.endedAt && (
                   <DropdownMenuItem
                     onClick={() => setShowDuplicateDialog(true)}
                   >
@@ -718,7 +709,7 @@ export const EntryRow = memo(function EntryRow({
         open={showDuplicateDialog}
         onOpenChange={setShowDuplicateDialog}
         title="Duplicate Entry"
-        description={`Are you sure you want to duplicate "${entry.description}"? This will create a new entry with the same details.`}
+        description={`Duplicate "${entry.description}"? The new entry will have the same date and time as the original.`}
         confirmLabel="Duplicate"
         onConfirm={() => {
           if (actionsDisabled) return

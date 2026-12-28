@@ -92,40 +92,36 @@ export async function updateClient(data: z.infer<typeof updateClientSchema>) {
 
 const bulkIdsSchema = z.object({ ids: z.array(z.string()).min(1) })
 
-export async function bulkArchiveClients(data: z.infer<typeof bulkIdsSchema>) {
+async function setClientStatus(
+  selection: z.infer<typeof idSchema> | z.infer<typeof bulkIdsSchema>,
+  clientStatus: (typeof clients.$inferSelect)['clientStatus'],
+  action: 'CLIENT_ARCHIVE' | 'CLIENT_ACTIVATE' | 'CLIENT_SUSPEND',
+) {
   const access = await requireWorkspaceAccess()
   assertCanManageCatalogs(access)
-
-  const rows = await db
-    .select({
-      id: clients.id,
-      name: clients.name,
-      defaultBillableRate: clients.defaultBillableRate,
-    })
-    .from(clients)
-    .where(
-      and(
-        inArray(clients.id, data.ids),
-        eq(clients.workspaceId, access.workspace.id),
-      ),
-    )
-
-  await db
+  const ids = 'ids' in selection ? selection.ids : [selection.id]
+  const updated = await db
     .update(clients)
-    .set({ clientStatus: 'INACTIVE' })
+    .set({ clientStatus })
     .where(
       and(
-        inArray(clients.id, data.ids),
+        inArray(clients.id, ids),
         eq(clients.workspaceId, access.workspace.id),
       ),
     )
+    .returning({ id: clients.id, name: clients.name })
 
-  for (const row of rows) {
+  const audited =
+    'id' in selection
+      ? [{ id: selection.id, name: updated[0]?.name ?? null }]
+      : updated
+
+  for (const row of audited) {
     void createAuditLog({
       workspaceId: access.workspace.id,
       actorId: access.user.id,
       actorEmail: access.user.email,
-      action: 'CLIENT_ARCHIVE',
+      action,
       targetType: 'client',
       targetId: row.id,
       details: row.name,
@@ -133,201 +129,26 @@ export async function bulkArchiveClients(data: z.infer<typeof bulkIdsSchema>) {
   }
 }
 
-export async function bulkActivateClients(data: z.infer<typeof bulkIdsSchema>) {
-  const access = await requireWorkspaceAccess()
-  assertCanManageCatalogs(access)
-
-  const rows = await db
-    .select({
-      id: clients.id,
-      name: clients.name,
-      defaultBillableRate: clients.defaultBillableRate,
-    })
-    .from(clients)
-    .where(
-      and(
-        inArray(clients.id, data.ids),
-        eq(clients.workspaceId, access.workspace.id),
-      ),
-    )
-
-  await db
-    .update(clients)
-    .set({ clientStatus: 'ACTIVE' })
-    .where(
-      and(
-        inArray(clients.id, data.ids),
-        eq(clients.workspaceId, access.workspace.id),
-      ),
-    )
-
-  for (const row of rows) {
-    void createAuditLog({
-      workspaceId: access.workspace.id,
-      actorId: access.user.id,
-      actorEmail: access.user.email,
-      action: 'CLIENT_ACTIVATE',
-      targetType: 'client',
-      targetId: row.id,
-      details: row.name,
-    })
-  }
+export function bulkArchiveClients(data: z.infer<typeof bulkIdsSchema>) {
+  return setClientStatus(data, 'INACTIVE', 'CLIENT_ARCHIVE')
 }
 
-export async function bulkSuspendClients(data: z.infer<typeof bulkIdsSchema>) {
-  const access = await requireWorkspaceAccess()
-  assertCanManageCatalogs(access)
-
-  const rows = await db
-    .select({
-      id: clients.id,
-      name: clients.name,
-      defaultBillableRate: clients.defaultBillableRate,
-    })
-    .from(clients)
-    .where(
-      and(
-        inArray(clients.id, data.ids),
-        eq(clients.workspaceId, access.workspace.id),
-      ),
-    )
-
-  await db
-    .update(clients)
-    .set({ clientStatus: 'SUSPENDED' })
-    .where(
-      and(
-        inArray(clients.id, data.ids),
-        eq(clients.workspaceId, access.workspace.id),
-      ),
-    )
-
-  for (const row of rows) {
-    void createAuditLog({
-      workspaceId: access.workspace.id,
-      actorId: access.user.id,
-      actorEmail: access.user.email,
-      action: 'CLIENT_SUSPEND',
-      targetType: 'client',
-      targetId: row.id,
-      details: row.name,
-    })
-  }
+export function archiveClient(data: z.infer<typeof idSchema>) {
+  return setClientStatus(data, 'INACTIVE', 'CLIENT_ARCHIVE')
 }
 
-export async function archiveClient(data: z.infer<typeof idSchema>) {
-  const access = await requireWorkspaceAccess()
-  assertCanManageCatalogs(access)
-
-  const [client] = await db
-    .select({
-      name: clients.name,
-      defaultBillableRate: clients.defaultBillableRate,
-    })
-    .from(clients)
-    .where(
-      and(
-        eq(clients.id, data.id),
-        eq(clients.workspaceId, access.workspace.id),
-      ),
-    )
-    .limit(1)
-
-  await db
-    .update(clients)
-    .set({ clientStatus: 'INACTIVE' })
-    .where(
-      and(
-        eq(clients.id, data.id),
-        eq(clients.workspaceId, access.workspace.id),
-      ),
-    )
-
-  void createAuditLog({
-    workspaceId: access.workspace.id,
-    actorId: access.user.id,
-    actorEmail: access.user.email,
-    action: 'CLIENT_ARCHIVE',
-    targetType: 'client',
-    targetId: data.id,
-    details: client?.name ?? null,
-  })
+export function bulkActivateClients(data: z.infer<typeof bulkIdsSchema>) {
+  return setClientStatus(data, 'ACTIVE', 'CLIENT_ACTIVATE')
 }
 
-export async function activateClient(data: z.infer<typeof idSchema>) {
-  const access = await requireWorkspaceAccess()
-  assertCanManageCatalogs(access)
-
-  const [client] = await db
-    .select({
-      name: clients.name,
-      defaultBillableRate: clients.defaultBillableRate,
-    })
-    .from(clients)
-    .where(
-      and(
-        eq(clients.id, data.id),
-        eq(clients.workspaceId, access.workspace.id),
-      ),
-    )
-    .limit(1)
-
-  await db
-    .update(clients)
-    .set({ clientStatus: 'ACTIVE' })
-    .where(
-      and(
-        eq(clients.id, data.id),
-        eq(clients.workspaceId, access.workspace.id),
-      ),
-    )
-
-  void createAuditLog({
-    workspaceId: access.workspace.id,
-    actorId: access.user.id,
-    actorEmail: access.user.email,
-    action: 'CLIENT_ACTIVATE',
-    targetType: 'client',
-    targetId: data.id,
-    details: client?.name ?? null,
-  })
+export function activateClient(data: z.infer<typeof idSchema>) {
+  return setClientStatus(data, 'ACTIVE', 'CLIENT_ACTIVATE')
 }
 
-export async function suspendClient(data: z.infer<typeof idSchema>) {
-  const access = await requireWorkspaceAccess()
-  assertCanManageCatalogs(access)
+export function bulkSuspendClients(data: z.infer<typeof bulkIdsSchema>) {
+  return setClientStatus(data, 'SUSPENDED', 'CLIENT_SUSPEND')
+}
 
-  const [client] = await db
-    .select({
-      name: clients.name,
-      defaultBillableRate: clients.defaultBillableRate,
-    })
-    .from(clients)
-    .where(
-      and(
-        eq(clients.id, data.id),
-        eq(clients.workspaceId, access.workspace.id),
-      ),
-    )
-    .limit(1)
-
-  await db
-    .update(clients)
-    .set({ clientStatus: 'SUSPENDED' })
-    .where(
-      and(
-        eq(clients.id, data.id),
-        eq(clients.workspaceId, access.workspace.id),
-      ),
-    )
-
-  void createAuditLog({
-    workspaceId: access.workspace.id,
-    actorId: access.user.id,
-    actorEmail: access.user.email,
-    action: 'CLIENT_SUSPEND',
-    targetType: 'client',
-    targetId: data.id,
-    details: client?.name ?? null,
-  })
+export function suspendClient(data: z.infer<typeof idSchema>) {
+  return setClientStatus(data, 'SUSPENDED', 'CLIENT_SUSPEND')
 }

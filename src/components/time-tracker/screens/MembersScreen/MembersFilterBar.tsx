@@ -1,3 +1,4 @@
+import { NativeSelect } from '#/components/ui/native-select'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { Button } from '#/components/ui/button'
@@ -112,7 +113,7 @@ export function MembersFilterBar({
             onChange={(e) => updateStaged({ search: e.target.value })}
             placeholder="Search by name or email…"
             aria-label="Search by name or email"
-            className="h-9 w-full rounded-xl border border-stone bg-eggshell pl-9 pr-9 text-sm text-foreground placeholder:text-smoke focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="h-control w-full rounded-xl border border-stone bg-eggshell pl-9 pr-9 text-sm text-foreground placeholder:text-smoke focus:outline-none focus:ring-2 focus:ring-primary/30"
           />
           {staged.search && (
             <button
@@ -130,10 +131,11 @@ export function MembersFilterBar({
         </div>
       </div>
 
-      <select
+      <NativeSelect
+        aria-label="Role"
         value={staged.role}
         onChange={(e) => updateStaged({ role: e.target.value })}
-        className="h-9 min-w-[120px] rounded-xl border border-stone bg-eggshell px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+        containerClassName="min-w-[120px]"
       >
         <option value="">All roles</option>
         {state.roles.map((r) => (
@@ -141,12 +143,13 @@ export function MembersFilterBar({
             {r.name}
           </option>
         ))}
-      </select>
+      </NativeSelect>
 
-      <select
+      <NativeSelect
+        aria-label="Department"
         value={staged.dept}
         onChange={(e) => updateStaged({ dept: e.target.value })}
-        className="h-9 min-w-[120px] rounded-xl border border-stone bg-eggshell px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+        containerClassName="min-w-[120px]"
       >
         <option value="">All departments</option>
         {state.departments.map((d) => (
@@ -154,12 +157,13 @@ export function MembersFilterBar({
             {d.name}
           </option>
         ))}
-      </select>
+      </NativeSelect>
 
-      <select
+      <NativeSelect
+        aria-label="Cohort"
         value={staged.cohort}
         onChange={(e) => updateStaged({ cohort: e.target.value })}
-        className="h-9 min-w-[120px] rounded-xl border border-stone bg-eggshell px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+        containerClassName="min-w-[120px]"
       >
         <option value="">All cohorts</option>
         {cohortFilterOptions.map((cohort) => (
@@ -167,20 +171,21 @@ export function MembersFilterBar({
             {cohort.name}
           </option>
         ))}
-      </select>
+      </NativeSelect>
 
-      <select
+      <NativeSelect
+        aria-label="Status"
         value={staged.status}
         onChange={(e) => updateStaged({ status: e.target.value })}
-        className="h-9 min-w-[120px] rounded-xl border border-stone bg-eggshell px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
+        containerClassName="min-w-[120px]"
       >
         <option value="">All statuses</option>
         <option value="ACTIVE">Active</option>
         <option value="INVITED">Invited</option>
         <option value="DISABLED">Disabled</option>
-      </select>
+      </NativeSelect>
 
-      <Button type="submit" size="default" className="h-9">
+      <Button type="submit" size="default" className="h-control">
         <Search className="mr-1.5 size-4" />
         Search
       </Button>
@@ -189,7 +194,7 @@ export function MembersFilterBar({
         <button
           type="button"
           onClick={handleClear}
-          className="h-9 rounded-xl border border-stone px-3 text-sm text-smoke hover:bg-accent hover:text-foreground"
+          className="h-control rounded-xl border border-stone px-3 text-sm text-smoke hover:bg-accent hover:text-foreground"
         >
           Clear
         </button>

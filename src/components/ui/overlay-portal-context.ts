@@ -1,8 +1,6 @@
 import { createContext, useContext } from 'react'
-import type { RefObject } from 'react'
 
-const OverlayPortalContainerContext =
-  createContext<RefObject<HTMLElement | null> | null>(null)
+const OverlayPortalContainerContext = createContext<HTMLElement | null>(null)
 
 function useOverlayPortalContainer() {
   return useContext(OverlayPortalContainerContext)

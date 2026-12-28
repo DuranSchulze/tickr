@@ -1,3 +1,5 @@
+import { trackerKeys } from '#/lib/time-tracker/query-keys'
+import { FilterSelect } from '#/components/ui/filter-select'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { RefreshCw, Search, X } from 'lucide-react'
@@ -60,7 +62,7 @@ export function WorkspaceActivityScreen({
 
   // Workspace catalogs (clients/departments/tags) for the bulk export dialog.
   const { data: trackerState } = useQuery({
-    queryKey: ['tracker-state-lite'],
+    queryKey: trackerKeys.stateLite,
     queryFn: () => getTrackerStateLiteFn(),
     staleTime: 5 * 60 * 1000,
   })
@@ -102,7 +104,7 @@ export function WorkspaceActivityScreen({
       <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:gap-4">
         <div>
           <p className="text-sm text-smoke">
-            <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+            <span className="font-semibold text-success">
               {runningTimerCount} running{' '}
               {runningTimerCount === 1 ? 'timer' : 'timers'}
             </span>
@@ -135,32 +137,24 @@ export function WorkspaceActivityScreen({
           } md:items-end`}
         >
           {canFilterDepartments && (
-            <div className="min-w-0 flex flex-col gap-1">
-              <label
-                htmlFor="activity-department-filter"
-                className="text-xs font-semibold text-smoke"
-              >
-                Department
-              </label>
-              <select
-                id="activity-department-filter"
-                value={filters.departmentId}
-                onChange={(event) =>
-                  onChangeFilters({
-                    departmentId: event.target.value || undefined,
-                    q: filters.q || undefined,
-                  })
-                }
-                className="h-10 w-full min-w-0 rounded-xl border border-stone bg-eggshell px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
-              >
-                <option value="">All departments</option>
-                {activity.departments.map((department) => (
-                  <option key={department.id} value={department.id}>
-                    {department.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <FilterSelect
+              id="activity-department-filter"
+              label="Department"
+              value={filters.departmentId}
+              onChange={(departmentId) =>
+                onChangeFilters({
+                  departmentId: departmentId || undefined,
+                  q: filters.q || undefined,
+                })
+              }
+              options={[
+                { value: '', label: 'All departments' },
+                ...activity.departments.map((department) => ({
+                  value: department.id,
+                  label: department.name,
+                })),
+              ]}
+            />
           )}
 
           <form
@@ -183,7 +177,7 @@ export function WorkspaceActivityScreen({
                   type="search"
                   defaultValue={filters.q}
                   placeholder="Search members"
-                  className="h-10 w-full min-w-0 rounded-xl border border-stone bg-eggshell pl-9 pr-3 text-sm text-foreground placeholder:text-smoke focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  className="h-control w-full min-w-0 rounded-xl border border-stone bg-eggshell pl-9 pr-3 text-sm text-foreground placeholder:text-smoke focus:outline-none focus:ring-2 focus:ring-primary/40"
                 />
               </div>
               {filters.q && (
@@ -192,14 +186,14 @@ export function WorkspaceActivityScreen({
                   onClick={clearSearch}
                   title="Clear search"
                   aria-label="Clear search"
-                  className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-stone text-smoke transition-colors hover:bg-accent hover:text-foreground"
+                  className="flex size-control shrink-0 items-center justify-center rounded-xl border border-stone text-smoke transition-colors hover:bg-accent hover:text-foreground"
                 >
                   <X className="size-4" />
                 </button>
               )}
               <button
                 type="submit"
-                className="h-10 shrink-0 rounded-full bg-primary-action px-4 text-sm font-bold text-primary-action-foreground transition-colors hover:bg-primary-action/85"
+                className="h-control shrink-0 rounded-full bg-primary-action px-4 text-sm font-bold text-primary-action-foreground transition-colors hover:bg-primary-action/85"
               >
                 Search
               </button>
@@ -229,7 +223,7 @@ export function WorkspaceActivityScreen({
                         ? (member.departmentId ?? undefined)
                         : undefined,
                     }}
-                    className="inline-flex h-8 items-center justify-center rounded-full border border-stone bg-eggshell px-3 text-xs font-bold text-foreground no-underline transition-colors hover:bg-accent"
+                    className="inline-flex h-control items-center justify-center rounded-full border border-stone bg-eggshell px-3 text-xs font-bold text-foreground no-underline transition-colors hover:bg-accent"
                   >
                     View Data
                   </Link>

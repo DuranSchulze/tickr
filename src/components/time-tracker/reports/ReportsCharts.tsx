@@ -1,4 +1,8 @@
-import { useMemo, useSyncExternalStore } from 'react'
+import {
+  ClientOnly,
+  EmptyChart,
+} from '#/components/time-tracker/shared/ChartStates'
+import { useMemo } from 'react'
 import {
   Bar,
   BarChart,
@@ -18,20 +22,6 @@ import {
   toChartHours,
 } from '#/components/time-tracker/analytics/analytics.utils'
 
-const subscribeToClientSnapshot = () => () => {}
-const getClientSnapshot = () => true
-const getServerSnapshot = () => false
-
-function ClientOnly({ children }: { children: React.ReactNode }) {
-  const mounted = useSyncExternalStore(
-    subscribeToClientSnapshot,
-    getClientSnapshot,
-    getServerSnapshot,
-  )
-  if (!mounted) return <div aria-hidden="true" />
-  return <>{children}</>
-}
-
 function ChartPanel({
   title,
   subtitle,
@@ -49,14 +39,6 @@ function ChartPanel({
       </div>
       {children}
     </section>
-  )
-}
-
-function EmptyChart({ label }: { label: string }) {
-  return (
-    <div className="flex h-[220px] items-center justify-center rounded-xl border border-dashed border-stone bg-eggshell px-4 text-center text-sm font-semibold text-smoke sm:h-[260px]">
-      {label}
-    </div>
   )
 }
 

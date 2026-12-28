@@ -1,5 +1,6 @@
+import { formatDuration } from '#/lib/time-tracker/store'
 import type { DepartmentDashboard } from '#/lib/server/tracker/department-dashboard.server'
-import { EmptyChart, formatDuration } from './DepartmentChartUtils'
+import { EmptyChart } from '#/components/time-tracker/shared/ChartStates'
 import { DepartmentSectionFrame } from './DepartmentSectionFrame'
 
 type TopTag = DepartmentDashboard['topTags'][number]

@@ -132,6 +132,15 @@ identity. The parent is intentionally not a normal editable entry row.
   - Render inside the expanded group.
   - Are visually nested with `isSubEntry`.
   - Keep entry-level edit, duplicate, delete, and overflow actions.
+  - Are listed oldest-created first (`createdAt`, then `startedAt`, then `id`),
+    so the latest entry is at the bottom. The parent still resumes the most
+    recently started entry.
+- Duplicate:
+  - Creates a true copy with the same date, start, end, and duration, so it
+    stays in the original's day and appears below it in the grouped task.
+  - Overlaps the original on purpose; both entries count toward totals and no
+    overlap prompt is shown. The copy's source is always `MANUAL`.
+  - Is hidden for a running entry, and the server rejects it.
 - Live duration:
   - Day totals and task group totals tick only when a running entry is present.
   - Group parent duration combines completed seconds with the active running
@@ -140,6 +149,36 @@ identity. The parent is intentionally not a normal editable entry row.
 This separation is important for usability: users should see that repeated task
 descriptions are grouped, but they should resume the task from the parent rather
 than choosing between duplicate child play buttons.
+
+## Holidays and complete-day exports
+
+Holidays (TIM-24) come from the Nager.Date public holiday API
+(`HOLIDAY_COUNTRY_CODE`, default `PH`) merged with the `DAILY_REPORT_HOLIDAYS`
+env list, which covers proclamation-based dates the API misses (Eid'l Fitr,
+Eid'l Adha, special non-working days). Env-only dates are labelled `Holiday`.
+`src/lib/server/holidays.server.ts` caches each year for 24 hours; if the API
+fails it serves the env list plus the last good API data and never throws.
+
+- Entry day headers, the Timesheet grid column headers, and Calendar day cells
+  show a text `Holiday · <name>` badge. Time can still be logged on a holiday,
+  and the weekday `Short` pill is not shown on holidays.
+- Member, bulk, and weekly personal exports include a **Daily Breakdown**: one
+  row per member per calendar day in the range, including Saturday, Sunday, and
+  days with no logs. CSV appends it as a section after the entry rows, Excel
+  adds a `Daily Breakdown` sheet, and PDF adds a table per member. The `Details`
+  column reads `Holiday – <name>` (with `(Saturday)`/`(Sunday)` on weekends,
+  even when time was logged), `Saturday`, `Sunday`, `No logs`, or blank for a
+  normal working day with logs. Env-only dates read `Holiday` /
+  `Holiday (Saturday)`. Entry-level rows and columns are unchanged.
+- The Timesheet (Payroll DTR) CSV/Excel export and the weekly department report
+  (PDF/Excel) already list every member-day; both now append a `Details`
+  column (last column) with the same wording.
+- Bulk exports scoped to everything or a department also list active members
+  with no entries, so nobody disappears from the export. Client- and tag-scoped
+  exports, and exports filtered by client, list only members with matching
+  entries.
+- Daily reports (attendance emails) still read holidays from
+  `DAILY_REPORT_HOLIDAYS` only; they do not call the holiday API.
 
 ## Data guardrails
 

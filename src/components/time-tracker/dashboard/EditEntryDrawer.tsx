@@ -12,7 +12,7 @@ import { Button } from '#/components/ui/button'
 import { SuspendedClientWarning } from '../catalogs/CatalogFormParts'
 import { EntryDraftForm } from './EntryDraftForm'
 import { EntryOriginSection } from './EntryOriginSection'
-import type { DraftEntry } from './utils'
+import type { DraftEntry } from '#/lib/time-tracker/entry-draft'
 import type { Client, Project, TimeEntry } from '#/lib/time-tracker/types'
 import type { SearchableItem } from '#/components/ui/searchable-create-popover'
 import type { CreateProjectTask } from '../pickers/ClientProjectPicker'
@@ -32,12 +32,7 @@ type EditEntryDrawerProps = {
   pending: boolean
   onSave: () => void
   onCancel: () => void
-  onCreateClient?: (name: string) => Promise<void>
-  onCreateProject?: (
-    name: string,
-    color: string,
-    clientId: string,
-  ) => Promise<void>
+
   onCreateTask?: CreateProjectTask
   onDeleteTask?: (id: string) => Promise<void>
   onCreateTag?: (name: string, color: string) => Promise<void>
@@ -57,8 +52,7 @@ export function EditEntryDrawer({
   pending,
   onSave,
   onCancel,
-  onCreateClient,
-  onCreateProject,
+
   onCreateTask,
   onDeleteTask,
   onCreateTag,
@@ -129,7 +123,7 @@ export function EditEntryDrawer({
                   className={`border-y px-4 py-3 text-sm sm:mx-5 sm:mt-3 sm:rounded-md sm:border ${
                     timingIssue === 'needs-repair'
                       ? 'border-destructive/30 bg-destructive/5 text-destructive'
-                      : 'border-amber-500/30 bg-amber-500/5 text-amber-800 dark:text-amber-200'
+                      : 'border-warning/30 bg-warning/10 text-warning'
                   }`}
                 >
                   <p className="m-0 font-semibold">
@@ -154,8 +148,6 @@ export function EditEntryDrawer({
                     projects={projects}
                     projectTasks={projectTasks}
                     tags={tags}
-                    onCreateClient={onCreateClient}
-                    onCreateProject={onCreateProject}
                     onCreateTask={onCreateTask}
                     onDeleteTask={onDeleteTask}
                     onCreateTag={onCreateTag}
@@ -171,7 +163,6 @@ export function EditEntryDrawer({
                   </h3>
 
                   <div className="grid gap-4">
-                    {/* Client */}
                     <div className="grid gap-1">
                       <span className="text-[10px] font-semibold uppercase tracking-wide text-smoke">
                         Client
@@ -182,13 +173,13 @@ export function EditEntryDrawer({
                             selectedClient.clientStatus === 'INACTIVE'
                               ? 'text-smoke line-through'
                               : selectedClient.clientStatus === 'SUSPENDED'
-                                ? 'text-amber-700'
+                                ? 'text-warning'
                                 : 'text-foreground'
                           }`}
                         >
                           {selectedClient.name}
                           {selectedClient.clientStatus === 'SUSPENDED' ? (
-                            <span className="rounded bg-amber-500/10 px-1 text-[10px] font-normal text-amber-700">
+                            <span className="rounded bg-warning/10 px-1 text-[10px] font-normal text-warning">
                               Suspended
                             </span>
                           ) : selectedClient.clientStatus === 'INACTIVE' ? (
@@ -209,7 +200,6 @@ export function EditEntryDrawer({
                       )}
                     </div>
 
-                    {/* Project */}
                     <div className="grid gap-1">
                       <span className="text-[10px] font-semibold uppercase tracking-wide text-smoke">
                         Project
@@ -231,7 +221,6 @@ export function EditEntryDrawer({
                       )}
                     </div>
 
-                    {/* Project Task */}
                     <div className="grid gap-1">
                       <span className="text-[10px] font-semibold uppercase tracking-wide text-smoke">
                         Task
@@ -247,7 +236,6 @@ export function EditEntryDrawer({
                       )}
                     </div>
 
-                    {/* Tags */}
                     <div className="grid gap-1">
                       <span className="text-[10px] font-semibold uppercase tracking-wide text-smoke">
                         Tags
@@ -279,21 +267,18 @@ export function EditEntryDrawer({
                       )}
                     </div>
 
-                    {/* Billable */}
                     <div className="grid gap-1">
                       <span className="text-[10px] font-semibold uppercase tracking-wide text-smoke">
                         Billing
                       </span>
                       <span
                         className={`inline-flex items-center gap-1.5 text-sm font-semibold ${
-                          editingDraft.billable
-                            ? 'text-amber-600 dark:text-amber-400'
-                            : 'text-smoke'
+                          editingDraft.billable ? 'text-warning' : 'text-smoke'
                         }`}
                       >
                         {editingDraft.billable ? (
                           <>
-                            <span className="size-2 rounded-full bg-amber-500" />
+                            <span className="size-2 rounded-full bg-warning" />
                             Billable
                           </>
                         ) : (

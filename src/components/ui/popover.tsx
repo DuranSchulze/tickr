@@ -26,7 +26,7 @@ function PopoverContent({
   const portalContainer = useOverlayPortalContainer()
 
   return (
-    <PopoverPrimitive.Portal container={portalContainer?.current}>
+    <PopoverPrimitive.Portal container={portalContainer}>
       <PopoverPrimitive.Content
         data-slot="popover-content"
         align={align}

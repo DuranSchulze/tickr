@@ -15,14 +15,17 @@ export async function ensureResendThrottle() {
 
 /**
  * Cross-invocation rate reservation, never an unbounded in-memory queue.
- * Returns the wait in ms, or null when the next five seconds are already booked.
+ * Returns false when the next five seconds are already booked.
  */
-export async function reserveSend(): Promise<number | null> {
+export async function waitForResendSlot(): Promise<boolean> {
   const result = await db.execute<{ wait_ms: number }>(sql`
     update weekly_report_throttle set next_allowed_at = greatest(next_allowed_at, now()) + interval '1 second'
     where id = 'resend' and next_allowed_at < now() + interval '5 seconds'
     returning greatest(0, extract(epoch from (next_allowed_at - interval '1 second' - now())) * 1000)::int as wait_ms`)
-  return result.rows[0]?.wait_ms ?? null
+  const waitMs = result.rows[0]?.wait_ms
+  if (waitMs === undefined) return false
+  if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs))
+  return true
 }
 
 export async function deferResendUntil(next: Date) {

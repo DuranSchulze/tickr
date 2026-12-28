@@ -110,6 +110,46 @@ function summaryRows(report: BulkReport): [string, string][] {
 }
 
 /**
+ * Daily breakdown (TIM-24): one row per member per calendar day in the range,
+ * including weekends and days with no logs, with a Details column explaining
+ * holidays, weekends, and empty working days. Kept separate from the entry
+ * rows so the entry-level schema stays unchanged.
+ */
+export const DAILY_BREAKDOWN_HEADER = [
+  'Member',
+  'Email',
+  'Date',
+  'Day',
+  'Entries',
+  'Tracked',
+  'Tracked (decimal)',
+  'Billable',
+  'Billable (decimal)',
+  'Details',
+] as const
+
+export function buildDailyBreakdownRows(report: BulkReport): string[][] {
+  const rows: string[][] = []
+  for (const group of report.groups) {
+    for (const day of group.days) {
+      rows.push([
+        group.label,
+        group.email,
+        day.date,
+        day.weekday,
+        String(day.entryCount),
+        formatHms(day.totalSeconds),
+        formatDecimalHours(day.totalSeconds),
+        formatHms(day.billableSeconds),
+        formatDecimalHours(day.billableSeconds),
+        day.details,
+      ])
+    }
+  }
+  return rows
+}
+
+/**
  * Generates and downloads a grouped report PDF. Detailed reports use
  * landscape so all time and billing columns remain readable.
  */
@@ -216,85 +256,152 @@ export async function buildGroupedTimeReportPdf(
     )
     y += 22
 
-    autoTable(doc, {
-      startY: y,
-      margin: { left: margin, right: margin },
-      head: [
-        [
-          'Start Date',
-          'Start Time',
-          'End Date',
-          'End Time',
-          'Manual',
-          'Project',
-          'Client',
-          'Task',
-          'Tags',
-          'Description',
-          'Duration',
-          'Duration (decimal)',
-          'Billable',
-          'Rate/hr',
-          'Amount',
+    if (group.entries.length === 0) {
+      doc.setFont('helvetica', 'italic')
+      doc.text('No time entries in this period.', margin, y)
+      doc.setFont('helvetica', 'normal')
+      y += 16
+    } else {
+      autoTable(doc, {
+        startY: y,
+        margin: { left: margin, right: margin },
+        head: [
+          [
+            'Start Date',
+            'Start Time',
+            'End Date',
+            'End Time',
+            'Manual',
+            'Project',
+            'Client',
+            'Task',
+            'Tags',
+            'Description',
+            'Duration',
+            'Duration (decimal)',
+            'Billable',
+            'Rate/hr',
+            'Amount',
+          ],
         ],
-      ],
-      body: group.entries.map((e) => [
-        formatReportDate(e.startedAt, report.timezone),
-        formatReportTime(e.startedAt, report.timezone),
-        formatReportDate(e.endedAt, report.timezone),
-        formatReportTime(e.endedAt, report.timezone),
-        formatManualEntryIndicator(e.entrySource),
-        e.projectName ?? '',
-        e.clientName ?? '',
-        e.taskName ?? '',
-        e.tagNames.join('; '),
-        e.description,
-        formatHms(e.durationSeconds),
-        formatDecimalHours(e.durationSeconds),
-        e.billable ? 'Yes' : 'No',
-        e.billable ? formatDecimalRate(e.effectiveRate) : '',
-        e.billableAmount === null
-          ? ''
-          : formatMoney(e.billableAmount, report.currency),
-      ]),
-      styles: {
-        fontSize: orientation === 'portrait' ? 6.5 : 8,
-        cellPadding: 3,
-        overflow: 'linebreak',
-      },
-      headStyles: {
-        fillColor: [37, 99, 235],
-        textColor: 255,
-        fontStyle: 'bold',
-      },
-      columnStyles: {
-        0: { cellWidth: 48 },
-        1: { cellWidth: 44 },
-        2: { cellWidth: 48 },
-        3: { cellWidth: 44 },
-        4: { cellWidth: 38, halign: 'center' },
-        5: { cellWidth: 60 },
-        6: { cellWidth: 60 },
-        7: { cellWidth: 55 },
-        8: { cellWidth: 45 },
-        9: { cellWidth: 'auto' },
-        10: { cellWidth: 48, halign: 'right' },
-        11: { cellWidth: 45, halign: 'right' },
-        12: { cellWidth: 36, halign: 'center' },
-        13: { cellWidth: 42, halign: 'right' },
-        14: { cellWidth: 58, halign: 'right' },
-      },
-      showHead: 'everyPage',
-      rowPageBreak: 'avoid',
-    })
+        body: group.entries.map((e) => [
+          formatReportDate(e.startedAt, report.timezone),
+          formatReportTime(e.startedAt, report.timezone),
+          formatReportDate(e.endedAt, report.timezone),
+          formatReportTime(e.endedAt, report.timezone),
+          formatManualEntryIndicator(e.entrySource),
+          e.projectName ?? '',
+          e.clientName ?? '',
+          e.taskName ?? '',
+          e.tagNames.join('; '),
+          e.description,
+          formatHms(e.durationSeconds),
+          formatDecimalHours(e.durationSeconds),
+          e.billable ? 'Yes' : 'No',
+          e.billable ? formatDecimalRate(e.effectiveRate) : '',
+          e.billableAmount === null
+            ? ''
+            : formatMoney(e.billableAmount, report.currency),
+        ]),
+        styles: {
+          fontSize: orientation === 'portrait' ? 6.5 : 8,
+          cellPadding: 3,
+          overflow: 'linebreak',
+        },
+        headStyles: {
+          fillColor: [37, 99, 235],
+          textColor: 255,
+          fontStyle: 'bold',
+        },
+        columnStyles: {
+          0: { cellWidth: 48 },
+          1: { cellWidth: 44 },
+          2: { cellWidth: 48 },
+          3: { cellWidth: 44 },
+          4: { cellWidth: 38, halign: 'center' },
+          5: { cellWidth: 60 },
+          6: { cellWidth: 60 },
+          7: { cellWidth: 55 },
+          8: { cellWidth: 45 },
+          9: { cellWidth: 'auto' },
+          10: { cellWidth: 48, halign: 'right' },
+          11: { cellWidth: 45, halign: 'right' },
+          12: { cellWidth: 36, halign: 'center' },
+          13: { cellWidth: 42, halign: 'right' },
+          14: { cellWidth: 58, halign: 'right' },
+        },
+        showHead: 'everyPage',
+        rowPageBreak: 'avoid',
+      })
 
-    // jsPDF-autotable records where the last table ended.
-    const finalY = (doc as unknown as { lastAutoTable: { finalY: number } })
-      .lastAutoTable.finalY
-    y = finalY + 24
+      y = lastTableY(doc) + 18
+    }
+
+    if (group.days.length > 0) {
+      if (y > pageHeight - 90) {
+        doc.addPage()
+        y = margin
+      }
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(10)
+      doc.text(`${group.label} - Daily breakdown`, margin, y)
+      doc.setFont('helvetica', 'normal')
+      y += 8
+      autoTable(doc, {
+        startY: y,
+        margin: { left: margin, right: margin },
+        head: [
+          [
+            'Date',
+            'Day',
+            'Entries',
+            'Tracked',
+            'Tracked (decimal)',
+            'Billable',
+            'Details',
+          ],
+        ],
+        body: group.days.map((day) => [
+          day.date,
+          day.weekday,
+          String(day.entryCount),
+          formatHms(day.totalSeconds),
+          formatDecimalHours(day.totalSeconds),
+          formatHms(day.billableSeconds),
+          day.details,
+        ]),
+        styles: {
+          fontSize: orientation === 'portrait' ? 7 : 8,
+          cellPadding: 3,
+          overflow: 'linebreak',
+        },
+        headStyles: {
+          fillColor: [71, 85, 105],
+          textColor: 255,
+          fontStyle: 'bold',
+        },
+        columnStyles: {
+          0: { cellWidth: 62 },
+          1: { cellWidth: 62 },
+          2: { cellWidth: 44, halign: 'right' },
+          3: { cellWidth: 56, halign: 'right' },
+          4: { cellWidth: 62, halign: 'right' },
+          5: { cellWidth: 56, halign: 'right' },
+          6: { cellWidth: 'auto' },
+        },
+        showHead: 'everyPage',
+        rowPageBreak: 'avoid',
+      })
+      y = lastTableY(doc) + 24
+    }
   }
 
   return doc
+}
+
+/** jsPDF-autotable records where the last table ended. */
+function lastTableY(doc: unknown): number {
+  return (doc as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY
 }
 
 export async function downloadGroupedTimeReportPdf(
@@ -409,7 +516,13 @@ export function buildGroupedTimeReportCsv(
   report: BulkReport,
   options: GroupedReportExportOptions = {},
 ): string {
-  return buildCsv(buildGroupedTimeReportRows(report, options))
+  const dailyRows = buildDailyBreakdownRows(report)
+  return buildCsv([
+    ...buildGroupedTimeReportRows(report, options),
+    ...(dailyRows.length > 0
+      ? [[], ['Daily Breakdown'], [...DAILY_BREAKDOWN_HEADER], ...dailyRows]
+      : []),
+  ])
 }
 
 export async function buildGroupedTimeReportExcelWorkbook(
@@ -450,6 +563,31 @@ export async function buildGroupedTimeReportExcelWorkbook(
   sheet.autoFilter = {
     from: { row: headerIndex + 1, column: 1 },
     to: { row: headerIndex + 1 + entryCount, column: 17 },
+  }
+
+  const dailyRows = buildDailyBreakdownRows(report)
+  if (dailyRows.length > 0) {
+    const daily = workbook.addWorksheet('Daily Breakdown')
+    daily.addRow([...DAILY_BREAKDOWN_HEADER]).font = { bold: true }
+    for (const row of dailyRows) {
+      // Entries and decimal-hour columns are numeric; everything else stays
+      // literal text.
+      const added = daily.addRow(
+        row.map((value, column) =>
+          [4, 6, 8].includes(column) ? Number(value) : value,
+        ),
+      )
+      added.getCell(7).numFmt = '0.00'
+      added.getCell(9).numFmt = '0.00'
+    }
+    daily.columns.forEach((column, index) => {
+      column.width = index === 9 ? 44 : index === 1 ? 30 : 16
+    })
+    daily.views = [{ state: 'frozen', ySplit: 1 }]
+    daily.autoFilter = {
+      from: { row: 1, column: 1 },
+      to: { row: 1 + dailyRows.length, column: DAILY_BREAKDOWN_HEADER.length },
+    }
   }
   return workbook
 }

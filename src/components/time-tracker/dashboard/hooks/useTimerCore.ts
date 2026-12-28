@@ -20,7 +20,7 @@ import { captureDeviceLocation } from '#/lib/time-tracker/device-location'
 import { reportOfflineSaveFailure } from '#/lib/time-tracker/offline-alerts'
 import { useOfflineOwner } from '#/lib/time-tracker/useOfflineOwner'
 import type { TimeEntry, TrackerState } from '#/lib/time-tracker/types'
-import { confirmTimeEntryOverlap } from '#/lib/time-tracker/overlap-confirmation'
+import { confirmTimeEntryOverlap } from '#/components/time-tracker/shared/overlap-confirmation'
 import { deleteEntryFn, stopTimerFn } from '#/lib/server/tracker'
 import {
   invalidateTrackerState,
@@ -29,7 +29,7 @@ import {
 } from '#/lib/time-tracker/query-keys'
 import type { useTrackerMutations } from './useTrackerMutations'
 import { useDescriptionSuggestions } from './useDescriptionSuggestions'
-import { singleTagIds } from '../utils'
+import { singleTagIds } from '#/lib/time-tracker/entry-draft'
 import { publishTaskDataChange } from '#/lib/time-tracker/task-sync'
 import { stopEntryAt } from '#/lib/time-tracker/entry-timing'
 
@@ -714,6 +714,7 @@ export function useTimerCore({
       durationSeconds: 0,
       notes: '',
       entrySource: 'TIMER',
+      createdAt: new Date().toISOString(),
     }
     setOptimisticActiveEntry(optimisticEntry)
     setTimerOperation({
@@ -1152,14 +1153,12 @@ export function useTimerCore({
   }
 
   return {
-    // Input state
     timerDescription,
     timerClientId,
     timerProjectId,
     timerTaskId,
     timerTagIds,
     timerBillable,
-    // Derived
     activeEntry,
     stopBlocked,
     optimisticStoppedEntries,
@@ -1174,9 +1173,7 @@ export function useTimerCore({
     isTimerStopping:
       timerOperation.kind === 'stopping' ||
       timerOperation.kind === 'discarding',
-    // Suggestions
     descriptionSuggestions,
-    // Change handlers
     changeTimerDescription,
     applyDescriptionSuggestion,
     changeTimerClient,
@@ -1185,7 +1182,6 @@ export function useTimerCore({
     changeTimerTagIds,
     changeTimerBillable,
     applyPreset,
-    // Timer actions
     startTimer,
     stopTimer,
     discardTimer,

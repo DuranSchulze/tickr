@@ -12,9 +12,7 @@ import {
   upsertTrackerStateEntry,
 } from '#/lib/time-tracker/query-keys'
 import {
-  createClientFn,
   createManualEntryFn,
-  createProjectFn,
   createTaskFn,
   createTagFn,
   deleteEntryFn,
@@ -26,9 +24,9 @@ import {
   updateEntryFn,
   deleteTaskFn,
 } from '#/lib/server/tracker'
-import { confirmTimeEntryOverlap } from '#/lib/time-tracker/overlap-confirmation'
+import { confirmTimeEntryOverlap } from '#/components/time-tracker/shared/overlap-confirmation'
 import { publishTaskDataChange } from '#/lib/time-tracker/task-sync'
-import { captureDeviceLocation } from '#/lib/time-tracker/device-location'
+import { resolveEntryDeviceLocation } from '#/lib/time-tracker/device-location'
 import type {
   DeviceLocation,
   EntryLocationCaptureStatus,
@@ -187,7 +185,7 @@ export function useTrackerMutations(
       timerLocationEntryIdRef.current = null
       setTimerLocationStatus(locationTrackingEnabled ? 'locating' : 'idle')
       const locationPromise = locationTrackingEnabled
-        ? captureDeviceLocation()
+        ? resolveEntryDeviceLocation()
         : Promise.resolve(undefined)
       return run(
         async () => {
@@ -238,7 +236,7 @@ export function useTrackerMutations(
       })
       if (!confirmed) return undefined
       const locationPromise = locationTrackingEnabled
-        ? captureDeviceLocation()
+        ? resolveEntryDeviceLocation()
         : Promise.resolve(undefined)
       return run(
         async () => {
@@ -290,14 +288,12 @@ export function useTrackerMutations(
         },
       ).finally(() => setDeletingEntryId(null))
     },
-    duplicateEntry: (id: string, options?: MutationOptions<unknown>) =>
+    duplicateEntry: (id: string, options?: MutationOptions<TimeEntry>) =>
       run(
         async () => {
           const duplicated = await duplicateEntryFn({ data: { id } })
           // Splice the duplicate into cached state immediately.
-          queryClient.setQueryData<TrackerState>(trackerKeys.state, (prev) =>
-            prev ? { ...prev, entries: [...prev.entries, duplicated] } : prev,
-          )
+          upsertTrackerStateEntry(queryClient, duplicated)
           return duplicated
         },
         {
@@ -305,12 +301,6 @@ export function useTrackerMutations(
           ...options,
         },
       ),
-    createClient: (
-      name: string,
-      clientStatus: 'ACTIVE' | 'INACTIVE' | 'SUSPENDED' = 'ACTIVE',
-    ) => run(() => createClientFn({ data: { name, clientStatus } })),
-    createProject: (name: string, color: string, clientId: string) =>
-      run(() => createProjectFn({ data: { name, color, clientId } })),
     createTask: (projectId: string, name: string) =>
       run(async () => {
         const created = await createTaskFn({ data: { projectId, name } })

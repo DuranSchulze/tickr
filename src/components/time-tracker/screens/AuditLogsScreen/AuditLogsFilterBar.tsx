@@ -1,3 +1,4 @@
+import { NativeSelect } from '#/components/ui/native-select'
 import { useEffect, useRef, useState } from 'react'
 import { CalendarDays, Search, X } from 'lucide-react'
 
@@ -173,7 +174,6 @@ export function AuditLogsFilterBar({
   return (
     <div className="flex flex-col gap-3 rounded-xl bg-warm-taupe p-4">
       <div className="flex flex-wrap items-center gap-2">
-        {/* Actor email search */}
         <div className="relative min-w-[200px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-smoke" />
           <input
@@ -182,17 +182,16 @@ export function AuditLogsFilterBar({
             aria-label="Search by actor email"
             value={localEmail}
             onChange={(e) => handleEmailInput(e.target.value)}
-            className="h-9 w-full rounded-xl border border-stone bg-eggshell pl-8 pr-3 text-sm text-foreground outline-none focus:border-primary"
+            className="h-control w-full rounded-xl border border-stone bg-eggshell pl-8 pr-3 text-sm text-foreground outline-none focus:border-primary"
           />
         </div>
 
-        {/* Action dropdown */}
-        <select
+        <NativeSelect
           value={filters.action ?? ''}
           onChange={(e) =>
             onChange({ ...filters, action: e.target.value || undefined })
           }
-          className="h-9 min-w-[180px] rounded-xl border border-stone bg-eggshell px-3 text-sm text-foreground outline-none focus:border-primary"
+          containerClassName="min-w-[180px]"
         >
           <option value="">All event types</option>
           {ACTION_GROUPS.map((group) => (
@@ -204,7 +203,7 @@ export function AuditLogsFilterBar({
               ))}
             </optgroup>
           ))}
-        </select>
+        </NativeSelect>
 
         {/* Quick date range */}
         <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-stone bg-eggshell p-1">
@@ -237,7 +236,7 @@ export function AuditLogsFilterBar({
           <button
             type="button"
             onClick={clearAll}
-            className="flex h-9 items-center gap-1.5 rounded-full border border-stone px-3 text-sm text-smoke hover:bg-accent hover:text-foreground"
+            className="flex h-control items-center gap-1.5 rounded-full border border-stone px-3 text-sm text-smoke hover:bg-accent hover:text-foreground"
           >
             <X className="size-3.5" />
             Clear
@@ -256,7 +255,7 @@ export function AuditLogsFilterBar({
               onChange({ ...filters, fromDate: e.target.value || undefined })
             }
             aria-label="From date"
-            className="h-9 rounded-xl border border-stone bg-eggshell px-3 text-sm text-foreground outline-none focus:border-primary"
+            className="h-control rounded-xl border border-stone bg-eggshell px-3 text-sm text-foreground outline-none focus:border-primary"
           />
           <span className="text-xs font-medium text-smoke">to</span>
           <input
@@ -267,7 +266,7 @@ export function AuditLogsFilterBar({
             }
             min={filters.fromDate}
             aria-label="To date"
-            className="h-9 rounded-xl border border-stone bg-eggshell px-3 text-sm text-foreground outline-none focus:border-primary"
+            className="h-control rounded-xl border border-stone bg-eggshell px-3 text-sm text-foreground outline-none focus:border-primary"
           />
         </div>
       )}

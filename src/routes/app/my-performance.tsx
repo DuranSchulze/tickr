@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useLoaderData } from '@tanstack/react-router'
 import { PerformancePage } from '#/components/time-tracker/performance/PerformancePage'
 import { getMyPerformanceFn } from '#/lib/server/tracker'
 import { trackerKeys } from '#/lib/time-tracker/query-keys'
@@ -23,5 +23,9 @@ export const Route = createFileRoute('/app/my-performance')({
 // oxlint-disable-next-line react/only-export-components
 function MyPerformanceRoute() {
   const { performance } = Route.useLoaderData()
-  return <PerformancePage data={performance} />
+  const workspaceId = useLoaderData({
+    from: '/app',
+    select: (app) => app.workspace.id,
+  })
+  return <PerformancePage data={performance} workspaceId={workspaceId} />
 }

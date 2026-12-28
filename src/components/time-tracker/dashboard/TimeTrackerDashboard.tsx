@@ -1,3 +1,4 @@
+import { parseLocalDateKey } from '#/lib/time-tracker/dates'
 import { WeeklyReportEmailsButton } from '#/components/time-tracker/shared/WeeklyReportEmailsButton'
 import {
   useCallback,
@@ -12,7 +13,6 @@ import {
   formatDuration,
   getEntrySeconds,
   entryOverlapsRange,
-  parseLocalDateKey,
 } from '#/lib/time-tracker/store'
 import { useTimeFormat } from '#/lib/time-tracker/useTimeFormat'
 import {
@@ -27,6 +27,8 @@ import {
   DialogTitle,
 } from '#/components/ui/dialog'
 import { DashboardHeader } from './DashboardHeader'
+import { LocationBadge } from '#/components/time-tracker/LocationBadge'
+import { SyncStatusPill } from '#/components/time-tracker/offline/SyncStatusPill'
 import { InputSection } from './InputSection'
 import { AllEntriesSection } from './AllEntriesSection'
 import type { EntriesDateRange } from './EntriesDateRangeFilter'
@@ -190,7 +192,7 @@ export function TimeTrackerDashboard({
   }, [])
 
   // Delete/duplicate go straight through mutations (they don't read entry
-  // state), so they just need to refresh the "all" list on success.
+  // state), then patch the "all" list and refresh it on success.
   const handleDeleteEntry = useCallback(
     (id: string) =>
       mutations.deleteEntry(id, {
@@ -203,7 +205,14 @@ export function TimeTrackerDashboard({
   )
   const handleDuplicateEntry = useCallback(
     (id: string) =>
-      mutations.duplicateEntry(id, { onSuccess: refreshAllEntries }),
+      mutations.duplicateEntry(id, {
+        onSuccess: (duplicated) => {
+          // The refresh only refetches page one. A copy of an older entry
+          // lives on a deeper page, so add it here.
+          setAllEntries((prev) => mergeEntriesPage(prev, [duplicated]))
+          refreshAllEntries()
+        },
+      }),
     [mutations, refreshAllEntries],
   )
 
@@ -492,8 +501,6 @@ export function TimeTrackerDashboard({
       draft,
       setDraft,
       onAddManual: addManualEntry,
-      onCreateClient: mutations.createClient,
-      onCreateProject: mutations.createProject,
       onCreateTask: handleCreateTask,
       onDeleteTask: handleDeleteTask,
       onCreateTag: mutations.createTag,
@@ -534,8 +541,6 @@ export function TimeTrackerDashboard({
       draft,
       setDraft,
       addManualEntry,
-      mutations.createClient,
-      mutations.createProject,
       handleCreateTask,
       handleDeleteTask,
       mutations.createTag,
@@ -550,6 +555,10 @@ export function TimeTrackerDashboard({
   const exportButton = useMemo(
     () => (
       <div className="flex flex-wrap items-center gap-2">
+        {/* Mobile shows the pill in the AppShell top bar already. */}
+        <div className="hidden lg:flex lg:empty:hidden">
+          <SyncStatusPill workspaceId={state.workspace.id} />
+        </div>
         <MemberExportButton
           memberId={state.currentMemberId}
           label="Export my time"
@@ -560,7 +569,7 @@ export function TimeTrackerDashboard({
         )}
       </div>
     ),
-    [state.currentMemberId, currentUser.permissionLevel],
+    [state.currentMemberId, currentUser.permissionLevel, state.workspace.id],
   )
 
   return (
@@ -568,7 +577,7 @@ export function TimeTrackerDashboard({
       {!isOnline && (
         <output
           aria-live="polite"
-          className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-medium text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300"
+          className="rounded-lg border border-warning/30 bg-warning/10 px-4 py-2.5 text-sm font-medium text-warning"
         >
           You&apos;re offline. Actions are queued and will sync when you
           reconnect.
@@ -577,6 +586,9 @@ export function TimeTrackerDashboard({
       <DashboardHeader
         userName={currentUser.name}
         userRoleName={currentUser.roleName}
+        locationSlot={
+          <LocationBadge enabled={state.workspace.locationTrackingEnabled} />
+        }
         expectedDailyHours={state.workspace.expectedDailyHours}
         entries={summaryEntries}
         formatTime={formatTime}
@@ -633,8 +645,6 @@ export function TimeTrackerDashboard({
         pending={mutations.pending}
         onSave={saveEdit}
         onCancel={() => setEditingId(null)}
-        onCreateClient={mutations.createClient}
-        onCreateProject={mutations.createProject}
         onCreateTask={handleCreateTask}
         onDeleteTask={(id) => mutations.deleteTask(id).then(() => undefined)}
         onCreateTag={mutations.createTag}
@@ -679,7 +689,7 @@ export function TimeTrackerDashboard({
               onClick={() =>
                 stopBlocked ? setMobileTimerOpen(true) : stopTimer()
               }
-              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-destructive px-5 text-sm font-semibold text-destructive-foreground"
+              className="inline-flex h-control shrink-0 items-center gap-2 rounded-full bg-destructive px-5 text-sm font-semibold text-destructive-foreground"
             >
               <Square className="size-4 fill-current" />
               {stopBlocked ? 'Finish' : 'Stop'}
@@ -694,7 +704,7 @@ export function TimeTrackerDashboard({
             <span className="min-w-0 flex-1 truncate text-sm font-semibold">
               What are you working on?
             </span>
-            <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-3 text-sm font-semibold">
+            <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-primary-action-foreground/15 px-3 text-sm font-semibold">
               <Play className="size-4" />
               Track time
             </span>
@@ -716,7 +726,6 @@ export function TimeTrackerDashboard({
               ? 'Review and stop the current timer.'
               : 'Start a timer or create a manual time entry.'}
           </DialogDescription>
-          {/* Header */}
           <div className="flex shrink-0 items-center justify-between border-b border-stone px-4 py-3">
             <h2 className="text-lg font-bold text-foreground">
               {activeEntry ? 'Timer running' : 'Track time'}
@@ -724,7 +733,7 @@ export function TimeTrackerDashboard({
             <button
               type="button"
               onClick={() => setMobileTimerOpen(false)}
-              className="grid size-9 place-items-center rounded-full text-smoke hover:bg-accent hover:text-foreground"
+              className="grid size-control place-items-center rounded-full text-smoke hover:bg-accent hover:text-foreground"
               aria-label="Close"
             >
               <X className="size-5" />

@@ -1,10 +1,9 @@
+import { isAuthorizedCronRequest } from '#/lib/server/cron-request.server'
 import { createFileRoute } from '@tanstack/react-router'
 import { sendTimerReminders } from '#/lib/server/tracker/timer-reminders.server'
 
 async function handleTimerRemindersCron(request: Request) {
-  const cronSecret = process.env.CRON_SECRET
-  const authHeader = request.headers.get('authorization')
-  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+  if (!isAuthorizedCronRequest(request)) {
     return new Response('Unauthorized', { status: 401 })
   }
 

@@ -106,7 +106,7 @@ export function CatalogDialog({
           <button
             type="button"
             onClick={onClose}
-            className="grid size-8 sm:h-9 sm:w-9 shrink-0 place-items-center rounded-full text-smoke hover:bg-accent hover:text-foreground"
+            className="grid size-control shrink-0 place-items-center rounded-full text-smoke hover:bg-accent hover:text-foreground"
             aria-label="Close catalog"
           >
             <X className="size-4" />

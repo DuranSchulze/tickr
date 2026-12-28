@@ -110,7 +110,7 @@ try {
   }
   console.log(
     signOut
-      ? 'Local sign-out marker and locked storage survived Android process death; synthetic server acknowledgement completed.'
+      ? 'Local sign-out marker and cleared offline data survived Android process death.'
       : 'Actual encrypted queue and legacy migration survived Android process death.',
   )
 } finally {

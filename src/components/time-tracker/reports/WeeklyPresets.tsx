@@ -1,3 +1,4 @@
+import { getLocalDateKey } from '#/lib/time-tracker/dates'
 import { useMemo } from 'react'
 
 type DateRange = { startDate: string; endDate: string }
@@ -5,24 +6,17 @@ type DateRange = { startDate: string; endDate: string }
 /**
  * Local (browser-timezone) YYYY-MM-DD key.
  *
- * Deliberately not `analytics.utils.toDateKey`, which formats via
+ * Deliberately not `analytics.utils.getLocalDateKey`, which formats via
  * `toISOString()` and so shifts the date in any non-UTC zone: a locally
  * constructed midnight (e.g. the 1st of the month at 00:00 in Asia/Manila) is
  * still the previous day in UTC, which made "This Month" start on the last day
  * of the prior month. This matches the sibling `EntriesDateRangeFilter`.
  */
-function toDateKey(date: Date): string {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
 export function getWeekRange(today: Date): DateRange {
   const day = today.getDay()
   const monday = new Date(today)
   monday.setDate(today.getDate() - (day === 0 ? 6 : day - 1))
-  return { startDate: toDateKey(monday), endDate: toDateKey(today) }
+  return { startDate: getLocalDateKey(monday), endDate: getLocalDateKey(today) }
 }
 
 export function getLastWeekRange(): DateRange {
@@ -34,13 +28,16 @@ export function getLastWeekRange(): DateRange {
   lastMonday.setDate(thisMonday.getDate() - 7)
   const lastSunday = new Date(thisMonday)
   lastSunday.setDate(thisMonday.getDate() - 1)
-  return { startDate: toDateKey(lastMonday), endDate: toDateKey(lastSunday) }
+  return {
+    startDate: getLocalDateKey(lastMonday),
+    endDate: getLocalDateKey(lastSunday),
+  }
 }
 
 export function getMonthRange(): DateRange {
   const today = new Date()
   const first = new Date(today.getFullYear(), today.getMonth(), 1)
-  return { startDate: toDateKey(first), endDate: toDateKey(today) }
+  return { startDate: getLocalDateKey(first), endDate: getLocalDateKey(today) }
 }
 
 // Range factories are invoked at click time (see `WeeklyPresets`) so a reports
@@ -80,7 +77,7 @@ export function WeeklyPresets({
           key={preset.label}
           type="button"
           onClick={() => onChangeRange(preset.getRange())}
-          className={`inline-flex h-8 items-center rounded-xl px-3 text-xs font-semibold transition-colors ${
+          className={`inline-flex h-control items-center rounded-xl px-3 text-xs font-semibold transition-colors ${
             activeLabel === preset.label
               ? 'bg-primary-action text-primary-action-foreground'
               : 'bg-warm-taupe text-smoke hover:bg-accent hover:text-foreground'

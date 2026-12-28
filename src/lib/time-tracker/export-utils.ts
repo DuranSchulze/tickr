@@ -57,11 +57,14 @@ export function formatHms(seconds: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
+export function safeSpreadsheetText(value: string): string {
+  return /^[\t ]*[=+\-@]/.test(value) ? `'${value}` : value
+}
+
 function escapeCsv(value: string | number | null | undefined): string {
-  const raw = String(value ?? '')
   // Prevent user-controlled text from becoming a spreadsheet formula when a
   // CSV is opened in Excel or Google Sheets.
-  const str = /^[\t ]*[=+\-@]/.test(raw) ? `'${raw}` : raw
+  const str = safeSpreadsheetText(String(value ?? ''))
   if (/[",\n\r]/.test(str)) {
     return '"' + str.replace(/"/g, '""') + '"'
   }

@@ -1,15 +1,44 @@
 import '@tanstack/react-start/server-only'
 import { db } from '#/db'
 import { timeEntries, timeEntryTags } from '#/db/schema'
-import { and, count, desc, eq, gte, inArray, isNull, lt, or } from 'drizzle-orm'
+import { and, desc, eq, gte, isNull, lt, or, sql } from 'drizzle-orm'
 import type { TimeEntry } from '#/lib/time-tracker/types'
 import { requireWorkspaceAccess } from '../workspace-access.server'
-import { addUtcDays, parseDateOnly, toIso } from './shared/dates'
+import { addUtcDays, parseDateOnly } from './shared/dates'
+import {
+  timeEntryListColumns,
+  toTrackerTimeEntry,
+} from './shared/time-entry-columns'
 
+// No range-wide count: the only caller (`TimeTrackerDashboard`) pages by
+// `nextCursor` and never read a total. Add an explicit opt-in flag if a
+// caller ever needs one (.harness/database-fetching Q1).
 export type PaginatedEntriesResult = {
   entries: TimeEntry[]
   nextCursor: string | null
-  totalCount: number
+}
+
+// Tag ids ride along with each page row, so a page is one round trip. The
+// lookup is backed by the (time_entry_id, tag_id) primary key. Every name is
+// table-qualified: in a single-table select Drizzle renders bare column
+// names, which would let the subquery resolve them against the wrong table.
+const col = (table: typeof timeEntries | typeof timeEntryTags, name: string) =>
+  sql`${table}.${sql.identifier(name)}`
+export const entryTagIds = sql<unknown>`coalesce((select array_agg(${col(timeEntryTags, timeEntryTags.tagId.name)}) from ${timeEntryTags} where ${col(timeEntryTags, timeEntryTags.timeEntryId.name)} = ${col(timeEntries, timeEntries.id.name)}), '{}')`
+
+/**
+ * Drivers normally decode `varchar[]` into a string array; tolerate the raw
+ * Postgres array literal (`{a,b}`) too so tags can never silently vanish.
+ */
+export function normalizeTagIds(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map(String)
+  if (typeof value === 'string') {
+    const inner = value.replace(/^\{|\}$/g, '')
+    return inner === ''
+      ? []
+      : inner.split(',').map((id) => id.replace(/^"|"$/g, ''))
+  }
+  return []
 }
 
 export async function getPaginatedEntries(data: {
@@ -39,62 +68,46 @@ export async function getPaginatedEntries(data: {
 
   const pageConditions = [...rangeConditions]
   if (data.cursor) {
-    pageConditions.push(lt(timeEntries.startedAt, new Date(data.cursor)))
+    const separator = data.cursor.indexOf('|')
+    if (separator === -1) {
+      // A dashboard opened before deployment may still hold a timestamp cursor.
+      pageConditions.push(lt(timeEntries.startedAt, new Date(data.cursor)))
+    } else {
+      const startedAt = data.cursor.slice(0, separator)
+      const id = data.cursor.slice(separator + 1)
+      pageConditions.push(
+        sql`(${timeEntries.startedAt}, ${timeEntries.id}) < (${startedAt}::timestamptz, ${id}::varchar)`,
+      )
+    }
   }
 
-  const [rawRows, countResult] = await Promise.all([
-    db
-      .select()
-      .from(timeEntries)
-      .where(and(...pageConditions))
-      .orderBy(desc(timeEntries.startedAt))
-      .limit(limit + 1),
-    db
-      .select({ c: count() })
-      .from(timeEntries)
-      .where(and(...rangeConditions)),
-  ])
+  const rawRows = await db
+    .select({
+      ...timeEntryListColumns,
+      // PostgreSQL timestamps retain microseconds that a JavaScript Date drops.
+      startedAt: sql<string>`to_char(${timeEntries.startedAt} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+      tagIds: entryTagIds,
+    })
+    .from(timeEntries)
+    .where(and(...pageConditions))
+    .orderBy(desc(timeEntries.startedAt), desc(timeEntries.id))
+    .limit(limit + 1)
 
   const hasMore = rawRows.length > limit
   const rows = hasMore ? rawRows.slice(0, limit) : rawRows
-  const nextCursor = hasMore
-    ? rows[rows.length - 1].startedAt.toISOString()
-    : null
+  const lastRow = rows.at(-1)
+  const nextCursor =
+    hasMore && lastRow ? `${lastRow.startedAt}|${lastRow.id}` : null
 
-  const entryIds = rows.map((e) => e.id)
-  const tagRows =
-    entryIds.length > 0
-      ? await db
-          .select()
-          .from(timeEntryTags)
-          .where(inArray(timeEntryTags.timeEntryId, entryIds))
-      : []
-
-  const tagsByEntry = new Map<string, string[]>()
-  for (const t of tagRows) {
-    const list = tagsByEntry.get(t.timeEntryId) ?? []
-    list.push(t.tagId)
-    tagsByEntry.set(t.timeEntryId, list)
-  }
-
-  const entries: TimeEntry[] = rows.map((entry) => ({
-    id: entry.id,
-    workspaceMemberId: entry.workspaceMemberId,
-    description: entry.description,
-    projectId: entry.projectId ?? '',
-    taskId: entry.taskId ?? null,
-    tagIds: tagsByEntry.get(entry.id) ?? [],
-    billable: entry.billable,
-    startedAt: entry.startedAt.toISOString(),
-    endedAt: toIso(entry.endedAt),
-    durationSeconds: entry.durationSeconds,
-    notes: entry.notes ?? '',
-    entrySource: entry.entrySource,
-  }))
+  const entries: TimeEntry[] = rows.map(({ tagIds, ...entry }) =>
+    toTrackerTimeEntry(
+      { ...entry, startedAt: new Date(entry.startedAt) },
+      normalizeTagIds(tagIds),
+    ),
+  )
 
   return {
     entries,
     nextCursor,
-    totalCount: countResult[0]?.c ?? 0,
   }
 }

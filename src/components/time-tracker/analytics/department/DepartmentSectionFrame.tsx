@@ -42,7 +42,7 @@ export function DepartmentSectionFrame({
               onClick={() => setDialogOpen(true)}
               title={`Maximize ${title}`}
               aria-label={`Maximize ${title}`}
-              className="inline-flex size-8 items-center justify-center rounded-full border border-stone bg-eggshell text-smoke transition-colors hover:bg-accent hover:text-foreground"
+              className="inline-flex size-control items-center justify-center rounded-full border border-stone bg-eggshell text-smoke transition-colors hover:bg-accent hover:text-foreground"
             >
               <Maximize2 className="size-3.5" />
             </button>

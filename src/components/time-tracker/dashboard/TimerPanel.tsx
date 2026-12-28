@@ -9,7 +9,6 @@ import {
   Trash2,
 } from 'lucide-react'
 import { Kbd } from '#/components/ui/kbd'
-import { OverflowReveal } from '#/components/ui/overflow-reveal'
 import type { SearchableItem } from '#/components/ui/searchable-create-popover'
 import type { CreateProjectTask } from '../pickers/ClientProjectPicker'
 import type { Client, Project, TimeEntry, Tag } from '#/lib/time-tracker/types'
@@ -54,15 +53,15 @@ function LocationCaptureStatus({
       icon: <Loader2 className="size-3 animate-spin" />,
     },
     attached: {
-      label: 'Precise location attached',
+      label: 'Device estimate attached',
       icon: <MapPin className="size-3" />,
     },
     approximate: {
-      label: 'Network location attached',
+      label: 'Network estimate attached',
       icon: <MapPin className="size-3" />,
     },
     unavailable: {
-      label: 'Location unavailable',
+      label: 'Unavailable',
       icon: <CircleAlert className="size-3" />,
     },
   }[status]
@@ -187,18 +186,6 @@ export function TimerPanel({
     () => clients.find((c) => c.id === clientId),
     [clients, clientId],
   )
-  const activeProject = useMemo(
-    () =>
-      activeEntry
-        ? projects.find((p) => p.id === activeEntry.projectId)
-        : undefined,
-    [activeEntry, projects],
-  )
-  const activeTags = useMemo(
-    () =>
-      activeEntry ? tags.filter((t) => activeEntry.tagIds.includes(t.id)) : [],
-    [activeEntry, tags],
-  )
 
   const stopBlocked =
     !!activeEntry &&
@@ -243,7 +230,7 @@ export function TimerPanel({
               onClick={activeEntry ? onStop : onStart}
               disabled={activeEntry ? stopPending || stopBlocked : startPending}
               title={stopBlocked ? stopBlockedReason : undefined}
-              className={`inline-flex h-11 min-w-[8.5rem] items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:bg-warm-taupe disabled:text-smoke ${
+              className={`inline-flex h-control min-w-[8.5rem] items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:bg-warm-taupe disabled:text-smoke ${
                 activeEntry
                   ? 'bg-destructive text-destructive-foreground'
                   : 'bg-primary-action text-primary-action-foreground hover:bg-primary-action/85'
@@ -261,7 +248,7 @@ export function TimerPanel({
                 <Play className="size-4" />
               )}
               {activeEntry ? 'Stop timer' : 'Start timer'}
-              <Kbd className="hidden bg-white/20 text-white/80 lg:inline-flex">
+              <Kbd className="hidden bg-transparent text-current opacity-70 shadow-none lg:inline-flex">
                 ↵
               </Kbd>
             </button>
@@ -269,7 +256,7 @@ export function TimerPanel({
         </div>
 
         <div className="hidden min-w-0 flex-wrap items-center gap-2 sm:flex">
-          <div className="flex h-9 min-w-0 max-w-md flex-[1_1_16rem] overflow-hidden rounded-full border border-stone bg-eggshell">
+          <div className="flex h-control min-w-0 max-w-md flex-[1_1_16rem] overflow-hidden rounded-full border border-stone bg-eggshell">
             <ClientProjectPicker
               clients={selectableClients}
               projects={projects}
@@ -288,22 +275,21 @@ export function TimerPanel({
             />
           </div>
 
-          <div className="flex h-9 min-w-0 max-w-xs flex-[0_1_13rem] overflow-hidden rounded-full border border-stone bg-eggshell">
+          <div className="flex h-control min-w-0 max-w-xs flex-[0_1_13rem] overflow-hidden rounded-full border border-stone bg-eggshell">
             <TagPicker
               tags={tags}
               value={tagIds}
               onChange={onTagIdsChange}
-              onCreate={onCreateTag}
-              canCreate={canManageCatalog}
+              onCreate={canManageCatalog ? onCreateTag : undefined}
               bare
             />
           </div>
 
-          <div className="flex h-9 shrink-0 items-center gap-0.5 rounded-full border border-stone bg-eggshell px-1">
+          <div className="flex h-control shrink-0 items-center gap-0.5 rounded-full border border-stone bg-eggshell px-1">
             <BillableToggleButton
               pressed={billable}
               onPressedChange={onBillableChange}
-              className="size-8 border-0 shadow-none"
+              className="h-full w-control border-0 shadow-none"
             />
             <PresetDropdown
               workspaceId={workspaceId}
@@ -366,136 +352,67 @@ export function TimerPanel({
       )}
 
       {activeEntry && (
-        <div className="min-w-0 rounded-xl border border-primary/30 bg-primary/10 p-3 sm:p-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0 flex-1 grid gap-1.5">
-              <p className="m-0 text-xs font-bold uppercase tracking-wide text-primary">
-                Running now
-              </p>
-              <LocationCaptureStatus status={locationStatus} />
-              <p className="m-0 font-bold text-foreground truncate">
-                {activeEntry.description || (
-                  <span className="text-smoke">No description</span>
-                )}
-              </p>
-              <div className="flex flex-wrap items-center gap-2">
-                {activeProject && (
-                  <OverflowReveal
-                    label={activeProject.name}
-                    className="flex min-w-0 max-w-full items-center gap-1 text-xs text-smoke"
-                  >
-                    <span
-                      className="inline-block size-2 shrink-0 rounded-full"
-                      style={{ backgroundColor: activeProject.color }}
-                    />
-                    <span data-overflow-check className="min-w-0 truncate">
-                      {activeProject.name}
-                    </span>
-                  </OverflowReveal>
-                )}
-                {activeEntry.billable && (
-                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
-                    Billable
-                  </span>
-                )}
-                {activeTags.map((tag) => (
-                  <OverflowReveal
-                    key={tag.id}
-                    label={tag.name}
-                    className="max-w-full text-xs"
-                    contentClassName="font-medium"
-                  >
-                    <span
-                      data-overflow-check
-                      className="block min-w-0 truncate rounded px-1.5 py-0.5 font-medium"
-                      style={{
-                        backgroundColor: tag.color
-                          ? `${tag.color}22`
-                          : undefined,
-                        color: tag.color,
-                        border: `1px solid ${tag.color}`,
-                      }}
-                    >
-                      {tag.name}
-                    </span>
-                  </OverflowReveal>
-                ))}
-              </div>
-
-              {/* Editable start time */}
-              <div className="mt-1.5 flex min-h-9 flex-wrap items-center gap-2 text-xs text-smoke">
-                <span>Started at</span>
-                {editStarted ? (
-                  <input
-                    type="time"
-                    step="60"
-                    className="h-9 w-[6.75rem] rounded-md border-2 border-stone bg-warm-taupe/30 px-2 text-sm font-semibold tabular-nums text-foreground outline-none transition-colors hover:border-stone/80 focus:border-primary focus:bg-eggshell focus:ring-2 focus:ring-primary/15"
-                    value={draftStarted}
-                    onChange={(e) => setDraftStarted(e.target.value)}
-                    onBlur={commitStartedAt}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') commitStartedAt()
-                      if (e.key === 'Escape') setEditStarted(false)
-                    }}
-                    aria-label="Started at"
-                  />
-                ) : (
-                  <button
-                    type="button"
-                    onClick={openStartedEdit}
-                    className="inline-flex h-9 w-[6.75rem] items-center justify-between gap-1 rounded-md border-2 border-stone bg-warm-taupe/30 px-2 text-sm font-semibold tabular-nums text-foreground outline-none transition-colors hover:border-stone/80 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/15"
-                    aria-label="Edit start time"
-                    title="Edit start time"
-                  >
-                    <span>
-                      {new Date(activeEntry.startedAt).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </span>
-                    <Pencil
-                      aria-hidden="true"
-                      className="size-3 shrink-0 text-smoke"
-                    />
-                  </button>
-                )}
-              </div>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <RunningTimer entry={activeEntry} formatTime={formatTime} />
-              <div
-                className="flex items-center gap-1"
-                role="group"
-                aria-label="Timer actions"
-              >
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl bg-primary/10 px-3 py-2 sm:px-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1">
+            <p className="m-0 inline-flex items-center gap-2 text-sm font-semibold text-foreground">
+              <span
+                aria-hidden="true"
+                className="size-2 rounded-full bg-primary motion-safe:animate-pulse"
+              />
+              Running now
+            </p>
+            {/* Editable start time */}
+            <div className="flex min-h-control items-center gap-2 text-xs text-smoke">
+              <span>Started at</span>
+              {editStarted ? (
+                <input
+                  type="time"
+                  step="60"
+                  className="h-control w-[7.375rem] rounded-md border border-stone bg-eggshell px-2 text-sm font-semibold tabular-nums text-foreground outline-none transition-colors hover:border-stone/80 focus:border-primary focus:bg-eggshell focus:ring-2 focus:ring-primary/15"
+                  value={draftStarted}
+                  onChange={(e) => setDraftStarted(e.target.value)}
+                  onBlur={commitStartedAt}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') commitStartedAt()
+                    if (e.key === 'Escape') setEditStarted(false)
+                  }}
+                  aria-label="Started at"
+                />
+              ) : (
                 <button
                   type="button"
-                  onClick={onDiscard}
-                  disabled={stopPending}
-                  aria-label="Discard timer (Esc)"
-                  className="group relative grid size-8 place-items-center rounded-full border border-destructive/40 text-destructive transition-colors hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-60"
+                  onClick={openStartedEdit}
+                  className="inline-flex h-control items-center gap-2 rounded-md border border-stone bg-eggshell px-2 text-sm font-semibold tabular-nums text-foreground outline-none transition-colors hover:border-stone/80 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/15"
+                  aria-label="Edit start time"
+                  title="Edit start time"
                 >
-                  <Trash2 className="size-4" />
-                  <ActionHint label="Discard" shortcut="Esc" />
+                  <span>
+                    {new Date(activeEntry.startedAt).toLocaleTimeString([], {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </span>
+                  <Pencil
+                    aria-hidden="true"
+                    className="size-3 shrink-0 text-smoke"
+                  />
                 </button>
-                {!stopBlocked && (
-                  <button
-                    type="button"
-                    onClick={onStop}
-                    disabled={stopPending}
-                    aria-label="Stop timer (Enter)"
-                    className="group relative grid size-8 place-items-center rounded-full bg-destructive text-destructive-foreground transition-colors disabled:cursor-not-allowed disabled:opacity-60"
-                  >
-                    {stopPending ? (
-                      <Loader2 className="size-4 animate-spin" />
-                    ) : (
-                      <Square className="size-4 fill-current" />
-                    )}
-                    <ActionHint label="Stop" shortcut="↵" />
-                  </button>
-                )}
-              </div>
+              )}
             </div>
+            <LocationCaptureStatus status={locationStatus} />
+          </div>
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            <RunningTimer entry={activeEntry} formatTime={formatTime} />
+            <button
+              type="button"
+              onClick={onDiscard}
+              disabled={stopPending}
+              aria-label="Discard timer (Esc)"
+              className="group relative grid size-control place-items-center rounded-full text-destructive transition-colors hover:bg-destructive/10 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Trash2 className="size-4" />
+              <ActionHint label="Discard" shortcut="Esc" />
+            </button>
           </div>
         </div>
       )}

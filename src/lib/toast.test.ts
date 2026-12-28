@@ -20,18 +20,18 @@ describe('Sileo toast adapter', () => {
     toast.error('Save failed', { description: 'Try again' })
     toast.warning('Check your input')
 
-    await vi.waitFor(() => {
-      expect(sileo.success).toHaveBeenCalledExactlyOnceWith({
-        title: 'Saved',
-        description: 'Your changes are ready',
-      })
-      expect(sileo.error).toHaveBeenCalledExactlyOnceWith({
-        title: 'Save failed',
-        description: 'Try again',
-      })
-      expect(sileo.warning).toHaveBeenCalledExactlyOnceWith({
-        title: 'Check your input',
-      })
+    await vi.dynamicImportSettled()
+
+    expect(sileo.success).toHaveBeenCalledExactlyOnceWith({
+      title: 'Saved',
+      description: 'Your changes are ready',
+    })
+    expect(sileo.error).toHaveBeenCalledExactlyOnceWith({
+      title: 'Save failed',
+      description: 'Try again',
+    })
+    expect(sileo.warning).toHaveBeenCalledExactlyOnceWith({
+      title: 'Check your input',
     })
 
     toast.success('Saved again', { icon: '★', duration: 4500 })

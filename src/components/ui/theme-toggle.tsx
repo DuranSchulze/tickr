@@ -1,26 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useAppTheme } from '#/hooks/useAppTheme'
 import { Moon, Sun } from 'lucide-react'
-import { applyTheme, getStoredTheme } from '#/lib/theme'
+import { applyTheme } from '#/lib/theme'
 import type { ThemeMode } from '#/lib/theme'
 import { cn } from '#/lib/utils'
 
 export function ThemeToggle({ className }: { className?: string }) {
-  const [theme, setTheme] = useState<ThemeMode>('light')
-
-  useEffect(() => {
-    setTheme(getStoredTheme())
-    function onThemeChange(event: Event) {
-      const detail = (event as CustomEvent<unknown>).detail
-      if (detail === 'light' || detail === 'dark') setTheme(detail)
-    }
-    window.addEventListener('theme-change', onThemeChange)
-    return () => window.removeEventListener('theme-change', onThemeChange)
-  }, [])
+  const theme = useAppTheme()
 
   function toggle(): void {
     const next: ThemeMode = theme === 'light' ? 'dark' : 'light'
     applyTheme(next)
-    setTheme(next)
   }
 
   return (

@@ -10,6 +10,13 @@ export function weeklyDepartmentReportPath(id: string) {
   return `/weekly-department-report/${encodeURIComponent(id)}`
 }
 
+export function weeklyDepartmentReportDownloadPath(
+  id: string,
+  format: WeeklyDepartmentReportFormat,
+) {
+  return `/api/reports/weekly-department/${encodeURIComponent(id)}/${format}`
+}
+
 export type DepartmentReportScope = {
   id: string
   workspace_id: string

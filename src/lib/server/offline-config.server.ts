@@ -1,4 +1,4 @@
-import type { OfflineConfig } from './offline-config'
+import type { OfflineConfig } from '#/lib/time-tracker/offline-config'
 
 /**
  * Offline-mode rollout switches (offline-mode REQ-10). Unset means on; set to

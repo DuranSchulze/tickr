@@ -45,6 +45,9 @@ const mocks = vi.hoisted(() => ({
   session: vi.fn(),
 }))
 vi.mock('@tanstack/react-start/server-only', () => ({}))
+vi.mock('../holidays.server', () => ({
+  getHolidaysForRange: vi.fn(async () => []),
+}))
 vi.mock('#/db', () => ({ db: { execute: mocks.execute } }))
 vi.mock(
   '#/lib/time-tracker/weekly-department-report-export',
@@ -212,6 +215,8 @@ describe('weekly reports against PostgreSQL', () => {
           local_date: '2026-10-24',
         }),
       ]),
+      // Holidays for the report week (mocked holiday source).
+      [],
     )
     expect(mocks.send).toHaveBeenCalledWith(
       expect.objectContaining({

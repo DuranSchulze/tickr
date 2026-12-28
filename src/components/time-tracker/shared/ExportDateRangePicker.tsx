@@ -1,4 +1,9 @@
-import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  getLocalDateKey,
+  selectCalendarRangeDay,
+} from '#/lib/time-tracker/dates'
+import { useMediaQuery } from '#/hooks/useMediaQuery'
+import { useMemo, useRef, useState } from 'react'
 import type { DateRange } from 'react-day-picker'
 import { CalendarDays, Check } from 'lucide-react'
 import { Calendar } from '#/components/ui/calendar'
@@ -10,13 +15,6 @@ const presets = [
   { label: '1 Week', kind: 'week' },
   { label: '1 Month', kind: 'month' },
 ] as const
-
-function toLocalDateKey(date: Date) {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
 
 function parseDateKey(value: string): Date | undefined {
   if (!value) return undefined
@@ -43,31 +41,9 @@ function getPresetRange(kind: (typeof presets)[number]['kind']) {
     start.setMonth(end.getMonth() - 1)
   }
   return {
-    startDate: toLocalDateKey(start),
-    endDate: toLocalDateKey(end),
+    startDate: getLocalDateKey(start),
+    endDate: getLocalDateKey(end),
   }
-}
-
-function subscribeToDesktop(onChange: () => void) {
-  const mql = window.matchMedia(DESKTOP_QUERY)
-  mql.addEventListener('change', onChange)
-  return () => mql.removeEventListener('change', onChange)
-}
-
-function getDesktopSnapshot() {
-  return window.matchMedia(DESKTOP_QUERY).matches
-}
-
-function getServerDesktopSnapshot() {
-  return true
-}
-
-function useIsDesktop() {
-  return useSyncExternalStore(
-    subscribeToDesktop,
-    getDesktopSnapshot,
-    getServerDesktopSnapshot,
-  )
 }
 
 export function ExportDateRangePicker({
@@ -79,7 +55,7 @@ export function ExportDateRangePicker({
   endDate: string
   onChangeRange: (range: { startDate: string; endDate: string }) => void
 }) {
-  const isDesktop = useIsDesktop()
+  const isDesktop = useMediaQuery(DESKTOP_QUERY, true)
   const selected = useMemo<DateRange | undefined>(() => {
     const from = parseDateKey(startDate)
     const to = parseDateKey(endDate)
@@ -97,27 +73,17 @@ export function ExportDateRangePicker({
   function commitRange(nextDraft: DateRange) {
     if (!nextDraft.from || !nextDraft.to) return
     const next = {
-      startDate: toLocalDateKey(nextDraft.from),
-      endDate: toLocalDateKey(nextDraft.to),
+      startDate: getLocalDateKey(nextDraft.from),
+      endDate: getLocalDateKey(nextDraft.to),
     }
     onChangeRange(next)
   }
 
   function selectDraftDay(day: Date) {
-    if (!draft?.from || draft.to) {
-      const nextDraft = { from: day, to: undefined }
-      draftRef.current = nextDraft
-      setDraft(nextDraft)
-      return
-    }
-
-    const nextDraft =
-      day < draft.from
-        ? { from: day, to: draft.from }
-        : { from: draft.from, to: day }
-    draftRef.current = nextDraft
-    setDraft(nextDraft)
-    commitRange(nextDraft)
+    const next = selectCalendarRangeDay(draft, day)
+    draftRef.current = next
+    setDraft(next)
+    if (next.to) commitRange(next)
   }
 
   function applyPreset(kind: (typeof presets)[number]['kind']) {
@@ -139,7 +105,7 @@ export function ExportDateRangePicker({
             key={preset.kind}
             type="button"
             onClick={() => applyPreset(preset.kind)}
-            className="h-8 rounded-xl px-2 text-xs font-bold text-smoke transition-colors hover:bg-accent hover:text-foreground"
+            className="h-control rounded-xl px-2 text-xs font-bold text-smoke transition-colors hover:bg-accent hover:text-foreground"
           >
             {preset.label}
           </button>

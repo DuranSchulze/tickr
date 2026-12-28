@@ -1,7 +1,7 @@
-import { getEntrySecondsPrecise } from '#/lib/time-tracker/store'
+import { getEntrySeconds } from '#/lib/time-tracker/store'
 import type { TimeEntry } from '#/lib/time-tracker/types'
 import { getFormatterLiveTickMs } from '#/lib/time-tracker/useTimeFormat'
-import { useNowTick } from './hooks/useNowTick'
+import { useNowTick } from '#/hooks/useNowTick'
 
 export function RunningTimer({
   entry,
@@ -14,7 +14,7 @@ export function RunningTimer({
   inline?: boolean
 }) {
   const tick = useNowTick(getFormatterLiveTickMs(formatTime))
-  const value = formatTime(getEntrySecondsPrecise(entry, tick))
+  const value = formatTime(getEntrySeconds(entry, tick))
 
   return inline ? (
     <span className="tabular-nums">{value}</span>

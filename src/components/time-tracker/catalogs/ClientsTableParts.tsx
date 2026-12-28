@@ -1,3 +1,4 @@
+import { formatCompactDuration } from '#/lib/time-tracker/store'
 import { useMemo } from 'react'
 import { createColumnHelper } from '@tanstack/react-table'
 import {
@@ -16,15 +17,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
-
-function formatSeconds(seconds: number): string {
-  if (seconds === 0) return '—'
-  const h = Math.floor(seconds / 3600)
-  const m = Math.floor((seconds % 3600) / 60)
-  if (h === 0) return `${m}m`
-  if (m === 0) return `${h}h`
-  return `${h}h ${m}m`
-}
 
 const col = createColumnHelper<PaginatedClient>()
 
@@ -71,9 +63,9 @@ export function useClientColumns({
           const status = getValue()
           const color =
             status === 'ACTIVE'
-              ? 'bg-emerald-500'
+              ? 'bg-success'
               : status === 'SUSPENDED'
-                ? 'bg-amber-500'
+                ? 'bg-warning'
                 : 'bg-smoke'
           const label =
             status === 'ACTIVE'
@@ -93,7 +85,7 @@ export function useClientColumns({
         header: 'Total Hours',
         cell: ({ getValue }) => (
           <span className="text-sm tabular-nums text-smoke">
-            {formatSeconds(getValue())}
+            {formatCompactDuration(getValue())}
           </span>
         ),
       }),
@@ -152,7 +144,7 @@ export function useClientColumns({
                           <>
                             <DropdownMenuItem
                               onClick={() => onSuspend(client)}
-                              className="text-amber-600 focus:text-amber-600"
+                              className="text-warning focus:text-warning"
                             >
                               <PauseCircle className="mr-2 size-4" />
                               Suspend

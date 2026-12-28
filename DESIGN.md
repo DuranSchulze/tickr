@@ -548,14 +548,259 @@ Evidenced position and deviations:
 - `--ease-bounce` exists for rare celebrations. Everyday UI must not bounce.
 - `prefers-reduced-motion` is handled globally (`src/styles.css` L688-692, L716-726, L913-923, L926-936): animations and transitions are removed or shortened, while content stays visible.
 
+## Trackly UI system
+
+This is the working UI standard for the web app and the Android shell. It combines two sources:
+
+- **Look**, from the Editorial adaptation of the reference above: warm paper surfaces, ink actions, pill buttons, 20px cards, and quiet whisper shadows.
+- **Structure and behavior**, from the Forge guidelines: one primary action per task, spacing before chrome, consistent control sizes, semantic status colours, and shared components.
+
+When the two disagree, use the "Decisions" table. Tokens live in `src/styles.css`, and primitives live in `src/components/ui/`.
+
+### Principles
+
+1. **Calm and almost monochrome.** Neutral warm surfaces, clear type, and generous whitespace. Colour signals meaning and is never decoration.
+2. **One primary action per task.** Everything else is secondary, ghost, or a text link.
+3. **Spacing before chrome.** Group with space first. Add a hairline or a card only when space is not enough, and never nest decorative cards.
+4. **Flat with a whisper.** Hairline borders and whisper shadows set hierarchy. Stronger shadows are only for floating layers such as popovers, dialogs, and drawers.
+5. **Consistent controls.** Every interactive control shares one size system (see "Control sizing").
+6. **Both themes are first-class.** Every component is checked in light and dark.
+7. **Dense app, spacious marketing.** App screens keep controls, work in progress, and results close together. Marketing pages breathe.
+8. **Reuse first.** If a primitive exists, use it. If a shared decision changes, update the token or primitive and this record together.
+
+### Decisions
+
+| Topic           | Trackly standard                                                                                                     | Source            |
+| --------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| Palette         | Warm Editorial: eggshell, taupe, and stone in light mode; graphite editorial in dark mode. Not Forge's cool zinc.    | Editorial         |
+| Token names     | shadcn semantic names (`background`, `card`, `popover`, `primary`, `secondary`, `muted`, `accent`, `border`, `ring`) | Forge             |
+| Status colours  | `success`, `warning`, `destructive` tokens, used as text or a 10% tint                                               | Forge             |
+| Primary action  | Ink fill (`--primary-action`): ink in light mode, taupe in dark mode                                                 | Both agree        |
+| Accent themes   | `html[data-primary]` tints rings, active indicators, links, and charts, but never CTA fills                          | Editorial         |
+| Fonts           | Five `data-font` presets, Roboto by default; mono only for code and technical values                                 | Editorial + Forge |
+| Radius          | Pills (9999px) for buttons, badges, tags, and segmented choices; 20px cards; 24px large cards; 4px inputs            | Editorial         |
+| Control sizes   | 36px desktop, 44px touch or below `48rem`                                                                            | Forge             |
+| Spacing         | 4px scale with Forge's usage table                                                                                   | Forge             |
+| Icons           | Lucide outline, 16px, 8px from the label                                                                             | Forge             |
+| Sidebar         | 264px expanded, 64px collapsed                                                                                       | Existing app      |
+| Marketing width | 1280px max                                                                                                           | Editorial         |
+| Motion          | The "Motion standards" table above                                                                                   | Existing record   |
+
+### Colour tokens
+
+Surfaces and text:
+
+| Token                 | Light              | Dark      | Use                             |
+| --------------------- | ------------------ | --------- | ------------------------------- |
+| `background`          | `#fdfcfc` eggshell | `#161412` | Page canvas                     |
+| `card`                | `#fdfcfc`          | `#1d1a18` | Cards and the workspace frame   |
+| `popover`             | `#fdfcfc`          | `#1d1a18` | Menus, popovers, dialogs        |
+| `secondary` / `muted` | `#f5f3f1` taupe    | `#262220` | Secondary buttons, bands, wells |
+| `accent`              | `#f5f3f1`          | `#2a2523` | Hover and selected wash         |
+| `border` / `input`    | `#ebe8e4` stone    | `#35302b` | Hairlines and field borders     |
+| `foreground`          | `#000000` ink      | `#f5f3f1` | Primary text                    |
+| `muted-foreground`    | `#777169` smoke    | `#a59f97` | Body and helper text            |
+| `primary-action`      | ink                | `#f5f3f1` | The one primary CTA fill        |
+| `ring`                | ink                | `#f5f3f1` | Focus outline                   |
+
+Status (all pairs measured on eggshell/taupe and the dark canvas/muted surfaces):
+
+| Token         | Light     | Dark      | Contrast (light / dark) | Use                                         |
+| ------------- | --------- | --------- | ----------------------- | ------------------------------------------- |
+| `success`     | `#216549` | `#8dd6b5` | 6.3–6.8 / 9.3–10.9      | Saved, synced, completed, device estimate   |
+| `warning`     | `#8a4b00` | `#f5c56b` | 6.2–6.6 / 9.8–11.5      | Estimates, stale data, pending review       |
+| `destructive` | existing  | existing  | —                       | Errors, invalid fields, destructive actions |
+
+Each status token has a `-foreground` pair for solid fills: eggshell in light mode and `#161412` in dark mode.
+
+Colour rules:
+
+- Use semantic classes only: `bg-background text-foreground`, `bg-card`, `bg-popover`, `bg-secondary`, `bg-accent`, `bg-sidebar-accent`. Do not hardcode raw Tailwind palette colours such as `bg-zinc-*` or `text-emerald-*` in new code.
+- Status badges use a tint plus full-strength text: `bg-success/10 text-success`, `bg-warning/10 text-warning`, `bg-destructive/10 text-destructive`.
+- Status always has a text label or icon too, never colour alone.
+- Hover and selected states use the neutral `accent` wash, not the accent theme colour.
+- The violet and orange sparks stay decoration only. Charts are the sanctioned chromatic exception (`docs/ui-design-system.md` section 3.5): pair colour with labels, markers, or line styles.
+- Do not use `ash` for essential copy.
+
+### Typography
+
+- Sentence case for headings, buttons, and menu items.
+- Tight tracking on headings and natural tracking on body text. Headings stay light to regular, as in the Editorial style, and are never heavy.
+- **App:** page title 24px; section title 18px; body and controls 14px (16px on touch inputs, to avoid zoom); metadata 12px.
+- **Marketing:** fluid display headings using the reference type scale; paragraphs capped at `68ch`.
+- Use mono (`--font-mono`) only for IDs, codes, durations in tables, and technical values.
+
+### Spacing
+
+Use the 4px scale.
+
+| Usage                                          |  Spacing |
+| ---------------------------------------------- | -------: |
+| Between sidebar links                          |      6px |
+| Label to input, icon to text, adjacent buttons |      8px |
+| Related controls and panels                    |     16px |
+| Separate content groups                        |     24px |
+| Card padding (app)                             |  16–24px |
+| Card padding (marketing feature)               |     32px |
+| Marketing sections                             | 64–112px |
+
+### Control sizing (mandatory)
+
+Every button, input, select, toggle, tab, and sidebar link uses these sizes. Use the `h-control` and `size-control` utilities, which switch steps on their own. Do not write `h-9`, `h-10`, or `h-11` on a control.
+
+| Measurement            |   Desktop | Touch or below `48rem` |
+| ---------------------- | --------: | ---------------------: |
+| Control height         |      36px |                   44px |
+| Horizontal padding     |      12px |                   12px |
+| Icon-only button       | 36 × 36px |              44 × 44px |
+| Icon size              |      16px |                   16px |
+| Icon-to-label gap      |       8px |                    8px |
+| Between action buttons |       8px |                    8px |
+
+- Center content vertically.
+- Buttons with and without an icon have the same height and padding.
+- Loading states and long labels keep the control's size.
+- Icon-only buttons stay square and are never shrunk to fit.
+- Multiline inputs keep the horizontal padding and grow vertically.
+- Action groups wrap when space is tight.
+- Do not add page-specific size or padding overrides. Fix the primitive instead.
+
+### Components
+
+**Buttons**
+
+| Variant     | Look                                                  | Use                                 |
+| ----------- | ----------------------------------------------------- | ----------------------------------- |
+| Primary     | Ink pill, eggshell text                               | The one main action on a task       |
+| Secondary   | Taupe or eggshell pill with a hairline border         | Supporting actions                  |
+| Ghost       | Transparent pill that gets the `accent` wash on hover | Toolbars, nav, low-emphasis actions |
+| Link        | Underlined text                                       | Inline navigation                   |
+| Icon-only   | Square or round pill with an accessible name          | Compact tools                       |
+| Destructive | `destructive` fill or `destructive/10` tint           | Delete, discard, remove             |
+
+Labels use a verb and an object: "Save changes", "Add member", "Export timesheet", "Start timer".
+
+**Forms**
+
+- Visible labels sit 8px above the control, with short helper text below.
+- Validation messages are specific and appear next to the field (`aria-invalid` plus `text-destructive`).
+- Save actions sit near the fields they change.
+
+**Selects and pickers**
+
+- Use the shared `select`, `combobox`, `multi-select-combobox`, and `filter-select`.
+- Show a single-line value, a chevron, a menu aligned to the trigger, and a check on the selected option.
+- Long lists scroll inside the viewport, and "None" or "All" options stay visible.
+
+**Cards**
+
+- Use cards for self-contained tasks: `bg-card`, 20px radius, a hairline border or whisper shadow, never both heavily.
+- Use a taupe feature card for highlights.
+- Do not nest cards. Inside a card, group with spacing and hairlines.
+- Keep related panels the same height.
+
+**Badges**
+
+- Pill-shaped and 12px text.
+- Neutral (`bg-muted text-muted-foreground`) for metadata; semantic tint for status.
+
+**Icons**
+
+- Lucide outline, 16px, `currentColor`.
+- Pair unfamiliar icons with a visible label.
+- Icon-only actions need an `aria-label`.
+
+**Toasts** (`src/lib/toast.ts` only)
+
+- Confirm user actions and report failures.
+- Keep background refreshes and cancellations silent.
+- Field errors stay next to the field.
+- Never show credentials or raw server responses.
+
+**Empty, loading, and error states**
+
+- Empty: one plain sentence plus the next action, for example "No entries yet. Start a timer to log time."
+- Loading: skeletons that keep the final layout size.
+- Error: a specific message with a retry.
+
+### App layout
+
+- The sidebar sits directly on the page background: 264px expanded, 64px collapsed, with 6px between links. The current page uses `bg-sidebar-accent`. Collapsing keeps control sizes.
+- The workspace is its own rounded surface (`--app-surface` in dark mode) with a thin border and a whisper shadow. The header sits inside the frame, and the content scrolls on its own.
+- Page anatomy: title row (title, short description, one primary action on the right), then filters, then content.
+- On mobile, the workspace is full width and navigation opens as a drawer or sheet.
+- Use container queries for reusable components. Stack columns when space is short, keep keyboard order, and allow no horizontal page scroll down to 320px.
+- Preserve component state when the layout changes or a view goes full screen.
+
+### Marketing site
+
+- One clear primary call to action and a compact header.
+- Max width 1280px, with 16px gutters on mobile and 24px or more on larger screens.
+- Grayscale decorative artwork and the sparks inside product visuals only.
+- Build product previews in HTML with shared tokens, and make static previews visible on first paint.
+- The landing motion scale stays as recorded under Motion standards. Avoid gratuitous entrance animations.
+
+### Accessibility
+
+| Requirement                  | Standard |
+| ---------------------------- | -------- |
+| Normal text contrast         | 4.5:1    |
+| Large text contrast          | 3:1      |
+| Essential control boundaries | 3:1      |
+| Focus outline                | 2px      |
+| Focus outline offset         | 2px      |
+| Minimum tested viewport      | 320px    |
+
+- Keep keyboard focus visible.
+- Announce asynchronous results through polite live regions.
+- Test the loading, empty, disabled, success, and error states in both themes.
+
+### Theme behavior
+
+- Follow the OS theme by default, and let users choose light or dark in settings.
+- Store the choice in local storage and apply it before first paint.
+- Sync theme changes across tabs.
+- Marketing and app pages share the same theme behavior.
+
+### Where things live
+
+| Resource                                   | Responsibility                                        |
+| ------------------------------------------ | ----------------------------------------------------- |
+| `src/styles.css`                           | Tokens, status colours, themes, radius, motion, fonts |
+| `src/components/ui/`                       | Shared primitives                                     |
+| `src/components/time-tracker/AppShell.tsx` | App layout                                            |
+| `src/lib/toast.ts`                         | Notifications                                         |
+| `docs/ui-design-system.md`                 | Detailed Editorial token and component notes          |
+
+Forge also has rules for an AI model picker, chat, a floating assistant, and a notes editor. Trackly has none of these yet. If they arrive, adopt those rules: a shared picker, staged progress with Stop, review before applying AI output, and Markdown autosave.
+
+### Migration
+
+Done in the first pass (2026-12-27):
+
+- `--control-height` drives the `h-control` and `size-control` utilities: 36px, or 44px on touch and below `48rem`. The shared primitives, sidebar, mobile nav, and app-screen controls use them.
+- `Button` sizes `sm`, `default`, and `lg` share that height. `xs` and `icon-xs` are the compact exception for inline tools in dense rows.
+- Status colours in app and auth screens use `success`, `warning`, and `destructive`.
+- The app always sets `data-primary`, and the default is teal. The purple `--primary` in `:root` and `.dark` is only a fallback when no preset is set. Its dark value was lightened to `oklch(0.74 0.16 303.7)` so it stays readable.
+- Audit log badges use four tones: success (added), warning (needs attention), destructive (removed or failed), and neutral (everything else).
+- Timer dashboard: one Stop action, a one-line running status, flat entry lists inside each day card, and full-size row actions. On phones, Duplicate and Delete sit in the More menu.
+
+Still open:
+
+1. The clear (x) button inside the project picker is still 20px.
+2. Remove nested cards and page-specific padding, and review page anatomy on the remaining screens. The timer dashboard is done.
+3. Check each touched screen in both themes at 320px.
+
+Deliberate exceptions: the timer description field stays 44px everywhere, map markers keep their own size, and charts, medals, grades, and celebration art keep their colours.
+
 ## Design assessment
 
 | Area                    | State    | Evidence                                                                                                 | Gap                                                                                  |
 | ----------------------- | -------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | Design tokens and theme | existing | `src/styles.css`, [`docs/ui-design-system.md`](docs/ui-design-system.md) section 2                       | Dark mode is a documented Trackly adaptation; three documents hold related decisions |
 | Typography              | existing | Five `data-font` presets, `docs/ui-design-system.md` sections 2.5-2.6                                    | None material                                                                        |
-| Color and contrast      | partial  | `docs/ui-design-system.md` section 4.2; status colours in `.superdesign/design-system.md`                | Accent-as-text remains low contrast; `ash` is footnote-only                          |
-| Spacing and layout      | existing | Radius, elevation, and spacing tokens in `src/styles.css`                                                | Project baseline says 40px touch targets; offline controls use `min-h-11` (44px)     |
+| Color and contrast      | partial  | `docs/ui-design-system.md` section 4.2; `success`/`warning`/`destructive` tokens in `src/styles.css`     | Accent-as-text remains low contrast; audit log badges now use the status tokens      |
+| Spacing and layout      | existing | Radius, elevation, and spacing tokens in `src/styles.css`; "Trackly UI system" above                     | 36px / 44px control rule set; some screens still use custom sizes                    |
 | Component library       | existing | `components.json`, `src/components/ui/`, `radix-ui`                                                      | No component catalog or Storybook                                                    |
 | Component states        | partial  | `SyncStatusPill`, `SyncIssuesDrawer`, dialogs implement focus, disabled, busy, empty, and error states   | No documented state matrix for the shared primitives                                 |
 | Responsive behavior     | partial  | `sm:` and `lg:` in `Navbar.tsx` and `SyncStatusPill.tsx`; breakpoints in `.superdesign/design-system.md` | Breakpoints are not consolidated in the design record                                |
@@ -570,7 +815,7 @@ Evidenced position and deviations:
 | -------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
 | 1        | Adopt one motion and press standard for app surfaces                  | New offline controls should not invent timings or press scales                       | Compare against the table above; confirm reduced motion still works                                   |
 | 2        | Add automated accessibility checks                                    | Offline flows rely on manual review and carry payroll consequences                   | Add axe or `eslint-plugin-jsx-a11y` and run it in `pnpm lint` / CI                                    |
-| 3        | Consolidate the breakpoint and touch-target policy                    | 40px and 44px baselines coexist                                                      | Document one policy and apply it from 360px up                                                        |
+| 3        | Apply the merged control-sizing rule (36px desktop / 44px touch)      | 40px and 44px baselines coexisted; the Forge merge now sets one policy               | Audit controls against "Control sizing" in the Trackly UI system from 320px up                        |
 | 4        | Document the state matrix for Button, Dialog, Drawer, and status pill | States are implemented ad hoc                                                        | Review each primitive against default, hover, focus, active, disabled, loading, empty, error, success |
 | 5        | Converge the design documents                                         | `DESIGN.md`, `docs/ui-design-system.md`, and `.superdesign/design-system.md` overlap | Link sections or merge; confirm no conflicting guidance                                               |
 
@@ -598,7 +843,7 @@ Keep the current Editorial hierarchy and visual language: a persistent `SyncStat
 
 ### Layout and components
 
-- `SyncStatusPill` (`src/components/time-tracker/offline/SyncStatusPill.tsx`, mounted in `src/components/time-tracker/Navbar.tsx`):
+- `SyncStatusPill` (`src/components/time-tracker/offline/SyncStatusPill.tsx`, mounted in `src/components/time-tracker/AppShell.tsx` and `src/components/time-tracker/dashboard/TimeTrackerDashboard.tsx`):
   - Online and synced: `Cloud` icon, "Synced", eggshell surface, smoke text.
   - Online with pending work: `RefreshCw` icon, "N pending".
   - Offline: `CloudOff` icon, "Offline" or "Offline · N pending", warm-taupe surface.
@@ -660,3 +905,140 @@ Open questions:
 - [REQ-7] The own timesheet renders cached entries, cached selections remain usable for capture, and analytics shows the "Online required" card.
 - [REQ-8] Sign-out with unsynced work shows the count and Cancel / Export / Sign out anyway. After sign-out, a second account sees none of the first account's tracker, entries, or queue.
 - [REQ-9] An Android WebView relaunch shows the cached tracker with the offline status. Online timer start/stop, manual entry, and timesheet reads still pass on the same revision.
+
+## Geotagging reliability (TIM-18)
+
+- Spec: [`context-spec.md`](.harness/geotagging-reliability/context-spec.md), workflow: [`workflow.md`](.harness/geotagging-reliability/workflow.md)
+- Requirements in scope: REQ-1 to REQ-5; revision 2026-12-04
+
+### Users and goal
+
+- The surface serves signed-in members recording time and authorized workspace reviewers reading location history. They need to know where an estimate came from, when it was observed, and what event it describes, without location availability ever blocking a time save.
+- Observable success signal: an entry always saves; each stored estimate carries a source, an observation time, and (for device fixes) an accuracy radius; the badge, map, and history describe confidence consistently.
+
+### Directions considered
+
+| Direction                                                                                          | Gain                                                      | Loss                                           | Who bears the cost | Fit  |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------- | ------------------ | ---- |
+| Keep the existing badge + entry-origin model and add provenance and labels (recommended, proposed) | Reuses `LocationBadge`, map, and history; consistent look | Additive schema and copy work                  | Members, reviewers | High |
+| A dedicated location settings screen                                                               | One central control                                       | New surface duplicating history; outside scope | Members            | Low  |
+| Prompt for a device fix on every entry                                                             | Maximum precision                                         | Intrusive; breaks the passive-UI rule          | Members            | Low  |
+
+### Chosen direction
+
+Keep the Editorial hierarchy. Reuse `LocationBadge` in the dashboard header and location history, the entry map, and the existing capture pipeline. Add provenance (source, observation time, accuracy) and consistent confidence labels; never prompt passively; keep time saves independent of location.
+
+### Layout and components
+
+- `LocationBadge` (`src/components/time-tracker/LocationBadge.tsx`): pill beside the member name/role in `DashboardHeader` (via `locationSlot`) and on the location history screen. The trigger shows a `MapPin`, the place name (truncated `max-w-32`), and a status dot (emerald for device, amber for network).
+- Popover content: place name; “Device estimate · accurate to about N m” or “Network estimate · resolved from your network”; coordinates; network IP; freshness (“Checked at …” / “Updating…”); and a Refresh action.
+- Device versus network is stated in text, never by colour alone. `EntryLocationMap` (`src/components/time-tracker/dashboard/EntryLocationMap.tsx`) and location history reuse the same source vocabulary.
+- Refresh forces a fresh device fix (and may prompt for permission); passive polling never prompts.
+
+### States and responsive behavior
+
+- States: locating, device estimate (with accuracy), network estimate, unavailable, refresh-in-progress, and pending capture.
+- Header placement wraps with the name/role row; the pill truncates on narrow widths. Below 640px the header stacks and the badge stays in the identity line without causing horizontal scroll at 360px.
+- Motion: the status dot pulses only while fetching and the Refresh icon spins while refreshing; both respect `prefers-reduced-motion` (no looping pulse under reduced motion).
+
+### Accessibility
+
+- The trigger is a button with an accessible name that states the source (“View location details: …”); the popover is keyboard-reachable and dismissible; Refresh is a labelled button.
+- Focus uses the shared `focus-visible:ring`; target size should meet the 44px baseline on Android even though the desktop pill is compact.
+- The status dot is decorative; the text label carries the meaning.
+- “Capture time unknown” for legacy records is plain text, not an icon-only state.
+
+### Assets and references
+
+- Icons from `lucide-react`: `MapPin`, `RefreshCw`.
+- Primitive: `Popover` from `src/components/ui/popover`.
+- Tokens: `bg-muted/60`, `text-smoke`, `text-graphite`, `bg-warm-taupe`, emerald/amber status tints.
+
+### Open questions
+
+| Question                                            | Impact | Recommended answer                                            |
+| --------------------------------------------------- | ------ | ------------------------------------------------------------- |
+| Show the badge when workspace tracking is disabled? | 3      | Show “Unavailable” or hide it; never imply capture is active. |
+| Should Refresh prompt for permission?               | 3      | Yes, only on explicit Refresh; passive polling never prompts. |
+
+### Design acceptance checks
+
+- [REQ-1] After starting at A and refreshing from B the next day, history shows two observations with separate timestamps and source labels; the original keeps A. A manual entry dated yesterday shows “observed at submission”. A legacy entry shows “Capture time unknown” with its coordinates.
+- [REQ-2] Pending capture is visible without blocking the save; resolved and unavailable states are distinguishable by text; a retried mutation shows no duplicate row; pending survives restart with the UI still explaining the state.
+- [REQ-3] “Device estimate”, “Network estimate”, and “Unavailable” agree across badge, map, and history; a raw-IP-only result never renders a map pin or “resolved” status; device fixes show accuracy.
+- [REQ-4] With workspace tracking off, no capture prompt appears and no new location is shown; passive polling never prompts; after an account switch no prior member’s location is visible.
+- [REQ-5] On the Android WebView at 360px, the badge and popover are usable, focus order runs trigger → popover → Refresh, contrast follows the token guidance, and reduced motion stops the pulse and spin.
+
+## Leaderboard logging reward (TIM-1)
+
+- Spec: [`context-spec.md`](.harness/tim-1-leaderboard/context-spec.md) (approved 2026-12-04, SHA-256 `9592330…`), workflow: none yet
+- Requirements in scope: REQ-1 to REQ-9; revision 2026-12-04
+
+### Users and goal
+
+- Signed-in members open a workspace-wide leaderboard from My Performance. The goal is to **reward consistent logging** of tasks and time, not to rate productivity or worth.
+- Observable success: the board shows a coverage/on-time reward score, a provisional/final state, and the member's own standing; equal displayed scores share a rank; leave and holiday days are excluded.
+
+### Directions considered
+
+| Direction                                                                                      | Gain                                                            | Loss                                     | Who bears the cost | Fit    |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------- | ------------------ | ------ |
+| Keep the existing right-side drawer and reframe it as a logging reward (recommended, proposed) | Reuses `LeaderboardDrawer`, `Drawer`, badges, and the score bar | Needs new score, copy, and a celebration | Members            | High   |
+| Full-page leaderboard route                                                                    | More room for the explanation                                   | New navigation; duplicates the drawer    | Members            | Low    |
+| Private scorecard only                                                                         | Less comparison pressure                                        | Loses the team-level reward              | Members            | Medium |
+
+### Chosen direction
+
+Keep the existing `LeaderboardDrawer` and its row language, but relabel it **Logging reward**. Show coverage (70) + on-time (30), a grade/badge, a top-3 reward treatment, and a short explanation of counted and excluded days. Reuse the Editorial tokens and primitives; introduce no second visual layer.
+
+### Layout and components
+
+- `LeaderboardDrawer` (`src/components/time-tracker/performance/LeaderboardDrawer.tsx`): trigger pill (Trophy + "Leaderboard"); drawer header, list, and footer. The footer copy changes from the old "same KPI" note to a logging-reward explanation.
+- `LeaderboardRow`: rank medal for the top 3, avatar or initials, name, "active/eligible days", a progress bar, score, and grade badge. Equal ranks show the same number.
+- Top 3: slightly larger row and medal colors (amber / slate / orange). A success pulse plays once when the drawer opens for the current period; it does not loop.
+- Explanation disclosure: lists counted days and excluded days with reasons (leave, holiday, weekend, before join date), plus the deadline and sync grace.
+- States: loading shows skeleton rows; empty reads "No members have logged time in this pay period yet."; error keeps a retry; provisional vs final is a text badge, not colour alone.
+
+### States and responsive behavior
+
+- Default, hover, focus, active, disabled, loading, empty, error, and success are all covered; the top 3 use the success pulse once.
+- The drawer is full-height on mobile and a right-side panel on larger screens. Below 640px rows stack the name and score; targets are at least 44px; the layout supports 360px without horizontal scroll.
+- Motion: rows stagger at 30ms; the drawer opens at 250ms and closes at 150ms; press scale is 0.97; the celebration pulses once. Under `prefers-reduced-motion` the celebration and stagger are removed and content stays visible.
+
+### Accessibility
+
+- Keyboard: the trigger opens the drawer; the primitive traps and restores focus; rows are list items in reading order; the explanation is a disclosure that keeps focus in context.
+- Names: the trigger reads "Open leaderboard"; each row exposes rank, name, score, and grade in text; the progress bar has `aria-valuemin/max/now`.
+- Rank and grade are conveyed by text and number, never colour alone. Top-3 colors are decorative.
+- Contrast follows the token guidance; avoid `ash` for essential copy. Known limit: no automated axe tooling.
+
+### Assets and references
+
+- Icons from `lucide-react`: `Trophy`, `CircleHelp`, `Loader2`, and a medal/star icon for the top 3.
+- Primitives: `Drawer` from `src/components/ui/drawer`; `BADGE_COLORS` and `GRADE_COLORS` from `performance.utils.ts`.
+- Tokens: `warm-taupe`, `stone`, `eggshell`, `primary`; existing grade/badge palettes.
+
+### Content and microcopy
+
+- "Logging reward" · "Reward for consistent logging" · "Coverage" · "On time" · "Provisional — N eligible days so far" · "Not counted: leave, holiday, or before your join date."
+- Avoid "performance", "productivity", and "worst"; the board rewards logging, not output.
+
+### Open questions
+
+| Question                                                            | Impact | Recommended answer                                               |
+| ------------------------------------------------------------------- | ------ | ---------------------------------------------------------------- |
+| Q5: separate reward score or unify with My Performance?             | 4      | Resolved: separate **Logging reward**; My Performance unchanged. |
+| Q7: private scorecard first?                                        | 3      | Keep the team board; add an opt-out later.                       |
+| Should the top-3 celebration play on every open or once per period? | 2      | Once per period open, then stable.                               |
+
+### Design acceptance checks
+
+- [REQ-1] The drawer, empty state, and explanation say logging reward; no productivity/output claim appears.
+- [REQ-2] Coverage is shown out of 70 with the per-day 100% cap and missed-day behavior explained.
+- [REQ-3] On-time is shown out of 30, with the deadline and sync grace in the explanation.
+- [REQ-4] Provisional appears until three eligible days close; leave/holiday days show as not counted with the reason.
+- [REQ-5] Manual and timer logging both count; a declared leave day never lowers coverage.
+- [REQ-6] Two equal displayed scores show the same rank and the next rank skips.
+- [REQ-7] The drawer paints the cached standing immediately, then refreshes; skeleton rows during load; no mixed-period result.
+- [REQ-8] Grades/badges/top-3 are readable at 360px; keyboard and screen-reader names work; reduced motion removes the celebration and stagger.
+- [REQ-9] If the pilot is flagged, the board states that it is a pilot and the current formula remains available.

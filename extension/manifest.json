@@ -3,7 +3,7 @@
   "name": "Trackly",
   "version": "1.0.0",
   "description": "Track time effortlessly from your browser side panel",
-  "permissions": ["sidePanel", "storage", "activeTab", "scripting"],
+  "permissions": ["sidePanel"],
   "host_permissions": [
     "http://localhost:3000/*",
     "https://flow-track-theta.vercel.app/*",

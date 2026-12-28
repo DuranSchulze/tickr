@@ -64,7 +64,7 @@ export function DescriptionAutocomplete({
         className={
           bare
             ? 'h-full w-full bg-transparent px-3 text-sm font-medium text-foreground outline-none placeholder:font-normal placeholder:text-smoke disabled:text-smoke'
-            : 'h-11 w-full rounded-md border border-stone bg-eggshell text-foreground px-3 text-sm outline-none focus:border-primary disabled:bg-warm-taupe disabled:text-smoke'
+            : 'h-control w-full rounded-md border border-stone bg-eggshell text-foreground px-3 text-sm outline-none focus:border-primary disabled:bg-warm-taupe disabled:text-smoke'
         }
       />
       {open && suggestions.length > 0 && !disabled && (

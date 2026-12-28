@@ -5,7 +5,7 @@ import type { CreateProjectTask } from '../pickers/ClientProjectPicker'
 import { TagPicker } from '../pickers/TagPicker'
 import { SuspendedClientWarning } from '../catalogs/CatalogFormParts'
 import { DraftTimeEditor } from './DraftTimeEditor'
-import type { DraftEntry } from './utils'
+import type { DraftEntry } from '#/lib/time-tracker/entry-draft'
 
 type ClientItem = {
   id: string
@@ -41,12 +41,7 @@ export function EntryDraftForm({
   projects: ProjectItem[]
   projectTasks: Array<{ id: string; projectId: string; name: string }>
   tags: { id: string; name: string; color: string }[]
-  onCreateClient?: (name: string) => Promise<void>
-  onCreateProject?: (
-    name: string,
-    color: string,
-    clientId: string,
-  ) => Promise<void>
+
   onCreateTask?: CreateProjectTask
   onDeleteTask?: (id: string) => Promise<void>
   onCreateTag?: (name: string, color: string) => Promise<void>
@@ -73,7 +68,7 @@ export function EntryDraftForm({
           placeholder="Task description"
           aria-label="Task description"
           onFocus={keepFocusedFieldVisible}
-          className="h-10 w-full scroll-mt-28 rounded-md border border-stone bg-eggshell px-3 text-sm text-foreground outline-none focus:border-primary"
+          className="h-control w-full scroll-mt-28 rounded-md border border-stone bg-eggshell px-3 text-sm text-foreground outline-none focus:border-primary"
         />
       </div>
 
@@ -101,8 +96,7 @@ export function EntryDraftForm({
           tags={tags}
           value={draft.tagIds}
           onChange={(ids) => setDraft({ ...draft, tagIds: ids })}
-          onCreate={onCreateTag ?? (() => Promise.resolve())}
-          canCreate={canManageCatalog}
+          onCreate={canManageCatalog ? onCreateTag : undefined}
         />
       </div>
       {selectedClient?.clientStatus === 'SUSPENDED' && (
@@ -117,7 +111,7 @@ export function EntryDraftForm({
           isRunning={isRunning}
           onChange={(patch) => setDraft({ ...draft, ...patch })}
         />
-        <label className="inline-flex h-10 items-center gap-2 rounded-md border border-stone bg-eggshell px-3 text-sm font-semibold text-foreground">
+        <label className="inline-flex h-control items-center gap-2 rounded-md border border-stone bg-eggshell px-3 text-sm font-semibold text-foreground">
           <input
             type="checkbox"
             checked={draft.billable}
@@ -136,7 +130,7 @@ export function EntryDraftForm({
           placeholder="Notes (optional)"
           aria-label="Notes"
           onFocus={keepFocusedFieldVisible}
-          className="h-10 scroll-mt-28 rounded-md border border-stone bg-eggshell px-3 text-sm text-foreground outline-none focus:border-primary"
+          className="h-control scroll-mt-28 rounded-md border border-stone bg-eggshell px-3 text-sm text-foreground outline-none focus:border-primary"
         />
       )}
     </div>

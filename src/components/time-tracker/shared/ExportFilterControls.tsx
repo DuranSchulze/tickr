@@ -1,5 +1,5 @@
 import { Loader2 } from 'lucide-react'
-import { MultiSelectCombobox } from '#/components/time-tracker/analytics/AnalyticsFilterBar'
+import { MultiSelectCombobox } from '#/components/ui/multi-select-combobox'
 
 export type ExportFilterOptions = {
   clients: { id: string; name: string }[]

@@ -1,3 +1,7 @@
+import {
+  unavailableReport,
+  reportAttachment,
+} from './report-download-response.server'
 import '@tanstack/react-start/server-only'
 import { sql } from 'drizzle-orm'
 import { db } from '#/db'
@@ -47,8 +51,6 @@ type Target = DailyWorkspace & {
   title: string | null
   target_department_id: string | null
 }
-
-const privateHeaders = { 'Cache-Control': 'private, no-store' }
 
 /**
  * Who may open a daily report, checked against current membership on every
@@ -135,10 +137,7 @@ export async function prepareDailyReportDownload(
 ) {
   const result = await resolve(token)
   if (result.status !== 'available') {
-    return new Response('Report unavailable.', {
-      status: result.status === 'signed_out' ? 401 : 404,
-      headers: privateHeaders,
-    })
+    return unavailableReport(result.status === 'signed_out' ? 401 : 404)
   }
   const { link, target } = result
   const config = readDailyReportConfig(process.env)
@@ -164,14 +163,5 @@ export async function prepareDailyReportDownload(
     format === 'pdf'
       ? await buildDailyReportPdf(dataset)
       : await buildDailyReportExcel(dataset)
-  return new Response(new Uint8Array(content), {
-    headers: {
-      ...privateHeaders,
-      'Content-Type':
-        format === 'pdf'
-          ? 'application/pdf'
-          : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'Content-Disposition': `attachment; filename="${dailyReportFilename(dataset, format)}"`,
-    },
-  })
+  return reportAttachment(content, format, dailyReportFilename(dataset, format))
 }

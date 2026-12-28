@@ -16,6 +16,10 @@
     {
       "path": "/api/cron/daily-reports",
       "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/leaderboard-rollups",
+      "schedule": "*/5 * * * *"
     }
   ],
   "headers": [

@@ -1,14 +1,7 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 
-export const projectDetailSchema = z.object({
-  projectId: z.string().min(1).max(30),
-})
-export const projectTasksPageSchema = projectDetailSchema.extend({
-  cursor: z
-    .object({ name: z.string().max(200), id: z.string().min(1).max(30) })
-    .optional(),
-})
+import { projectDetailSchema, projectTasksPageSchema } from './detail-schemas'
 
 export const getProjectDetailFn = createServerFn({ method: 'GET' })
   .inputValidator((input) => projectDetailSchema.parse(input))

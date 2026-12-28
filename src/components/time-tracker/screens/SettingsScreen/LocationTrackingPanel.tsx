@@ -48,7 +48,9 @@ export function LocationTrackingPanel({
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: trackerKeys.state }),
       queryClient.invalidateQueries({ queryKey: ['location-history'] }),
-      queryClient.invalidateQueries({ queryKey: ['workspace-activity'] }),
+      queryClient.invalidateQueries({
+        queryKey: trackerKeys.workspaceActivity,
+      }),
     ])
     await router.invalidate()
   }
@@ -130,7 +132,7 @@ export function LocationTrackingPanel({
               className={cn(
                 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold',
                 locationTrackingEnabled
-                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                  ? 'bg-success/10 text-success'
                   : 'bg-muted text-smoke',
               )}
             >
@@ -138,7 +140,7 @@ export function LocationTrackingPanel({
                 className={cn(
                   'size-1.5 rounded-full',
                   locationTrackingEnabled
-                    ? 'bg-emerald-500'
+                    ? 'bg-success'
                     : 'bg-muted-foreground',
                 )}
               />
@@ -245,7 +247,7 @@ export function LocationTrackingPanel({
           </DialogHeader>
 
           {locationTrackingEnabled && (
-            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-200">
+            <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-sm text-warning">
               Tracking is still enabled. New or in-progress entries may add
               location details again after this erase finishes.
             </div>
@@ -279,11 +281,7 @@ export function LocationTrackingPanel({
                   aria-label={`Copy the workspace name "${workspaceName}"`}
                   onClick={() => void copyConfirmationPhrase()}
                 >
-                  {copied ? (
-                    <Check className="text-emerald-600 dark:text-emerald-400" />
-                  ) : (
-                    <Copy />
-                  )}
+                  {copied ? <Check className="text-success" /> : <Copy />}
                 </Button>
               </div>
               <Input

@@ -4,6 +4,7 @@ import 'fake-indexeddb/auto'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { deleteOfflineDatabase } from '#/lib/time-tracker/offline-db'
 import {
@@ -119,12 +120,11 @@ describe('OfflineSyncCoordinator', () => {
     await act(async () => {
       setNavigatorOnline(true)
       window.dispatchEvent(new Event('online'))
-      await new Promise((resolve) => setTimeout(resolve, 50))
     })
 
+    await waitFor(() => expect(routerInvalidate).toHaveBeenCalled())
     expect(server.createManualEntryFn).toHaveBeenCalledTimes(1)
     expect(getOwnerState(OWNER).queue).toHaveLength(0)
-    expect(routerInvalidate).toHaveBeenCalled()
   })
 
   it('stays idle for visitors who never used the tracker', async () => {

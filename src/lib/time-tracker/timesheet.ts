@@ -1,3 +1,14 @@
+import { addDateKeyDays, dateKeyInTimeZone } from './dates'
+
+export type TimesheetSearch = {
+  weekStart?: string
+  memberId?: string
+  departmentId?: string
+  q?: string
+  page?: number
+  pageSize?: number
+}
+
 export type TimesheetEntryInput = {
   workspaceMemberId: string
   startedAt: Date | string
@@ -54,37 +65,11 @@ export function resolveTimesheetScope(
   return { kind: 'personal', memberId: currentMemberId }
 }
 
-const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/
-
-export function isValidDateKey(value: unknown): value is string {
-  if (typeof value !== 'string' || !DATE_KEY_PATTERN.test(value)) return false
-  const date = new Date(`${value}T00:00:00.000Z`)
-  return (
-    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
-  )
-}
-
-export function addDateKeyDays(dateKey: string, days: number): string {
-  const date = new Date(`${dateKey}T00:00:00.000Z`)
-  date.setUTCDate(date.getUTCDate() + days)
-  return date.toISOString().slice(0, 10)
-}
-
 export function normalizeWeekStart(dateKey: string): string {
   const date = new Date(`${dateKey}T00:00:00.000Z`)
   const day = date.getUTCDay()
   const mondayOffset = day === 0 ? -6 : 1 - day
   return addDateKeyDays(dateKey, mondayOffset)
-}
-
-export function dateKeyInTimeZone(value: Date | string, timeZone: string) {
-  const date = value instanceof Date ? value : new Date(value)
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(date)
 }
 
 export function currentWeekStart(timeZone: string, now = new Date()): string {

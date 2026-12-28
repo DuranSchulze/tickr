@@ -1,6 +1,6 @@
+import { dateKeyInTimeZone } from '#/lib/time-tracker/dates'
 import { describe, expect, it } from 'vitest'
 import { getWorkspaceDateRange } from '../dates'
-import { dateKeyInTimeZone } from '#/lib/time-tracker/timesheet'
 
 describe('performance query date boundaries', () => {
   it('includes Manila activity before UTC month start', () => {

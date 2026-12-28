@@ -2,7 +2,10 @@ import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import { Button } from '#/components/ui/button'
 import { Card } from '#/components/ui/card'
 import { getWeeklyDepartmentReportFn } from '#/lib/server/weekly-department-report'
-import { weeklyDepartmentReportId } from '#/lib/time-tracker/weekly-department-report'
+import {
+  weeklyDepartmentReportDownloadPath,
+  weeklyDepartmentReportId,
+} from '#/lib/time-tracker/weekly-department-report'
 
 export const Route = createFileRoute('/weekly-department-report/$reportId')({
   staleTime: 0,
@@ -21,9 +24,6 @@ export const Route = createFileRoute('/weekly-department-report/$reportId')({
 
 function WeeklyDepartmentReportPage() {
   const report = Route.useLoaderData()
-  const downloadPath = report
-    ? `/api/reports/weekly-department/${report.id}`
-    : ''
   return (
     <main className="min-h-screen bg-background px-4 py-12 text-foreground">
       <Card className="mx-auto flex max-w-xl flex-col gap-5 p-6 sm:p-8">
@@ -48,10 +48,14 @@ function WeeklyDepartmentReportPage() {
             </div>
             <div className="flex flex-wrap gap-2">
               <Button asChild>
-                <a href={`${downloadPath}/pdf`}>Download PDF</a>
+                <a href={weeklyDepartmentReportDownloadPath(report.id, 'pdf')}>
+                  Download PDF
+                </a>
               </Button>
               <Button asChild variant="outline">
-                <a href={`${downloadPath}/xlsx`}>Download Excel</a>
+                <a href={weeklyDepartmentReportDownloadPath(report.id, 'xlsx')}>
+                  Download Excel
+                </a>
               </Button>
             </div>
           </>

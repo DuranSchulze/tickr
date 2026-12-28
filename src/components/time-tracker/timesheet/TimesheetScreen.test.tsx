@@ -13,13 +13,48 @@ const payload: TimesheetPayload = {
   permissionLevel: 'ADMIN',
   snapshotAt: '2026-08-24T02:00:00.000Z',
   dates: [
-    { date: '2026-08-24', shortLabel: 'Aug 24', dayLabel: 'Mon' },
-    { date: '2026-08-25', shortLabel: 'Aug 25', dayLabel: 'Tue' },
-    { date: '2026-08-26', shortLabel: 'Aug 26', dayLabel: 'Wed' },
-    { date: '2026-08-27', shortLabel: 'Aug 27', dayLabel: 'Thu' },
-    { date: '2026-08-28', shortLabel: 'Aug 28', dayLabel: 'Fri' },
-    { date: '2026-08-29', shortLabel: 'Aug 29', dayLabel: 'Sat' },
-    { date: '2026-08-30', shortLabel: 'Aug 30', dayLabel: 'Sun' },
+    {
+      date: '2026-08-24',
+      shortLabel: 'Aug 24',
+      dayLabel: 'Mon',
+      holidayName: null,
+    },
+    {
+      date: '2026-08-25',
+      shortLabel: 'Aug 25',
+      dayLabel: 'Tue',
+      holidayName: null,
+    },
+    {
+      date: '2026-08-26',
+      shortLabel: 'Aug 26',
+      dayLabel: 'Wed',
+      holidayName: null,
+    },
+    {
+      date: '2026-08-27',
+      shortLabel: 'Aug 27',
+      dayLabel: 'Thu',
+      holidayName: null,
+    },
+    {
+      date: '2026-08-28',
+      shortLabel: 'Aug 28',
+      dayLabel: 'Fri',
+      holidayName: 'Ninoy Aquino Day',
+    },
+    {
+      date: '2026-08-29',
+      shortLabel: 'Aug 29',
+      dayLabel: 'Sat',
+      holidayName: null,
+    },
+    {
+      date: '2026-08-30',
+      shortLabel: 'Aug 30',
+      dayLabel: 'Sun',
+      holidayName: null,
+    },
   ],
   departments: [],
   memberOptions: [],
@@ -86,5 +121,6 @@ describe('TimesheetGrid', () => {
     expect(within(grid).getAllByRole('columnheader')).toHaveLength(9)
     expect(grid.className).toContain('overflow-x-auto')
     expect(within(grid).getByText('Sun')).toBeTruthy()
+    expect(within(grid).getByText('Holiday · Ninoy Aquino Day')).toBeTruthy()
   })
 })

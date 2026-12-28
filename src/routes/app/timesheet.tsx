@@ -1,3 +1,4 @@
+import { isValidDateKey } from '#/lib/time-tracker/dates'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useCallback, useMemo } from 'react'
 import { TimesheetScreen } from '#/components/time-tracker/timesheet/TimesheetScreen'
@@ -5,16 +6,8 @@ import { Button } from '#/components/ui/button'
 import { getTimesheetFn } from '#/lib/server/tracker'
 import { fetchFreshWorkspaceAuthorization } from '#/lib/time-tracker/workspace-authorization'
 import { trackerKeys } from '#/lib/time-tracker/query-keys'
-import { isValidDateKey } from '#/lib/time-tracker/timesheet'
 
-export type TimesheetSearch = {
-  weekStart?: string
-  memberId?: string
-  departmentId?: string
-  q?: string
-  page?: number
-  pageSize?: number
-}
+import type { TimesheetSearch } from '#/lib/time-tracker/timesheet'
 
 function parsePositiveNumber(value: unknown): number | undefined {
   const parsed = typeof value === 'number' ? value : Number(value)

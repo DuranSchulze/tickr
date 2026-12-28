@@ -204,7 +204,7 @@ export function ClientsTablePage({
           {
             value: 'activate',
             label: 'Activate',
-            icon: <Check className="size-4 text-emerald-500" />,
+            icon: <Check className="size-4 text-success" />,
             className:
               'border-stone bg-eggshell text-foreground hover:bg-accent',
           },
@@ -213,7 +213,7 @@ export function ClientsTablePage({
             label: 'Suspend',
             icon: <PauseCircle className="size-4" />,
             className:
-              'border-amber-500/40 bg-eggshell text-amber-700 hover:bg-amber-500/10',
+              'border-warning/30 bg-eggshell text-warning hover:bg-warning/10',
           },
           {
             value: 'archive',

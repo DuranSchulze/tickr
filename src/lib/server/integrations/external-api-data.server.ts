@@ -50,6 +50,76 @@ import type {
   TimeEntriesQuery,
 } from './external-api.shared'
 
+// Each read selects only the columns its documented response is built from.
+// The response mappers below are unchanged; these objects only narrow SQL.
+const externalClientColumns = {
+  id: clients.id,
+  name: clients.name,
+  clientStatus: clients.clientStatus,
+  defaultBillableRate: clients.defaultBillableRate,
+  createdAt: clients.createdAt,
+  updatedAt: clients.updatedAt,
+} as const
+
+const externalTagColumns = {
+  id: tags.id,
+  name: tags.name,
+  color: tags.color,
+  archived: tags.archived,
+  createdAt: tags.createdAt,
+  updatedAt: tags.updatedAt,
+} as const
+
+const externalDepartmentColumns = {
+  id: departments.id,
+  name: departments.name,
+  description: departments.description,
+  color: departments.color,
+  headMemberId: departments.headMemberId,
+  createdAt: departments.createdAt,
+  updatedAt: departments.updatedAt,
+} as const
+
+const externalTimeEntryColumns = {
+  id: timeEntries.id,
+  workspaceMemberId: timeEntries.workspaceMemberId,
+  description: timeEntries.description,
+  projectId: timeEntries.projectId,
+  taskId: timeEntries.taskId,
+  billable: timeEntries.billable,
+  startedAt: timeEntries.startedAt,
+  endedAt: timeEntries.endedAt,
+  durationSeconds: timeEntries.durationSeconds,
+  notes: timeEntries.notes,
+  createdAt: timeEntries.createdAt,
+  updatedAt: timeEntries.updatedAt,
+} as const
+
+const externalDayEntryColumns = {
+  id: timeEntries.id,
+  description: timeEntries.description,
+  projectId: timeEntries.projectId,
+  taskId: timeEntries.taskId,
+  billable: timeEntries.billable,
+  startedAt: timeEntries.startedAt,
+  endedAt: timeEntries.endedAt,
+  durationSeconds: timeEntries.durationSeconds,
+} as const
+
+const externalDtrEntryColumns = {
+  startedAt: timeEntries.startedAt,
+  endedAt: timeEntries.endedAt,
+  durationSeconds: timeEntries.durationSeconds,
+} as const
+
+const externalMemberColumns = {
+  id: workspaceMembers.id,
+  email: workspaceMembers.email,
+  status: workspaceMembers.status,
+  departmentId: workspaceMembers.departmentId,
+  billableRate: workspaceMembers.billableRate,
+} as const
+
 function pagination(query: ListQuery) {
   return {
     limit: query.limit,
@@ -230,7 +300,7 @@ export async function listExternalClients(
 
   const [rows, [countRow]] = await Promise.all([
     db
-      .select()
+      .select(externalClientColumns)
       .from(clients)
       .where(and(...conditions))
       .orderBy(
@@ -408,7 +478,7 @@ export async function listExternalTags(
 
   const [rows, [countRow]] = await Promise.all([
     db
-      .select()
+      .select(externalTagColumns)
       .from(tags)
       .where(and(...conditions))
       .orderBy(
@@ -455,7 +525,7 @@ export async function listExternalDepartments(
 
   const [rows, [countRow]] = await Promise.all([
     db
-      .select()
+      .select(externalDepartmentColumns)
       .from(departments)
       .where(and(...conditions))
       .orderBy(
@@ -526,7 +596,7 @@ export async function listExternalTimeEntries(
   const [rows, [countRow]] = await Promise.all([
     db
       .select({
-        entry: timeEntries,
+        entry: externalTimeEntryColumns,
         memberName: users.name,
         memberEmail: workspaceMembers.email,
         projectName: projects.name,
@@ -603,7 +673,7 @@ export async function listExternalTimeEntries(
 async function findExternalMember(workspaceId: string, userSearch: string) {
   const memberMatches = await db
     .select({
-      member: workspaceMembers,
+      member: externalMemberColumns,
       userId: users.id,
       userName: users.name,
       userEmail: users.email,
@@ -664,7 +734,7 @@ export async function getExternalMemberDayActivity(
 
   const rows = await db
     .select({
-      entry: timeEntries,
+      entry: externalDayEntryColumns,
       projectName: projects.name,
       clientName: clients.name,
       taskName: projectTasks.name,
@@ -770,7 +840,7 @@ export async function getExternalDtrIntegration(
   }
 
   const rows = await db
-    .select({ entry: timeEntries })
+    .select({ entry: externalDtrEntryColumns })
     .from(timeEntries)
     .where(
       and(

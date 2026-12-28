@@ -8,7 +8,7 @@ import { EntryCard } from './EntryCard'
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
 
-vi.mock('./ConfirmDialog', () => ({ ConfirmDialog: () => null }))
+vi.mock('#/components/ui/confirm-dialog', () => ({ ConfirmDialog: () => null }))
 
 const baseEntry: TimeEntry = {
   id: 'entry-1',

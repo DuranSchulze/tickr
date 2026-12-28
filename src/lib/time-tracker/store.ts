@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { getLocalDateKey, parseLocalDateKey } from './dates'
 import type { TimeEntry, ViewMode } from './types'
 
 export function getEntrySeconds(entry: TimeEntry, tick = Date.now()) {
@@ -44,26 +44,8 @@ export function formatDurationPrecise(seconds: number) {
   return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}:${String(centis).padStart(2, '0')}`
 }
 
-export function getEntrySecondsPrecise(entry: TimeEntry, tick = Date.now()) {
-  return getEntrySeconds(entry, tick)
-}
-
 export function formatHours(seconds: number) {
   return `${(seconds / 3600).toFixed(2)}h`
-}
-
-export function getLocalDateKey(date = new Date()): string {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
-export function parseLocalDateKey(dateKey: string): Date {
-  const [year, month, day] = dateKey.split('-').map(Number)
-  const date = new Date(year, month - 1, day)
-  date.setHours(0, 0, 0, 0)
-  return date
 }
 
 export function getViewRange(view: ViewMode, date = new Date()) {
@@ -184,26 +166,11 @@ export function getRecordedEntrySecondsInRange(
   return getEntrySeconds(entry) * (overlap / elapsed)
 }
 
-export function useFilteredEntries(
-  entries: TimeEntry[],
-  view: ViewMode,
-  workspaceMemberId: string,
-  dateKey = getLocalDateKey(),
-) {
-  return useMemo(() => {
-    const { start, end } = getViewRange(view, parseLocalDateKey(dateKey))
-    return entries
-      .filter((entry) => entry.workspaceMemberId === workspaceMemberId)
-      .filter((entry) => entryOverlapsRange(entry, start, end))
-      .sort(
-        (a, b) =>
-          new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime(),
-      )
-  }, [dateKey, entries, workspaceMemberId, view])
-}
-
-export function dateTimeLocalValue(date: Date) {
-  const offset = date.getTimezoneOffset()
-  const local = new Date(date.getTime() - offset * 60 * 1000)
-  return local.toISOString().slice(0, 19)
+export function formatCompactDuration(seconds: number): string {
+  if (seconds === 0) return '—'
+  const h = Math.floor(seconds / 3600)
+  const m = Math.floor((seconds % 3600) / 60)
+  if (h === 0) return `${m}m`
+  if (m === 0) return `${h}h`
+  return `${h}h ${m}m`
 }

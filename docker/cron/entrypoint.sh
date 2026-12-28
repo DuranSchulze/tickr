@@ -29,12 +29,14 @@ cat > /etc/crontabs/root <<CRONTAB
 0   *    *   *   *    /usr/local/bin/call-cron /api/cron/timer-reminders > /proc/1/fd/1 2>&1
 */5 *    *   *   *    /usr/local/bin/call-cron /api/cron/weekly-reports  > /proc/1/fd/1 2>&1
 */5 *    *   *   *    /usr/local/bin/call-cron /api/cron/daily-reports   > /proc/1/fd/1 2>&1
+*/5 *    *   *   *    /usr/local/bin/call-cron /api/cron/leaderboard-rollups > /proc/1/fd/1 2>&1
 CRONTAB
 
-echo "[cron] calling ${BASE_URL}/api/cron/* (timer-reminders hourly, weekly/daily-reports every 5 min, UTC)"
+echo "[cron] calling ${BASE_URL}/api/cron/* (timer-reminders hourly, weekly/daily-reports and leaderboard-rollups every 5 min, UTC)"
 if [ "${CRON_RUN_ON_START:-false}" = "true" ]; then
   /usr/local/bin/call-cron /api/cron/timer-reminders
   /usr/local/bin/call-cron /api/cron/weekly-reports
   /usr/local/bin/call-cron /api/cron/daily-reports
+  /usr/local/bin/call-cron /api/cron/leaderboard-rollups
 fi
 exec crond -f -l 8

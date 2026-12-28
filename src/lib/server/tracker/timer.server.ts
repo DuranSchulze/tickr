@@ -12,6 +12,7 @@ import {
   entryRollupTarget,
   safeRefreshAnalyticsRollups,
 } from './analytics-rollups.server'
+import { safeRefreshLeaderboardForEntries } from './leaderboard-rollups.server'
 import type {
   entryIdSchema,
   startTimerSchema,
@@ -56,6 +57,7 @@ function serializeTimeEntry(
     durationSeconds: number
     notes: string | null
     entrySource: 'TIMER' | 'MANUAL' | null
+    createdAt: Date
     ipAddress: string | null
     location: string | null
     latitude: number | null
@@ -79,6 +81,7 @@ function serializeTimeEntry(
     durationSeconds: entry.durationSeconds,
     notes: entry.notes ?? '',
     entrySource: entry.entrySource,
+    createdAt: entry.createdAt.toISOString(),
     ipAddress: entry.ipAddress,
     location: entry.location,
     latitude: entry.latitude,
@@ -397,9 +400,9 @@ export async function stopTimerFor(
   let finalTags: Array<{ tagId: string }>
 
   if (hasOverrides) {
-    // neon-http uses the HTTP driver which does not support interactive transactions.
-    // Run the writes as sequential HTTP queries instead. The entry update happens
-    // first so the stop timestamp is persisted even if the tag writes fail.
+    // No interactive transaction here (the neon-http driver can't run one). The
+    // entry update runs first so the stop timestamp persists even if the tag
+    // writes fail.
     const [updated] = await db
       .update(timeEntries)
       .set({
@@ -466,10 +469,15 @@ export async function stopTimerFor(
   }
 
   await safeRefreshAnalyticsRollups([entryRollupTarget(updatedEntry)])
+  await safeRefreshLeaderboardForEntries([updatedEntry])
 
   return serializeTimeEntry(updatedEntry, finalTags)
 }
 
+/**
+ * Creates a true copy at the original's exact date, time, and duration. The
+ * copy overlaps its source on purpose, so there is no overlap check here.
+ */
 export async function duplicateEntry(data: z.infer<typeof entryIdSchema>) {
   const access = await requireWorkspaceMembership()
   const [entry] = await db
@@ -485,12 +493,12 @@ export async function duplicateEntry(data: z.infer<typeof entryIdSchema>) {
     .limit(1)
 
   if (!entry) throw new Error('Time entry not found.')
+  // Copying an open entry would create a second running timer.
+  if (!entry.endedAt) {
+    throw new Error('Stop this timer before duplicating it.')
+  }
 
   const entryTags = await getEntryTags(entry.id)
-  const startedAt = new Date()
-  startedAt.setMinutes(0, 0, 0)
-  const durationSeconds = Math.max(entry.durationSeconds, 3600)
-  const endedAt = new Date(startedAt.getTime() + durationSeconds * 1000)
 
   const [newEntry] = await db
     .insert(timeEntries)
@@ -501,9 +509,9 @@ export async function duplicateEntry(data: z.infer<typeof entryIdSchema>) {
       projectId: entry.projectId,
       taskId: entry.taskId ?? null,
       billable: entry.billable,
-      startedAt,
-      endedAt,
-      durationSeconds,
+      startedAt: entry.startedAt,
+      endedAt: entry.endedAt,
+      durationSeconds: entry.durationSeconds,
       entrySource: 'MANUAL',
       notes: entry.notes,
       // The duplicate represents the same work event — carry its origin over
@@ -527,6 +535,7 @@ export async function duplicateEntry(data: z.infer<typeof entryIdSchema>) {
   }
 
   await safeRefreshAnalyticsRollups([entryRollupTarget(newEntry)])
+  await safeRefreshLeaderboardForEntries([newEntry])
 
   const newTags = entryTags.length
     ? entryTags.map((t) => ({ tagId: t.tagId }))

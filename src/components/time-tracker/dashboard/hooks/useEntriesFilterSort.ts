@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { getEntrySeconds } from '#/lib/time-tracker/store'
 import type { TimeEntry } from '#/lib/time-tracker/types'
-import { useNowTick } from './useNowTick'
+import { useNowTick } from '#/hooks/useNowTick'
 
 export type SortKey = 'newest' | 'oldest' | 'longest' | 'shortest'
 export type BillableFilter = 'all' | 'yes' | 'no'

@@ -645,3 +645,41 @@ npx @modelcontextprotocol/inspector@2.16.0
 ```
 
 In Inspector set the transport to Streamable HTTP and the URL to `http://localhost:3000/api/mcp`, then **Connect**. Sign in, approve, list tools and call `list_my_time_entries`. To test writes, approve **Allow read and logging**, call `list_my_catalog`, then `start_timer` / `stop_timer` or `create_time_entry` with IDs from it. Then disconnect in **Profile → Connected apps** and confirm the next call is refused.
+
+## 8. Google Sheets (Apps Script)
+
+For a spreadsheet that should show one member's time in, time out, and total
+hours per row of dates, generate the script from **Workspace settings →
+Developer → Google Sheets**. The panel builds a ready-to-paste `Code.gs` for the
+selected member, tab, date column, and API origin.
+
+You can also write it by hand. The script is a thin wrapper around the DTR
+endpoint:
+
+```txt
+GET /api/v1/dtr-integration?user=<member email>&date=<YYYY-MM-DD>
+Authorization: Bearer <workspace API key>
+```
+
+What the generated script does:
+
+- adds a **Trackly** menu with _Sync time in / time out_, _Test connection_, and
+  _Clear results_;
+- reads the date cells in the configured column, accepting real dates and text
+  such as `December 19` (the current year is assumed unless the cell has one);
+- fetches each distinct date once per run, then writes `B` time in, `C` time out,
+  `D` total hours, and `E` status (kept as text so `6:48:00 AM` is not converted
+  to a time serial);
+- reports `Invalid or revoked API key`, `Member not found in this workspace`,
+  and `Rate limited` in the status column instead of failing silently.
+
+Notes:
+
+- Entries are counted on the workspace-local day they **start**. An overnight
+  shift appears on its start date and does not add a time-out on the next day.
+- The API key is workspace-scoped, so the sheet can only read the workspace it
+  was created in. Store it as a secret; revoking it disconnects the sheet on the
+  next run.
+- Columns `B`–`E` hold the results, so the date column must be a different one.
+- The script uses `UrlFetchApp`, which is subject to the consumer/pro Workspace
+  Apps Script quotas.

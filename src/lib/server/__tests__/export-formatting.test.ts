@@ -118,6 +118,7 @@ describe('export formatting', () => {
               billableAmount: null,
             },
           ],
+          days: [],
           subtotal: {
             totalSeconds: 9000,
             actualSeconds: 9000,
@@ -128,6 +129,7 @@ describe('export formatting', () => {
           },
         },
       ],
+      holidays: [],
       summary: {
         totalSeconds: 9000,
         actualSeconds: 9000,
@@ -197,5 +199,149 @@ describe('export formatting', () => {
     expect(billableRow[16]).toBe('225.75')
     expect(nonBillableRow[15]).toBe('')
     expect(nonBillableRow[16]).toBe('')
+  })
+
+  it('appends a daily breakdown with every day and a Details column', async () => {
+    const report: BulkReport = {
+      scopeType: 'all',
+      scopeLabel: 'All workspace activity',
+      startDate: '2026-12-24',
+      endDate: '2026-12-27',
+      currency: 'PHP',
+      timezone: 'Asia/Manila',
+      holidays: [{ date: '2026-12-25', name: 'Christmas Day', source: 'api' }],
+      groups: [
+        {
+          key: 'member-1',
+          label: 'Worked Member',
+          email: 'worked@example.com',
+          entries: [
+            {
+              id: 'entry-1',
+              date: '2026-12-25',
+              startedAt: '2026-12-25T01:00:00.000Z',
+              endedAt: '2026-12-25T02:30:00.000Z',
+              projectName: null,
+              clientName: null,
+              taskName: null,
+              tagNames: [],
+              description: 'Holiday shift',
+              durationSeconds: 5400,
+              entrySource: null,
+              billable: true,
+              effectiveRate: 100,
+              billableAmount: 150,
+            },
+          ],
+          days: [
+            {
+              date: '2026-12-24',
+              weekday: 'Thursday',
+              entryCount: 0,
+              totalSeconds: 0,
+              billableSeconds: 0,
+              holidayName: null,
+              details: 'No logs',
+            },
+            {
+              date: '2026-12-25',
+              weekday: 'Friday',
+              entryCount: 1,
+              totalSeconds: 5400,
+              billableSeconds: 5400,
+              holidayName: 'Christmas Day',
+              details: 'Holiday – Christmas Day',
+            },
+            {
+              date: '2026-12-26',
+              weekday: 'Saturday',
+              entryCount: 0,
+              totalSeconds: 0,
+              billableSeconds: 0,
+              holidayName: null,
+              details: 'Saturday',
+            },
+            {
+              date: '2026-12-27',
+              weekday: 'Sunday',
+              entryCount: 0,
+              totalSeconds: 0,
+              billableSeconds: 0,
+              holidayName: null,
+              details: 'Sunday',
+            },
+          ],
+          subtotal: {
+            totalSeconds: 5400,
+            actualSeconds: 5400,
+            overlapSeconds: 0,
+            billableSeconds: 5400,
+            billableAmount: 150,
+            entryCount: 1,
+          },
+        },
+      ],
+      summary: {
+        totalSeconds: 5400,
+        actualSeconds: 5400,
+        overlapSeconds: 0,
+        billableSeconds: 5400,
+        nonBillableSeconds: 0,
+        billableAmount: 150,
+        entryCount: 1,
+      },
+    }
+
+    const rows = parseCsvRows(buildGroupedTimeReportCsv(report))
+    // Entry-level header is unchanged.
+    const entryHeader = rows.find((row) => row[0] === 'Member')!
+    expect(entryHeader).toHaveLength(17)
+
+    const sectionIndex = rows.findIndex((row) => row[0] === 'Daily Breakdown')
+    expect(sectionIndex).toBeGreaterThan(rows.indexOf(entryHeader))
+    expect(rows[sectionIndex + 1]).toEqual([
+      'Member',
+      'Email',
+      'Date',
+      'Day',
+      'Entries',
+      'Tracked',
+      'Tracked (decimal)',
+      'Billable',
+      'Billable (decimal)',
+      'Details',
+    ])
+    const daily = rows.slice(sectionIndex + 2, sectionIndex + 6)
+    expect(daily.map((row) => [row[2], row[3], row[9]])).toEqual([
+      ['2026-12-24', 'Thursday', 'No logs'],
+      ['2026-12-25', 'Friday', 'Holiday – Christmas Day'],
+      ['2026-12-26', 'Saturday', 'Saturday'],
+      ['2026-12-27', 'Sunday', 'Sunday'],
+    ])
+    expect(daily[1].slice(4, 9)).toEqual([
+      '1',
+      '01:30:00',
+      '1.50',
+      '01:30:00',
+      '1.50',
+    ])
+
+    const workbook = await buildGroupedTimeReportExcelWorkbook(report)
+    const { default: ExcelJS } = await import('exceljs')
+    const restored = new ExcelJS.Workbook()
+    await restored.xlsx.load(await workbook.xlsx.writeBuffer())
+    // The entry sheet has no daily rows mixed in.
+    const timeSheet = restored.getWorksheet('Time Report')!
+    const timeValues: unknown[] = []
+    timeSheet.eachRow((row) => timeValues.push(row.getCell(1).value))
+    expect(timeValues).not.toContain('Daily Breakdown')
+
+    const sheet = restored.getWorksheet('Daily Breakdown')!
+    expect(sheet.rowCount).toBe(5)
+    expect(sheet.getRow(1).getCell(10).value).toBe('Details')
+    expect(sheet.getRow(3).getCell(5).value).toBe(1)
+    expect(sheet.getRow(3).getCell(7).value).toBe(1.5)
+    expect(sheet.getRow(3).getCell(10).value).toBe('Holiday – Christmas Day')
+    expect(sheet.getRow(5).getCell(10).value).toBe('Sunday')
   })
 })

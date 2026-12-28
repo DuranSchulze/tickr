@@ -20,7 +20,6 @@ import {
   EMPTY_PROFILE_ERRORS,
   hasProfileErrors,
   validateAllProfileFields,
-  validateAvatarUrl,
   validateBirthDate,
   validateContactNumber,
   validateDisplayName,
@@ -35,7 +34,6 @@ import {
 import type { ProfileErrors } from '#/lib/profile-validation'
 import { SectionCard } from '../shared/SectionCard'
 import { ProfileSelect } from './ProfileSelect'
-import { ImageUploader } from './ImageUploader'
 import type { AddressDraft, SelfProfileData } from './types'
 import { BirthdayDialog } from './BirthdayDialog'
 
@@ -112,8 +110,7 @@ export function ProfileForm({
   fallbackEmail,
   departments,
   departmentId,
-  imagekitConfigured,
-  onAvatarChange,
+  avatarUrl,
   onNameChange,
 }: {
   selfProfile: SelfProfileData
@@ -121,14 +118,13 @@ export function ProfileForm({
   fallbackEmail: string
   departments: Department[]
   departmentId: string
-  imagekitConfigured: boolean
-  onAvatarChange: (url: string) => void
+  /** Owned by ProfileScreen: the sidebar avatar uploads it, Save persists it. */
+  avatarUrl: string
   onNameChange: (name: string) => void
 }) {
   const router = useRouter()
   const queryClient = useQueryClient()
 
-  // ── Field state ─────────────────────────────────────────────────────────────
   const [name, setName] = useState(selfProfile.user.name)
   const [firstName, setFirstName] = useState(
     selfProfile.profile?.firstName ||
@@ -159,7 +155,6 @@ export function ProfileForm({
   const [maritalStatus, setMaritalStatus] = useState(
     selfProfile.profile?.maritalStatus ?? '',
   )
-  const [avatarUrl, setAvatarUrl] = useState(selfProfile.user.image ?? '')
   const [address, setAddress] = useState<AddressDraft>(
     selfProfile.address ?? {
       buildingNo: '',
@@ -231,24 +226,16 @@ export function ProfileForm({
     })
   }
 
-  // ── Error state ──────────────────────────────────────────────────────────────
   const [errors, setErrors] = useState<ProfileErrors>(EMPTY_PROFILE_ERRORS)
 
   function setError(field: keyof ProfileErrors, msg: string) {
     setErrors((prev) => ({ ...prev, [field]: msg }))
   }
 
-  // ── Handlers ─────────────────────────────────────────────────────────────────
   function handleNameChange(next: string) {
     setName(next)
     onNameChange(next)
     if (errors.name) setError('name', validateDisplayName(next))
-  }
-
-  function handleAvatarChange(next: string) {
-    setAvatarUrl(next)
-    onAvatarChange(next)
-    if (errors.avatarUrl) setError('avatarUrl', validateAvatarUrl(next))
   }
 
   function handleAddressChange(key: keyof AddressDraft, value: string) {
@@ -364,7 +351,6 @@ export function ProfileForm({
 
   return (
     <form onSubmit={handleSave} className="grid min-w-0 gap-4" noValidate>
-      {/* ── Account ────────────────────────────────────────────────────────── */}
       <SectionCard title="Account">
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div className="grid gap-2">
@@ -380,62 +366,9 @@ export function ProfileForm({
             />
             <FieldError id="pf-name-err" message={errors.name} />
           </div>
-
-          {imagekitConfigured ? (
-            <div className="grid gap-2">
-              <span className="text-sm font-medium leading-none">
-                Profile picture
-              </span>
-              <ImageUploader
-                currentUrl={avatarUrl}
-                onChange={handleAvatarChange}
-              />
-              <details className="mt-1">
-                <summary className="cursor-pointer select-none text-xs text-smoke hover:text-foreground">
-                  Or paste a URL instead
-                </summary>
-                <Input
-                  className={cn('mt-2', errorInputClass(errors.avatarUrl))}
-                  value={avatarUrl}
-                  onChange={(e) => handleAvatarChange(e.target.value)}
-                  onBlur={() =>
-                    setError('avatarUrl', validateAvatarUrl(avatarUrl))
-                  }
-                  type="url"
-                  placeholder="https://example.com/photo.jpg"
-                  aria-describedby={
-                    errors.avatarUrl ? 'pf-avatar-err' : undefined
-                  }
-                  aria-invalid={!!errors.avatarUrl}
-                />
-                <FieldError id="pf-avatar-err" message={errors.avatarUrl} />
-              </details>
-            </div>
-          ) : (
-            <div className="grid gap-2">
-              <Label htmlFor="pf-avatar">Profile picture URL</Label>
-              <Input
-                id="pf-avatar"
-                value={avatarUrl}
-                onChange={(e) => handleAvatarChange(e.target.value)}
-                onBlur={() =>
-                  setError('avatarUrl', validateAvatarUrl(avatarUrl))
-                }
-                type="url"
-                placeholder="https://example.com/photo.jpg"
-                aria-describedby={
-                  errors.avatarUrl ? 'pf-avatar-err' : undefined
-                }
-                aria-invalid={!!errors.avatarUrl}
-                className={errorInputClass(errors.avatarUrl)}
-              />
-              <FieldError id="pf-avatar-err" message={errors.avatarUrl} />
-            </div>
-          )}
         </div>
       </SectionCard>
 
-      {/* ── Personal ───────────────────────────────────────────────────────── */}
       <SectionCard title="Personal">
         <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <div className="grid gap-2">
@@ -612,7 +545,6 @@ export function ProfileForm({
         </div>
       </SectionCard>
 
-      {/* ── Work ───────────────────────────────────────────────────────────── */}
       <SectionCard title="Work">
         <div className="mt-4 grid grid-cols-1 items-start gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {/* Employee number is editable by the member themselves. */}
@@ -680,7 +612,7 @@ export function ProfileForm({
             <Select value={currentDepartmentId} disabled>
               <SelectTrigger
                 id="pf-department"
-                className="w-full min-w-0 py-1.5 text-left whitespace-normal data-[size=default]:h-auto data-[size=default]:min-h-9 [&>[data-slot=select-value]]:line-clamp-none [&>[data-slot=select-value]]:min-w-0 [&>[data-slot=select-value]]:wrap-anywhere"
+                className="w-full min-w-0 py-1.5 text-left whitespace-normal h-auto min-h-control [&>[data-slot=select-value]]:line-clamp-none [&>[data-slot=select-value]]:min-w-0 [&>[data-slot=select-value]]:wrap-anywhere"
               >
                 <SelectValue placeholder="Unassigned" />
               </SelectTrigger>
@@ -739,7 +671,7 @@ export function ProfileForm({
         <p
           className={cn(
             'm-0 text-xs font-medium',
-            isDirty ? 'text-amber-600' : 'text-smoke',
+            isDirty ? 'text-warning' : 'text-smoke',
           )}
         >
           {isDirty ? 'Unsaved changes' : 'No changes'}
@@ -771,7 +703,7 @@ export function ProfileForm({
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
           <div className="relative w-full max-w-sm rounded-2xl border border-stone bg-eggshell p-6 shadow-[var(--shadow-whisper)]">
             <div className="flex flex-col items-center gap-4 py-6">
-              <AlertTriangle className="size-10 text-amber-500" />
+              <AlertTriangle className="size-10 text-warning" />
               <p className="text-center text-sm text-foreground">
                 You have unsaved changes. Discard them?
               </p>

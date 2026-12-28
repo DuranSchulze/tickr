@@ -14,7 +14,7 @@ import {
   ensureWorkspaceAuthorization,
   fetchFreshWorkspaceAuthorization,
 } from '#/lib/time-tracker/workspace-authorization'
-import type { MemberStat } from '#/lib/server/tracker.server'
+import type { MemberStat } from '#/lib/time-tracker/types'
 
 const PAGE_SIZE = 10
 

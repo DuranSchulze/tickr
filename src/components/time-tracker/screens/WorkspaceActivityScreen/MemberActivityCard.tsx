@@ -1,7 +1,7 @@
 import { Briefcase, Clock } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import { useNowTick } from '#/components/time-tracker/dashboard/hooks/useNowTick'
+import { useNowTick } from '#/hooks/useNowTick'
 import { formatDuration } from '#/lib/time-tracker/store'
 import { MemberExportButton } from '#/components/time-tracker/shared/MemberExportDialog'
 import { getTimerStatusLabel, hasRunningTimer } from './member-timer-status'
@@ -73,7 +73,7 @@ export function MemberActivityCard({
         <span
           aria-hidden="true"
           className={`absolute -bottom-0.5 -right-0.5 size-3.5 rounded-full border-2 border-card ${
-            isTimerRunning ? 'bg-emerald-500' : 'bg-smoke/40'
+            isTimerRunning ? 'bg-success' : 'bg-smoke/40'
           }`}
         />
       </Link>
@@ -92,7 +92,7 @@ export function MemberActivityCard({
             aria-label={timerStatus}
             className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${
               isTimerRunning
-                ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                ? 'bg-success/10 text-success'
                 : 'bg-warm-taupe text-smoke'
             }`}
           >
@@ -125,7 +125,6 @@ export function MemberActivityCard({
           </p>
         )}
 
-        {/* Export button \u2014 date-range dialog with PDF / CSV */}
         <div className="mt-3 flex flex-wrap justify-end gap-2">
           {viewDataAction}
           <MemberExportButton

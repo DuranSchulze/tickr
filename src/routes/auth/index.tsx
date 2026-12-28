@@ -9,6 +9,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, BarChart3, Clock, Users } from 'lucide-react'
 import { authClient } from '#/lib/auth-client'
+import { clearRecentDeviceLocation } from '#/lib/time-tracker/device-location'
 import { toast } from '#/lib/toast'
 import { ThemeToggle } from '#/components/ui/theme-toggle'
 import { BrandLogo } from '#/components/ui/BrandLogo'
@@ -275,6 +276,7 @@ function AuthPage() {
 
   async function handleSignOut(): Promise<void> {
     await authClient.signOut()
+    clearRecentDeviceLocation()
     queryClient.clear()
     await router.invalidate()
     // Keep a pending MCP authorization so another account can finish it.
@@ -533,7 +535,7 @@ function SignedInPanel({
         <p className="m-0 text-sm text-smoke">{email}</p>
       </div>
 
-      <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
+      <div className="mt-4 rounded-xl border border-warning/30 bg-warning/10 p-3 text-sm text-warning">
         This email is not yet linked to a workspace member. Ask an Owner or
         Admin to add it.
       </div>

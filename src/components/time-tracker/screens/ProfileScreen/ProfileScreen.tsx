@@ -27,7 +27,8 @@ export function ProfileScreen({
   const roleColor =
     state.roles.find((r) => r.id === member.workspaceRoleId)?.color ?? '#94a3b8'
 
-  // Mirror name+avatar live in the sidebar while the form is being edited.
+  // Name mirrors live into the sidebar. The avatar is uploaded from the
+  // sidebar and saved together with the form.
   const [displayName, setDisplayName] = useState(selfProfile.user.name)
   const [displayAvatar, setDisplayAvatar] = useState(
     selfProfile.user.image ?? '',
@@ -90,6 +91,7 @@ export function ProfileScreen({
           departmentName={department?.name || 'Unassigned'}
           cohortNames={cohorts.map((c) => c.name).join(', ') || 'None'}
           onChangePassword={() => setPwDialog(true)}
+          onAvatarChange={imagekitConfigured ? setDisplayAvatar : undefined}
         />
         <ProfileForm
           selfProfile={selfProfile}
@@ -97,8 +99,7 @@ export function ProfileScreen({
           fallbackEmail={member.email}
           departments={state.departments}
           departmentId={member.departmentId}
-          imagekitConfigured={imagekitConfigured}
-          onAvatarChange={setDisplayAvatar}
+          avatarUrl={displayAvatar}
           onNameChange={setDisplayName}
         />
       </div>

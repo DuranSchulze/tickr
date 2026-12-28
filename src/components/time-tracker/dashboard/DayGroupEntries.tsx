@@ -1,3 +1,5 @@
+import { getLocalDateKey, isSameLocalDate } from '#/lib/time-tracker/dates'
+import { writeClipboardText } from '#/lib/clipboard'
 import { Fragment, useMemo } from 'react'
 import { ChevronDown, ChevronRight, Copy, Play } from 'lucide-react'
 import { toast } from '#/lib/toast'
@@ -5,6 +7,7 @@ import { getEntrySeconds } from '#/lib/time-tracker/store'
 import { getFormatterLiveTickMs } from '#/lib/time-tracker/useTimeFormat'
 import type { Project, TimeEntry, ViewMode } from '#/lib/time-tracker/types'
 import type { SearchableItem } from '#/components/ui/searchable-create-popover'
+import { Button } from '#/components/ui/button'
 import {
   Table,
   TableBody,
@@ -20,11 +23,11 @@ import {
 import { EntryCard } from './EntryCard'
 import { EntryRow } from './EntryRow'
 import type { DayGroup, TaskGroup } from './entries-grouping'
-import { useNowTick } from './hooks/useNowTick'
+import { useNowTick } from '#/hooks/useNowTick'
 import { useIsDesktop } from './hooks/useIsDesktop'
 import { useStableCallback } from './hooks/useStableCallback'
-
-// ─── Shared types ────────────────────────────────────────────────────────────
+import { useHolidays } from './hooks/useHolidays'
+import { holidayBadgeLabel, holidayTitle } from '#/lib/time-tracker/holidays'
 
 type InlinePatch = Partial<
   Pick<
@@ -125,27 +128,6 @@ function getDayDtrRow(group: DayGroup, runningEntry?: TimeEntry | null) {
   ].join('\t')
 }
 
-async function writeClipboardText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-    return
-  } catch {
-    // Fall through to the textarea fallback for stricter browser contexts.
-  }
-
-  const textarea = document.createElement('textarea')
-  textarea.value = text
-  textarea.setAttribute('readonly', '')
-  textarea.style.position = 'fixed'
-  textarea.style.top = '-9999px'
-  textarea.style.opacity = '0'
-  document.body.appendChild(textarea)
-  textarea.select()
-  const copied = document.execCommand('copy')
-  document.body.removeChild(textarea)
-  if (!copied) throw new Error('Copy command failed')
-}
-
 async function copyDayDtrRow(group: DayGroup, runningEntry?: TimeEntry | null) {
   try {
     await writeClipboardText(getDayDtrRow(group, runningEntry))
@@ -158,12 +140,6 @@ async function copyDayDtrRow(group: DayGroup, runningEntry?: TimeEntry | null) {
 const DAY_RULES = readDailyReportConfig({})
 const NO_HOLIDAYS = new Set<string>()
 
-function todayKey() {
-  const now = new Date()
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-}
-
 /**
  * Weekday status against the daily minimum. Today is left to the header's
  * progress strip, and weekends stay quiet because Saturday only counts for
@@ -173,24 +149,41 @@ function DayStatusPill({
   dateKey,
   completedSeconds,
   expectedDailyHours,
+  isHoliday,
 }: {
   dateKey: string
   completedSeconds: number
   expectedDailyHours: number
+  isHoliday: boolean
 }) {
+  // Holidays are rest days: never flag them as "Short".
+  if (isHoliday) return null
   if (getDayKind(dateKey, NO_HOLIDAYS) !== 'weekday') return null
   const minimum = minimumSecondsFor('weekday', DAY_RULES, expectedDailyHours)
   const met = completedSeconds >= minimum
-  if (minimum === 0 || (!met && dateKey === todayKey())) return null
+  if (minimum === 0 || (!met && dateKey === getLocalDateKey())) return null
   return (
     <span
       className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-        met
-          ? 'bg-emerald-600/10 text-emerald-700 dark:text-emerald-400'
-          : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+        met ? 'bg-success/10 text-success' : 'bg-warning/10 text-warning'
       }`}
     >
       {met ? 'Complete' : 'Short'}
+    </span>
+  )
+}
+
+/**
+ * Informational holiday label (TIM-24). Text, not colour alone; time can
+ * still be logged on a holiday.
+ */
+function HolidayBadge({ name }: { name: string }) {
+  return (
+    <span
+      className="inline-flex min-w-0 max-w-full shrink items-center truncate rounded-full bg-stone px-2 py-0.5 text-[11px] font-semibold text-graphite"
+      title={holidayTitle(name)}
+    >
+      <span className="truncate">{holidayBadgeLabel(name)}</span>
     </span>
   )
 }
@@ -202,6 +195,7 @@ function DayGroupHeaderRow({
   dayCollapsed,
   runningEntry,
   expectedDailyHours,
+  holidayName,
   formatTime,
   onToggle,
 }: {
@@ -210,6 +204,7 @@ function DayGroupHeaderRow({
   entryCount: number
   dayCollapsed: boolean
   expectedDailyHours: number
+  holidayName?: string | null
   runningEntry?: TimeEntry | null
   formatTime: (seconds: number) => string
   onToggle: () => void
@@ -218,11 +213,11 @@ function DayGroupHeaderRow({
     <button
       type="button"
       onClick={() => void copyDayDtrRow(group, runningEntry)}
-      className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-stone text-smoke transition-colors hover:bg-accent hover:text-foreground max-sm:absolute max-sm:end-3 max-sm:top-3 sm:size-8"
+      className="inline-flex size-control shrink-0 items-center justify-center rounded-full text-smoke transition-colors hover:bg-accent hover:text-foreground max-sm:absolute max-sm:end-3 max-sm:top-3"
       title="Copy DTR row for Google Sheets"
       aria-label="Copy DTR row for Google Sheets"
     >
-      <Copy aria-hidden="true" className="size-3.5" />
+      <Copy aria-hidden="true" className="size-4" />
     </button>
   )
 
@@ -238,10 +233,12 @@ function DayGroupHeaderRow({
           </span>
         </div>
         <div className="flex min-w-0 items-center justify-end gap-2">
+          {holidayName && <HolidayBadge name={holidayName} />}
           <DayStatusPill
             dateKey={group.dateKey}
             completedSeconds={group.completedSeconds}
             expectedDailyHours={expectedDailyHours}
+            isHoliday={!!holidayName}
           />
           {copyButton}
           <LiveGroupTotal
@@ -259,7 +256,7 @@ function DayGroupHeaderRow({
       <button
         type="button"
         onClick={onToggle}
-        className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left max-sm:me-14 sm:min-h-6"
+        className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-left max-sm:me-14 sm:min-h-control"
       >
         <span className="shrink-0">
           {dayCollapsed ? (
@@ -281,10 +278,12 @@ function DayGroupHeaderRow({
         </span>
       </button>
       <div className="flex min-w-0 items-center justify-end gap-2">
+        {holidayName && <HolidayBadge name={holidayName} />}
         <DayStatusPill
           dateKey={group.dateKey}
           completedSeconds={group.completedSeconds}
           expectedDailyHours={expectedDailyHours}
+          isHoliday={!!holidayName}
         />
         {copyButton}
         <LiveGroupTotal
@@ -294,14 +293,6 @@ function DayGroupHeaderRow({
         />
       </div>
     </div>
-  )
-}
-
-function isSameLocalDate(a: Date, b: Date): boolean {
-  return (
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
   )
 }
 
@@ -360,7 +351,7 @@ function GroupTimeSummary({ group }: { group: TaskGroup }) {
       : '—'
 
   return (
-    <div className="grid justify-items-end gap-0.5 text-xs leading-tight tabular-nums">
+    <div className="grid justify-items-center gap-0.5 text-xs leading-tight tabular-nums">
       <span className="font-semibold text-foreground">{startLabel}</span>
       <span className="text-smoke">{endLabel}</span>
     </div>
@@ -393,7 +384,7 @@ function TaskGroupHeaderRow({
       onClick={onToggle}
     >
       {/* Task details + count + expand toggle */}
-      <td className="px-4 py-3 w-[44%]">
+      <td className="px-4 py-3 w-[36%]">
         <div className="flex min-w-0 items-start gap-2">
           <button
             type="button"
@@ -401,7 +392,7 @@ function TaskGroupHeaderRow({
               event.stopPropagation()
               onToggle()
             }}
-            className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-stone text-smoke transition-colors hover:bg-accent hover:text-foreground"
+            className="inline-flex size-control shrink-0 items-center justify-center rounded-full text-smoke transition-colors hover:bg-accent hover:text-foreground"
             aria-label={
               isExpanded ? 'Collapse task group' : 'Expand task group'
             }
@@ -433,7 +424,7 @@ function TaskGroupHeaderRow({
                     event.stopPropagation()
                     if (!isExpanded) onToggle()
                   }}
-                  className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-700 dark:text-amber-300"
+                  className="shrink-0 rounded-full bg-warning/10 px-2 py-0.5 text-xs font-bold text-warning"
                 >
                   {affectedCount} need{affectedCount === 1 ? 's' : ''} review
                 </button>
@@ -470,7 +461,7 @@ function TaskGroupHeaderRow({
       </td>
 
       {/* Time (per-entry only) */}
-      <td className="px-2 py-3 w-[28%] text-center">
+      <td className="px-2 py-3 w-[34%] text-center">
         <GroupTimeSummary group={group} />
       </td>
 
@@ -484,17 +475,19 @@ function TaskGroupHeaderRow({
       </td>
 
       {/* Resume */}
-      <td className="px-2 py-3 w-[10%]" onClick={(e) => e.stopPropagation()}>
-        <div className="flex justify-end">
-          <button
-            type="button"
+      <td className="px-2 py-3 w-[12%]" onClick={(e) => e.stopPropagation()}>
+        <div className="flex justify-end gap-1">
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={onResume}
             title="Resume this task"
-            className="rounded-full border border-stone p-1.5 text-primary transition-colors hover:bg-warm-taupe disabled:cursor-not-allowed disabled:opacity-50"
             aria-label="Resume task"
           >
-            <Play className="size-3.5" />
-          </button>
+            <Play />
+          </Button>
+          {/* Keeps Resume aligned with entry rows, which also have a menu. */}
+          <span aria-hidden="true" className="size-control shrink-0" />
         </div>
       </td>
     </TableRow>
@@ -540,14 +533,14 @@ function TaskGroupHeaderCard({
   }`
 
   return (
-    <div className="min-w-0 overflow-hidden rounded-xl border border-stone bg-warm-taupe/30">
+    <div className="min-w-0 bg-warm-taupe/30">
       <button
         type="button"
         onClick={onToggle}
-        className="flex w-full min-w-0 items-center justify-between gap-3 px-3 py-2.5 text-left"
+        className="flex min-h-control w-full min-w-0 items-center justify-between gap-3 px-3 pt-3 text-left"
       >
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-stone text-smoke">
+          <span className="inline-flex shrink-0 text-smoke">
             {isExpanded ? (
               <ChevronDown className="size-4" />
             ) : (
@@ -566,7 +559,7 @@ function TaskGroupHeaderCard({
             ×{group.entries.length}
           </span>
           {affectedCount > 0 && (
-            <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-700 dark:text-amber-300">
+            <span className="shrink-0 rounded-full bg-warning/10 px-2 py-0.5 text-xs font-bold text-warning">
               {affectedCount} need{affectedCount === 1 ? 's' : ''} review
             </span>
           )}
@@ -576,7 +569,7 @@ function TaskGroupHeaderCard({
         </span>
       </button>
 
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t border-stone/40 px-3 py-2">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 pt-1 pb-2">
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <p className="m-0 text-xs text-smoke">{timeSummary}</p>
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
@@ -600,55 +593,49 @@ function TaskGroupHeaderCard({
               </span>
             ))}
             {group.billable && (
-              <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-xs font-bold text-primary">
+              <span className="rounded-full bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
                 Billable
               </span>
             )}
           </div>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon"
           onClick={onResume}
           title="Resume this task"
-          className="rounded-full border border-stone p-1.5 text-primary transition-colors hover:bg-warm-taupe disabled:cursor-not-allowed disabled:opacity-50"
           aria-label="Resume task"
         >
-          <Play className="size-3.5" />
-        </button>
+          <Play />
+        </Button>
       </div>
     </div>
   )
 }
 
 // ─── Shared day-grouped list ─────────────────────────────────────────────────
-// Single source of truth for the day-grouped entry list shown by
-// AllEntriesSection (all). Renders per-day headers (static in day view,
+// The day-grouped entry list shown by AllEntriesSection. Renders per-day headers (static in day view,
 // collapsible otherwise) with collapsible ×N task groups, a desktop table and
 // mobile cards.
-
-function toLocalDateKey(iso: string): string {
-  const d = new Date(iso)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
 
 // Column header shared by the entries table and the pinned running-now table.
 function EntryTableHeader() {
   return (
-    <TableHeader className="bg-warm-taupe/50 [&_tr]:border-b-0">
-      <TableRow className="border-b-0 text-xs uppercase tracking-wide text-smoke hover:bg-transparent">
-        <TableHead className="px-4 py-2.5 w-[44%] text-smoke font-medium">
-          Task / Client / Tags
+    <TableHeader>
+      <TableRow className="text-xs text-smoke hover:bg-transparent">
+        <TableHead className="h-9 px-4 w-[36%] text-smoke font-medium">
+          Task
         </TableHead>
-        <TableHead className="px-2 py-2.5 w-[6%] text-center text-smoke font-medium">
+        <TableHead className="h-9 px-2 w-[6%] text-center text-smoke font-medium">
           Billable
         </TableHead>
-        <TableHead className="px-2 py-2.5 w-[28%] text-center text-smoke font-medium">
+        <TableHead className="h-9 px-2 w-[34%] text-center text-smoke font-medium">
           Time
         </TableHead>
-        <TableHead className="px-2 py-2.5 w-[12%] text-right text-smoke font-medium">
+        <TableHead className="h-9 px-2 w-[12%] text-right text-smoke font-medium">
           Duration
         </TableHead>
-        <TableHead className="px-2 py-2.5 w-[10%]" />
+        <TableHead className="h-9 px-2 w-[12%]" />
       </TableRow>
     </TableHeader>
   )
@@ -716,13 +703,20 @@ export function DayGroupsList({
   const handleDuplicate = useStableCallback(onDuplicate)
   const handleDelete = useStableCallback(onDelete)
 
+  const visibleDateKeys = useMemo(
+    () => groups.map((group) => group.dateKey),
+    [groups],
+  )
+  const holidayByDate = useHolidays(visibleDateKeys)
+
   // The running entry is pinned as the first row(s) of the day group it
   // belongs to (falling back to the newest visible group). It stays visible
   // even when history filters hide everything else.
   const pinnedGroupKey = useMemo(() => {
     if (!activeEntry) return null
     const byDate = groups.find(
-      (group) => group.dateKey === toLocalDateKey(activeEntry.startedAt),
+      (group) =>
+        group.dateKey === getLocalDateKey(new Date(activeEntry.startedAt)),
     )
     if (byDate) return byDate.dateKey
     return groups.length > 0 ? groups[0].dateKey : null
@@ -805,7 +799,7 @@ export function DayGroupsList({
               </TableBody>
             </Table>
           ) : (
-            <div className="grid min-w-0 gap-2 p-2.5">
+            <div className="grid min-w-0 divide-y divide-stone border-t border-stone">
               {renderActiveEntryCard()}
             </div>
           )}
@@ -833,6 +827,7 @@ export function DayGroupsList({
               entryCount={entryCount}
               dayCollapsed={dayCollapsed}
               expectedDailyHours={expectedDailyHours}
+              holidayName={holidayByDate.get(group.dateKey) ?? null}
               runningEntry={
                 group.runningEntry ?? (isPinnedGroup ? activeEntry : null)
               }
@@ -894,7 +889,7 @@ export function DayGroupsList({
                                   toggleTaskGroup(group.dateKey, taskGroup.key)
                                 }
                                 onResume={() =>
-                                  handleResume(taskGroup.entries[0])
+                                  handleResume(taskGroup.latestEntry)
                                 }
                               />
                               {expanded &&
@@ -930,7 +925,7 @@ export function DayGroupsList({
 
                 {/* Mobile cards */}
                 {!isDesktop && (
-                  <div className="grid min-w-0 gap-2 p-2.5">
+                  <div className="grid min-w-0 divide-y divide-stone border-t border-stone">
                     {isPinnedGroup && activeEntry && renderActiveEntryCard()}
                     {group.taskGroups.map((taskGroup) => {
                       const isGrouped = taskGroup.entries.length > 1
@@ -964,7 +959,7 @@ export function DayGroupsList({
                       return (
                         <div
                           key={`group-${taskGroup.key}`}
-                          className="grid min-w-0 gap-1.5"
+                          className="grid min-w-0 divide-y divide-stone"
                         >
                           <TaskGroupHeaderCard
                             group={taskGroup}
@@ -975,7 +970,7 @@ export function DayGroupsList({
                             onToggle={() =>
                               toggleTaskGroup(group.dateKey, taskGroup.key)
                             }
-                            onResume={() => handleResume(taskGroup.entries[0])}
+                            onResume={() => handleResume(taskGroup.latestEntry)}
                           />
                           {expanded &&
                             taskGroup.entries.map((entry) => (

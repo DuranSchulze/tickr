@@ -148,7 +148,7 @@ export function LocationHistoryScreen({
                   type="button"
                   className={`flex size-9 items-center justify-center rounded-full border-[3px] border-white text-xs font-black shadow-[var(--shadow-whisper)] transition-transform ${
                     selected
-                      ? 'scale-110 bg-amber-500 text-white'
+                      ? 'scale-110 bg-warning text-warning-foreground'
                       : 'bg-primary-action text-primary-action-foreground'
                   }`}
                   aria-label={`${group.entries.length} tasks at ${group.location ?? 'this location'}`}
@@ -204,7 +204,7 @@ export function LocationHistoryScreen({
             : `${data.entries.length} located task ${data.entries.length === 1 ? 'entry' : 'entries'} across all members`}
         </p>
         <div className="mt-2 border-t border-stone/70 pt-2">
-          <LocationBadge />
+          <LocationBadge enabled={data.locationTrackingEnabled !== false} />
         </div>
       </div>
 
@@ -257,7 +257,7 @@ export function LocationHistoryScreen({
               <button
                 type="button"
                 onClick={() => setPanelState(closeLocationPanel)}
-                className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl text-smoke transition-colors hover:bg-warm-taupe hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex size-control shrink-0 items-center justify-center rounded-xl text-smoke transition-colors hover:bg-warm-taupe hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label="Close location details"
               >
                 <X className="size-4" />

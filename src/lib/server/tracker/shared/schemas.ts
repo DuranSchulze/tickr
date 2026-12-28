@@ -1,7 +1,5 @@
 import { z } from 'zod'
 
-// ─── Entries ──────────────────────────────────────────────────────────────────
-
 /** Max length for a time-entry / task description (kept in sync with client inputs). */
 export const MAX_DESCRIPTION_LENGTH = 2000
 
@@ -18,7 +16,7 @@ const entryTimesAreOrdered = {
   },
 }
 
-const deviceLocationSchema = z.object({
+export const deviceLocationSchema = z.object({
   latitude: z.number().finite().min(-90).max(90),
   longitude: z.number().finite().min(-180).max(180),
   accuracyMeters: z.number().finite().min(0).max(100_000),
@@ -130,8 +128,6 @@ export const overlapCheckSchema = z
     'Provide an entry or a start and end time.',
   )
 
-// ─── Analytics ────────────────────────────────────────────────────────────────
-
 export const analyticsRangeSchema = z.object({
   startDate: z.string().date(),
   endDate: z.string().date(),
@@ -179,8 +175,6 @@ export const calendarMonthSchema = z.object({
   month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
 })
 
-// ─── Roles + members ──────────────────────────────────────────────────────────
-
 export const inviteMemberSchema = z.object({
   email: z.string().trim().email(),
   workspaceRoleId: z.string().min(1),
@@ -213,8 +207,6 @@ export const setMemberStatusSchema = z.object({
 export const memberIdSchema = z.object({
   memberId: z.string().min(1),
 })
-
-// ─── Catalogs ─────────────────────────────────────────────────────────────────
 
 export const idSchema = z.object({ id: z.string().min(1) })
 
@@ -281,8 +273,6 @@ export const updateCohortSchema = z.object({
   departmentId: z.string().min(1),
 })
 
-// ─── Billing ──────────────────────────────────────────────────────────────────
-
 export const updateWorkspaceBillingSchema = z.object({
   defaultBillableRate: z.number().finite().min(0),
   billableCurrency: z.string().trim().min(3).max(8),
@@ -305,8 +295,6 @@ export const unsetMemberClientBillableRateSchema = z.object({
   clientId: z.string().min(1),
   effectiveFrom: z.string().date(),
 })
-
-// ─── Member detail (employee profile + gov't IDs) ─────────────────────────────
 
 export const employeeProfileSchema = z.object({
   employeeNumber: z.string().trim().max(50).optional().or(z.literal('')),
@@ -334,8 +322,6 @@ export const updateMemberDetailSchema = z.object({
   employeeProfile: employeeProfileSchema.optional(),
   governmentIds: governmentIdsSchema.optional(),
 })
-
-// ─── User profile ─────────────────────────────────────────────────────────────
 
 export const addressSchema = z.object({
   buildingNo: z.string().trim().max(50).optional().or(z.literal('')),
@@ -367,8 +353,6 @@ export const updateProfileSchema = z.object({
   address: addressSchema.optional(),
 })
 
-// ─── Workspace settings ───────────────────────────────────────────────────────
-
 export const updateWorkspaceSettingsSchema = z
   .object({
     name: z.string().trim().min(1).max(150).optional(),
@@ -391,3 +375,16 @@ export const updateWorkspaceSettingsSchema = z
       data.payrollCutoffDays !== undefined,
     { message: 'At least one setting is required.' },
   )
+
+export const timerPresetInputSchema = z.object({
+  name: z.string().trim().min(1).max(50),
+  clientId: z.string().min(1),
+  projectId: z.string().min(1),
+  taskId: z.string().nullable().default(null),
+  tagIds: z.array(z.string().min(1)).default([]),
+  billable: z.boolean().default(false),
+})
+
+export const timerPresetIdSchema = z.object({
+  id: z.string().min(1),
+})

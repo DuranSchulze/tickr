@@ -2,8 +2,8 @@ import { Plus } from 'lucide-react'
 import type { SearchableItem } from '#/components/ui/searchable-create-popover'
 import type { Client, Project, Tag } from '#/lib/time-tracker/types'
 import { EntryDraftForm } from './EntryDraftForm'
-import { calculateManualSeconds } from './utils'
-import type { DraftEntry } from './utils'
+import { calculateManualSeconds } from '#/lib/time-tracker/entry-draft'
+import type { DraftEntry } from '#/lib/time-tracker/entry-draft'
 import { PresetDropdown } from './PresetDropdown'
 import type { CreateProjectTask } from '../pickers/ClientProjectPicker'
 
@@ -15,8 +15,7 @@ export function ManualEntryPanel({
   projects,
   projectTasks,
   tags,
-  onCreateClient,
-  onCreateProject,
+
   onCreateTask,
   onDeleteTask,
   onCreateTag,
@@ -32,12 +31,7 @@ export function ManualEntryPanel({
   projects: Project[]
   projectTasks: Array<{ id: string; projectId: string; name: string }>
   tags: SearchableItem[]
-  onCreateClient: (name: string) => Promise<void>
-  onCreateProject: (
-    name: string,
-    color: string,
-    clientId: string,
-  ) => Promise<void>
+
   onCreateTask: CreateProjectTask
   onDeleteTask: (id: string) => Promise<void>
   onCreateTag: (name: string, color: string) => Promise<void>
@@ -64,8 +58,6 @@ export function ManualEntryPanel({
         projects={projects}
         projectTasks={projectTasks}
         tags={tags}
-        onCreateClient={onCreateClient}
-        onCreateProject={onCreateProject}
         onCreateTask={onCreateTask}
         onDeleteTask={onDeleteTask}
         onCreateTag={onCreateTag}
@@ -83,7 +75,7 @@ export function ManualEntryPanel({
             !draft.projectId ||
             calculateManualSeconds(draft) <= 0
           }
-          className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-primary-action px-4 py-2.5 text-sm font-bold text-primary-action-foreground transition-colors hover:bg-primary-action/85 disabled:cursor-not-allowed disabled:bg-warm-taupe disabled:text-smoke"
+          className="inline-flex h-control flex-1 items-center justify-center gap-2 rounded-full bg-primary-action px-4 text-sm font-bold text-primary-action-foreground transition-colors hover:bg-primary-action/85 disabled:cursor-not-allowed disabled:bg-warm-taupe disabled:text-smoke"
         >
           <Plus className="size-4" />
           Add entry
