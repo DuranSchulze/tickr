@@ -59,14 +59,14 @@ export function PasswordStrengthChecklist({ password }: Props) {
           return (
             <li key={rule.id} className="flex items-start gap-1.5 text-xs">
               {passed ? (
-                <Check className="mt-0.5 size-3.5 shrink-0 text-green-500" />
+                <Check className="mt-0.5 size-3.5 shrink-0 text-success" />
               ) : (
                 <X className="mt-0.5 size-3.5 shrink-0 text-red-400" />
               )}
               <span
                 className={cn(
                   'transition-colors',
-                  passed ? 'text-green-600 dark:text-green-400' : 'text-smoke',
+                  passed ? 'text-success' : 'text-smoke',
                 )}
               >
                 {rule.label}

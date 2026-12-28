@@ -11,7 +11,7 @@ import {
   getBulkReportFn,
   getBulkReportOngoingTaskSummaryFn,
 } from '#/lib/server/tracker'
-import type { BulkReportScopeType } from '#/lib/server/tracker.server'
+import type { BulkReportScopeType } from '#/lib/server/tracker/bulk-report.server'
 import {
   downloadBulkReportCsv,
   downloadBulkReportPdf,
@@ -211,7 +211,7 @@ export function BulkExportButton({
           setScopeState((prev) => ({ ...prev, open: true }))
           setOpen(true)
         }}
-        className={`no-print inline-flex h-9 items-center gap-1.5 rounded-full border border-stone bg-eggshell px-3 text-sm font-semibold text-foreground transition-colors hover:bg-accent ${className}`}
+        className={`no-print inline-flex h-control items-center gap-1.5 rounded-full border border-stone bg-eggshell px-3 text-sm font-semibold text-foreground transition-colors hover:bg-accent ${className}`}
       >
         <Layers className="size-4" />
         Export
@@ -327,7 +327,7 @@ function ScopeSelector({
             key={opt.value}
             type="button"
             onClick={() => onChange(opt.value)}
-            className={`h-9 rounded-xl border px-3 text-sm font-semibold transition-colors ${
+            className={`h-control rounded-xl border px-3 text-sm font-semibold transition-colors ${
               scopeType === opt.value
                 ? 'border-primary bg-primary/10 text-primary'
                 : 'border-stone bg-eggshell text-smoke hover:bg-accent'

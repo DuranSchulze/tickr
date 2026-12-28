@@ -1,5 +1,5 @@
 import { UserRoundSearch } from 'lucide-react'
-import type { CalendarMemberOption } from '#/lib/server/tracker.server'
+import type { CalendarMemberOption } from '#/lib/time-tracker/calendar'
 import type { ComboboxOption } from '#/components/ui/combobox'
 import { Combobox } from '#/components/ui/combobox'
 

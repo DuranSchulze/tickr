@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 // The narrowest list width at which every editable column still fits: the
-// time column (28%) must hold two 6.75rem time inputs, the duration column
+// time column (34%) must hold two 7.375rem time inputs, the duration column
 // (12%) a 6rem input. Measuring the list itself (instead of the viewport)
 // also accounts for the expanded app sidebar.
 const MIN_TABLE_WIDTH = 940

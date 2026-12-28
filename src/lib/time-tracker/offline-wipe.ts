@@ -10,7 +10,7 @@ import {
   getOwnerState,
   hydrateOwner,
 } from './offline-store'
-import { setCatalogSavedAt, setOnlineCacheOwner } from './offline-cache'
+import { setCatalogSavedAt, stopOfflineCachePersistence } from './offline-cache'
 
 /**
  * Logout and shared-device wipe (offline-mode REQ-8). Works with no network:
@@ -38,7 +38,7 @@ function clearOfflineKeys(storage: Storage) {
 
 /** Removes the member's offline data. The public shell displays the sign-in gate. */
 export async function wipeLocalData(queryClient?: QueryClient): Promise<void> {
-  setOnlineCacheOwner(null)
+  await stopOfflineCachePersistence()
   setCatalogSavedAt(null)
   clearOfflineStoreMirrors()
   try {

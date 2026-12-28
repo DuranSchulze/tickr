@@ -69,36 +69,33 @@ export async function updateTag(data: z.infer<typeof updateTagSchema>) {
 
 const bulkIdsSchema = z.object({ ids: z.array(z.string()).min(1) })
 
-export async function bulkArchiveTags(data: z.infer<typeof bulkIdsSchema>) {
+async function setTagStatus(
+  selection: z.infer<typeof idSchema> | z.infer<typeof bulkIdsSchema>,
+  archived: (typeof tags.$inferSelect)['archived'],
+  action: 'TAG_ARCHIVE' | 'TAG_ACTIVATE',
+) {
   const access = await requireWorkspaceAccess()
   assertCanManageCatalogs(access)
-
-  const rows = await db
-    .select({ id: tags.id, name: tags.name, color: tags.color })
-    .from(tags)
-    .where(
-      and(
-        inArray(tags.id, data.ids),
-        eq(tags.workspaceId, access.workspace.id),
-      ),
-    )
-
-  await db
+  const ids = 'ids' in selection ? selection.ids : [selection.id]
+  const updated = await db
     .update(tags)
-    .set({ archived: true })
+    .set({ archived })
     .where(
-      and(
-        inArray(tags.id, data.ids),
-        eq(tags.workspaceId, access.workspace.id),
-      ),
+      and(inArray(tags.id, ids), eq(tags.workspaceId, access.workspace.id)),
     )
+    .returning({ id: tags.id, name: tags.name })
 
-  for (const row of rows) {
+  const audited =
+    'id' in selection
+      ? [{ id: selection.id, name: updated[0]?.name ?? null }]
+      : updated
+
+  for (const row of audited) {
     void createAuditLog({
       workspaceId: access.workspace.id,
       actorId: access.user.id,
       actorEmail: access.user.email,
-      action: 'TAG_ARCHIVE',
+      action,
       targetType: 'tag',
       targetId: row.id,
       details: row.name,
@@ -106,91 +103,18 @@ export async function bulkArchiveTags(data: z.infer<typeof bulkIdsSchema>) {
   }
 }
 
-export async function bulkActivateTags(data: z.infer<typeof bulkIdsSchema>) {
-  const access = await requireWorkspaceAccess()
-  assertCanManageCatalogs(access)
-
-  const rows = await db
-    .select({ id: tags.id, name: tags.name, color: tags.color })
-    .from(tags)
-    .where(
-      and(
-        inArray(tags.id, data.ids),
-        eq(tags.workspaceId, access.workspace.id),
-      ),
-    )
-
-  await db
-    .update(tags)
-    .set({ archived: false })
-    .where(
-      and(
-        inArray(tags.id, data.ids),
-        eq(tags.workspaceId, access.workspace.id),
-      ),
-    )
-
-  for (const row of rows) {
-    void createAuditLog({
-      workspaceId: access.workspace.id,
-      actorId: access.user.id,
-      actorEmail: access.user.email,
-      action: 'TAG_ACTIVATE',
-      targetType: 'tag',
-      targetId: row.id,
-      details: row.name,
-    })
-  }
+export function bulkArchiveTags(data: z.infer<typeof bulkIdsSchema>) {
+  return setTagStatus(data, true, 'TAG_ARCHIVE')
 }
 
-export async function archiveTag(data: z.infer<typeof idSchema>) {
-  const access = await requireWorkspaceAccess()
-  assertCanManageCatalogs(access)
-
-  const [tag] = await db
-    .select({ name: tags.name, color: tags.color })
-    .from(tags)
-    .where(and(eq(tags.id, data.id), eq(tags.workspaceId, access.workspace.id)))
-    .limit(1)
-
-  await db
-    .update(tags)
-    .set({ archived: true })
-    .where(and(eq(tags.id, data.id), eq(tags.workspaceId, access.workspace.id)))
-
-  void createAuditLog({
-    workspaceId: access.workspace.id,
-    actorId: access.user.id,
-    actorEmail: access.user.email,
-    action: 'TAG_ARCHIVE',
-    targetType: 'tag',
-    targetId: data.id,
-    details: tag?.name ?? null,
-  })
+export function archiveTag(data: z.infer<typeof idSchema>) {
+  return setTagStatus(data, true, 'TAG_ARCHIVE')
 }
 
-export async function activateTag(data: z.infer<typeof idSchema>) {
-  const access = await requireWorkspaceAccess()
-  assertCanManageCatalogs(access)
+export function bulkActivateTags(data: z.infer<typeof bulkIdsSchema>) {
+  return setTagStatus(data, false, 'TAG_ACTIVATE')
+}
 
-  const [tag] = await db
-    .select({ name: tags.name, color: tags.color })
-    .from(tags)
-    .where(and(eq(tags.id, data.id), eq(tags.workspaceId, access.workspace.id)))
-    .limit(1)
-
-  await db
-    .update(tags)
-    .set({ archived: false })
-    .where(and(eq(tags.id, data.id), eq(tags.workspaceId, access.workspace.id)))
-
-  void createAuditLog({
-    workspaceId: access.workspace.id,
-    actorId: access.user.id,
-    actorEmail: access.user.email,
-    action: 'TAG_ACTIVATE',
-    targetType: 'tag',
-    targetId: data.id,
-    details: tag?.name ?? null,
-  })
+export function activateTag(data: z.infer<typeof idSchema>) {
+  return setTagStatus(data, false, 'TAG_ACTIVATE')
 }

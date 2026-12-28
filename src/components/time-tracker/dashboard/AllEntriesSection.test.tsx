@@ -19,18 +19,18 @@ vi.mock('./DayGroupEntries', () => ({
     }>
     activeEntry?: TimeEntry
   }) => (
-      <div data-testid="day-groups">
-        {activeEntry && (
-          <div data-testid="pinned-entry">
-            Running now — {activeEntry.description}
-          </div>
-        )}
-        {groups.map((group) => (
-          <div key={group.dateKey} data-testid="day-group">
-            {group.dateKey}
-          </div>
-        ))}
-        {groups.flatMap((group) =>
+    <div data-testid="day-groups">
+      {activeEntry && (
+        <div data-testid="pinned-entry">
+          Running now — {activeEntry.description}
+        </div>
+      )}
+      {groups.map((group) => (
+        <div key={group.dateKey} data-testid="day-group">
+          {group.dateKey}
+        </div>
+      ))}
+      {groups.flatMap((group) =>
         group.taskGroups.flatMap((taskGroup) =>
           taskGroup.entries.map((entry) => (
             <div

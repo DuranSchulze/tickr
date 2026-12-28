@@ -37,7 +37,7 @@ function TooltipContent({
   const portalContainer = useOverlayPortalContainer()
 
   return (
-    <TooltipPrimitive.Portal container={portalContainer?.current}>
+    <TooltipPrimitive.Portal container={portalContainer}>
       <TooltipPrimitive.Content
         data-slot="tooltip-content"
         sideOffset={sideOffset}

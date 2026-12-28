@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Client, Project } from '#/lib/time-tracker/types'
-import { buildClientProjectFilterRows } from './AnalyticsFilterBar'
+import { buildClientProjectFilterRows } from '../shared/ClientProjectFilter'
 
 const clients: Client[] = [
   {

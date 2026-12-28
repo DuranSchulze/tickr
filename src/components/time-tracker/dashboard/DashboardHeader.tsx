@@ -1,3 +1,4 @@
+import { getLocalDateKey } from '#/lib/time-tracker/dates'
 import type { ReactNode } from 'react'
 import {
   getDayKind,
@@ -11,7 +12,7 @@ import {
 } from '#/lib/time-tracker/store'
 import { getFormatterLiveTickMs } from '#/lib/time-tracker/useTimeFormat'
 import type { TimeEntry } from '#/lib/time-tracker/types'
-import { useNowTick } from './hooks/useNowTick'
+import { useNowTick } from '#/hooks/useNowTick'
 
 const DEFAULT_RULES = readDailyReportConfig({})
 const NO_HOLIDAYS = new Set<string>()
@@ -26,11 +27,6 @@ function formatPeriodDates(start: Date, end?: Date) {
   const lastDay = new Date(end)
   lastDay.setDate(lastDay.getDate() - 1)
   return periodDate.formatRange(start, lastDay)
-}
-
-function localDateKey(date: Date) {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
 function secondsBetween(
@@ -67,7 +63,7 @@ function dayMinimumSeconds(
   expectedDailyHours: number,
   saturdayWorker: boolean,
 ) {
-  const kind = getDayKind(localDateKey(date), NO_HOLIDAYS)
+  const kind = getDayKind(getLocalDateKey(date), NO_HOLIDAYS)
   return memberMinimumSeconds(
     kind,
     minimumSecondsFor(kind, DEFAULT_RULES, expectedDailyHours),
@@ -132,9 +128,7 @@ function TimeSummary({
           )}
           <span
             className={`rounded-full px-2 py-1 text-xs font-semibold ${
-              met
-                ? 'bg-emerald-600/10 text-emerald-700 dark:text-emerald-400'
-                : 'bg-warm-taupe text-graphite'
+              met ? 'bg-success/10 text-success' : 'bg-warm-taupe text-graphite'
             }`}
           >
             {todayTarget === 0
@@ -172,6 +166,7 @@ function TimeSummary({
 export function DashboardHeader({
   userName,
   userRoleName,
+  locationSlot,
   expectedDailyHours,
   entries,
   formatTime,
@@ -179,6 +174,7 @@ export function DashboardHeader({
 }: {
   userName: string
   userRoleName: string
+  locationSlot?: ReactNode
   expectedDailyHours: number
   entries: TimeEntry[]
   formatTime: (seconds: number) => string
@@ -201,6 +197,7 @@ export function DashboardHeader({
             >
               {userRoleName}
             </span>
+            {locationSlot}
           </p>
         </div>
         {trailing && <div className="min-w-0 shrink-0">{trailing}</div>}

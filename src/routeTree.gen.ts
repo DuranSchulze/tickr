@@ -65,6 +65,7 @@ import { Route as ApiOauthConsentRouteImport } from './routes/api/oauth/consent'
 import { Route as ApiNewsletterSubscribeRouteImport } from './routes/api/newsletter/subscribe'
 import { Route as ApiCronWeeklyReportsRouteImport } from './routes/api/cron/weekly-reports'
 import { Route as ApiCronTimerRemindersRouteImport } from './routes/api/cron/timer-reminders'
+import { Route as ApiCronLeaderboardRollupsRouteImport } from './routes/api/cron/leaderboard-rollups'
 import { Route as ApiCronDailyReportsRouteImport } from './routes/api/cron/daily-reports'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AppWorkspaceMembersMemberIdRouteImport } from './routes/app/workspace/members.$memberId'
@@ -369,6 +370,12 @@ const ApiCronTimerRemindersRoute = ApiCronTimerRemindersRouteImport.update({
   path: '/api/cron/timer-reminders',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCronLeaderboardRollupsRoute =
+  ApiCronLeaderboardRollupsRouteImport.update({
+    id: '/api/cron/leaderboard-rollups',
+    path: '/api/cron/leaderboard-rollups',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiCronDailyReportsRoute = ApiCronDailyReportsRouteImport.update({
   id: '/api/cron/daily-reports',
   path: '/api/cron/daily-reports',
@@ -513,6 +520,7 @@ export interface FileRoutesByFullPath {
   '/auth/': typeof AuthIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/daily-reports': typeof ApiCronDailyReportsRoute
+  '/api/cron/leaderboard-rollups': typeof ApiCronLeaderboardRollupsRoute
   '/api/cron/timer-reminders': typeof ApiCronTimerRemindersRoute
   '/api/cron/weekly-reports': typeof ApiCronWeeklyReportsRoute
   '/api/newsletter/subscribe': typeof ApiNewsletterSubscribeRoute
@@ -591,6 +599,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/daily-reports': typeof ApiCronDailyReportsRoute
+  '/api/cron/leaderboard-rollups': typeof ApiCronLeaderboardRollupsRoute
   '/api/cron/timer-reminders': typeof ApiCronTimerRemindersRoute
   '/api/cron/weekly-reports': typeof ApiCronWeeklyReportsRoute
   '/api/newsletter/subscribe': typeof ApiNewsletterSubscribeRoute
@@ -670,6 +679,7 @@ export interface FileRoutesById {
   '/auth/': typeof AuthIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/cron/daily-reports': typeof ApiCronDailyReportsRoute
+  '/api/cron/leaderboard-rollups': typeof ApiCronLeaderboardRollupsRoute
   '/api/cron/timer-reminders': typeof ApiCronTimerRemindersRoute
   '/api/cron/weekly-reports': typeof ApiCronWeeklyReportsRoute
   '/api/newsletter/subscribe': typeof ApiNewsletterSubscribeRoute
@@ -750,6 +760,7 @@ export interface FileRouteTypes {
     | '/auth/'
     | '/api/auth/$'
     | '/api/cron/daily-reports'
+    | '/api/cron/leaderboard-rollups'
     | '/api/cron/timer-reminders'
     | '/api/cron/weekly-reports'
     | '/api/newsletter/subscribe'
@@ -828,6 +839,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/api/auth/$'
     | '/api/cron/daily-reports'
+    | '/api/cron/leaderboard-rollups'
     | '/api/cron/timer-reminders'
     | '/api/cron/weekly-reports'
     | '/api/newsletter/subscribe'
@@ -906,6 +918,7 @@ export interface FileRouteTypes {
     | '/auth/'
     | '/api/auth/$'
     | '/api/cron/daily-reports'
+    | '/api/cron/leaderboard-rollups'
     | '/api/cron/timer-reminders'
     | '/api/cron/weekly-reports'
     | '/api/newsletter/subscribe'
@@ -975,6 +988,7 @@ export interface RootRouteChildren {
   AuthIndexRoute: typeof AuthIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiCronDailyReportsRoute: typeof ApiCronDailyReportsRoute
+  ApiCronLeaderboardRollupsRoute: typeof ApiCronLeaderboardRollupsRoute
   ApiCronTimerRemindersRoute: typeof ApiCronTimerRemindersRoute
   ApiCronWeeklyReportsRoute: typeof ApiCronWeeklyReportsRoute
   ApiNewsletterSubscribeRoute: typeof ApiNewsletterSubscribeRoute
@@ -1395,6 +1409,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCronTimerRemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/cron/leaderboard-rollups': {
+      id: '/api/cron/leaderboard-rollups'
+      path: '/api/cron/leaderboard-rollups'
+      fullPath: '/api/cron/leaderboard-rollups'
+      preLoaderRoute: typeof ApiCronLeaderboardRollupsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/cron/daily-reports': {
       id: '/api/cron/daily-reports'
       path: '/api/cron/daily-reports'
@@ -1667,6 +1688,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthIndexRoute: AuthIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiCronDailyReportsRoute: ApiCronDailyReportsRoute,
+  ApiCronLeaderboardRollupsRoute: ApiCronLeaderboardRollupsRoute,
   ApiCronTimerRemindersRoute: ApiCronTimerRemindersRoute,
   ApiCronWeeklyReportsRoute: ApiCronWeeklyReportsRoute,
   ApiNewsletterSubscribeRoute: ApiNewsletterSubscribeRoute,

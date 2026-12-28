@@ -1455,6 +1455,69 @@ export const pendingAnalyticsRollups = pgTable(
   ],
 )
 
+/**
+ * Logging-reward leaderboard rollup (TIM-1): one row per member per
+ * workspace-local day. Unlike `analytics_daily_member_metrics` (UTC-keyed),
+ * `localDate` is the entry's start date in the workspace timezone, so the
+ * reward board never mis-buckets entries near local midnight.
+ */
+export const leaderboardMemberDaily = pgTable(
+  'leaderboard_member_daily',
+  {
+    workspaceId: varchar('workspace_id', { length: 30 })
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    workspaceMemberId: varchar('workspace_member_id', { length: 30 })
+      .notNull()
+      .references(() => workspaceMembers.id, { onDelete: 'cascade' }),
+    localDate: date('local_date').notNull(),
+    trackedSeconds: integer('tracked_seconds').notNull().default(0),
+    manualSeconds: integer('manual_seconds').notNull().default(0),
+    timerSeconds: integer('timer_seconds').notNull().default(0),
+    entryCount: integer('entry_count').notNull().default(0),
+    /** Latest greatest(created_at, ended_at) among the day's entries. */
+    lastCompletedAt: timestamp('last_completed_at', { withTimezone: true }),
+    /** Latest ended_at among the day's entries (overnight deadlines). */
+    lastEndedAt: timestamp('last_ended_at', { withTimezone: true }),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.workspaceId, table.workspaceMemberId, table.localDate],
+    }),
+    index('leaderboard_member_daily_workspace_date_idx').on(
+      table.workspaceId,
+      table.localDate,
+    ),
+  ],
+)
+
+/** Local days whose leaderboard rollup still needs a (re)compute. */
+export const pendingLeaderboardRollups = pgTable(
+  'pending_leaderboard_rollups',
+  {
+    workspaceId: varchar('workspace_id', { length: 30 })
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    workspaceMemberId: varchar('workspace_member_id', { length: 30 })
+      .notNull()
+      .references(() => workspaceMembers.id, { onDelete: 'cascade' }),
+    localDate: date('local_date').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.workspaceId, table.workspaceMemberId, table.localDate],
+    }),
+    index('pending_leaderboard_rollups_created_idx').on(table.createdAt),
+  ],
+)
+
 // ── Employee HR tables ────────────────────────────────────────────────────────
 
 export const employeeProfiles = pgTable(

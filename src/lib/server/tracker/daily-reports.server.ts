@@ -61,7 +61,7 @@ import type {
 import {
   deferResendUntil,
   ensureResendThrottle,
-  reserveSend,
+  waitForResendSlot,
 } from './resend-throttle.server'
 
 /** Stop starting new sends after this long; later cron ticks pick up the rest. */
@@ -638,14 +638,12 @@ export async function runDailyReports(
         await ensureResendThrottle()
         throttleReady = true
       }
-      const waitMs = await reserveSend()
-      if (waitMs === null) {
+      if (!(await waitForResendSlot())) {
         result.deferred += pending.length - index
         stopped = true
         break
       }
-      if (waitMs > 0)
-        await new Promise((resolve) => setTimeout(resolve, waitMs))
+
       const outcome = await deliver(workspace.id, job, ctx)
       if (outcome === 'sent' || outcome === 'sent_with_pdf') {
         result.sent++

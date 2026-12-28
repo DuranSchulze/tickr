@@ -16,7 +16,7 @@ vi.mock('../pickers/TagPicker', () => ({ TagPicker: () => null }))
 vi.mock('./BillableToggleButton', () => ({
   BillableToggleButton: () => null,
 }))
-vi.mock('./ConfirmDialog', () => ({ ConfirmDialog: () => null }))
+vi.mock('#/components/ui/confirm-dialog', () => ({ ConfirmDialog: () => null }))
 vi.mock('#/components/ui/popover', () => ({
   Popover: ({ children }: { children: ReactNode }) => <>{children}</>,
   PopoverContent: () => null,

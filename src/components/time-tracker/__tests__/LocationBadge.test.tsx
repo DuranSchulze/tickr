@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { LocationBadge } from '../LocationBadge'
 import type { MyLocation } from '#/lib/time-tracker/my-location-query'
 
-const refetch = vi.fn()
+const refresh = vi.fn()
 
 const networkLocation: MyLocation = {
   source: 'network',
@@ -34,7 +34,7 @@ vi.mock('#/hooks/useMyLocation', () => ({
     isLoading: false,
     isFetching: false,
     dataUpdatedAt: new Date('2026-08-24T06:00:00Z').getTime(),
-    refetch,
+    refresh,
   }),
 }))
 
@@ -55,7 +55,7 @@ vi.mock('#/components/ui/popover', () => ({
 describe('LocationBadge', () => {
   afterEach(() => {
     cleanup()
-    refetch.mockClear()
+    refresh.mockClear()
     mockData = networkLocation
   })
 
@@ -64,7 +64,7 @@ describe('LocationBadge', () => {
 
     expect(
       screen.getByRole('button', {
-        name: /view approximate location details/i,
+        name: /view location details/i,
       }),
     ).toBeTruthy()
     expect(screen.getByText('Network IP: 203.0.113.42')).toBeTruthy()
@@ -72,16 +72,16 @@ describe('LocationBadge', () => {
     expect(screen.getByText(/checked automatically every minute/i)).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
-    expect(refetch).toHaveBeenCalledOnce()
+    expect(refresh).toHaveBeenCalledOnce()
   })
 
-  it('marks network-resolved locations as approximate', () => {
+  it('marks network-resolved locations as a network estimate', () => {
     render(<LocationBadge />)
 
     expect(
-      screen.getByText(/approximate · resolved from your network/i),
+      screen.getByText(/network estimate · resolved from your network/i),
     ).toBeTruthy()
-    expect(screen.queryByText(/device gps/i)).toBeNull()
+    expect(screen.queryByText(/device estimate/i)).toBeNull()
   })
 
   it('shows device accuracy when a GPS fix is available', () => {
@@ -89,8 +89,13 @@ describe('LocationBadge', () => {
     render(<LocationBadge />)
 
     expect(
-      screen.getByText(/device gps · accurate to about 22 m/i),
+      screen.getByText(/device estimate · accurate to about 22 m/i),
     ).toBeTruthy()
     expect(screen.queryByText(/resolved from your network/i)).toBeNull()
+  })
+
+  it('renders nothing when tracking is disabled', () => {
+    const { container } = render(<LocationBadge enabled={false} />)
+    expect(container.firstChild).toBeNull()
   })
 })

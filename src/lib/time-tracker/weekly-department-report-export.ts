@@ -1,5 +1,5 @@
 import { formatTimesheetDuration } from './timesheet'
-import { safeSpreadsheetText } from './timesheet-export'
+import { safeSpreadsheetText } from './export-utils'
 import { describeDay } from './holidays'
 import type { Holiday } from './holidays'
 import type {

@@ -1,9 +1,30 @@
+import { dateKeyInTimeZone } from '#/lib/time-tracker/dates'
 import { db } from '#/db'
 import { timeEntries, workspaceMembers, users } from '#/db/schema'
 import { and, eq, gte, isNotNull } from 'drizzle-orm'
 import { requireWorkspaceAccess } from '../workspace-access.server'
 import { addUtcDays } from './shared/dates'
-import { dateKeyInTimeZone } from '#/lib/time-tracker/timesheet'
+import type { ExcludedDay } from '#/lib/time-tracker/leaderboard-eligibility'
+import {
+  MIN_CLOSED_DAYS,
+  ON_TIME_WINDOW_MS,
+  REWARD_WEIGHTS,
+  SYNC_GRACE_MS,
+} from '#/lib/time-tracker/leaderboard-reward'
+import {
+  leaderboardCacheKey,
+  readLeaderboardCache,
+  writeLeaderboardCache,
+} from './leaderboard-cache.server'
+import {
+  computeRewardStandings,
+  resolveLeaderboardPeriod,
+} from './leaderboard-standings.server'
+import type {
+  RewardStanding,
+  RewardStandings,
+} from './leaderboard-standings.server'
+
 import { buildPayrollPeriods } from '#/lib/time-tracker/payroll-periods'
 import {
   aggregatePerformanceDays,
@@ -30,7 +51,41 @@ export type LeaderboardEntry = {
   elapsedWorkdays: number
 }
 
+/** Reward-board extras on each row (TIM-1); absent on the KPI board. */
+export type RewardLeaderboardFields = {
+  /** Coverage points, 0–70 (one decimal). */
+  coverage: number
+  /** On-time points, 0–30 (one decimal). */
+  onTime: number
+  provisional: boolean
+  closedDays: number
+  onTimeDays: number
+}
+
+export type RewardLeaderboardEntry = LeaderboardEntry & RewardLeaderboardFields
+
+export type LeaderboardDayDetail = {
+  dateKey: string
+  /** 0–1 share of the day's expected time. */
+  coverage: number
+  onTime: boolean
+  closed: boolean
+}
+
 export type WorkspaceLeaderboard = {
+  /** Absent means the current KPI board (flag off or fallback). */
+  formula?: 'kpi' | 'reward'
+  /** True while the reward board runs as a flagged pilot. */
+  pilot?: boolean
+  rules?: {
+    coverageWeight: number
+    onTimeWeight: number
+    onTimeWindowHours: number
+    syncGraceMinutes: number
+    minClosedDays: number
+  }
+  /** The viewer's counted and excluded days (reward board only). */
+  yourDays?: { counted: LeaderboardDayDetail[]; excluded: ExcludedDay[] }
   month: string
   /** Human label of the ranked pay period, e.g. "Sep 1 – 15". */
   periodLabel: string
@@ -38,8 +93,8 @@ export type WorkspaceLeaderboard = {
   periodEnd: string
   inProgress: boolean
   totalRanked: number
-  top: LeaderboardEntry[]
-  you: LeaderboardEntry | null
+  top: Array<LeaderboardEntry & Partial<RewardLeaderboardFields>>
+  you: (LeaderboardEntry & Partial<RewardLeaderboardFields>) | null
 }
 
 const TOP_COUNT = 10
@@ -62,7 +117,7 @@ type RankedMember = LeaderboardEntry & {
  * uses the uncapped composite so capped-at-100 members still rank by real
  * depth; the period is in progress until its closing cutoff passes.
  */
-export async function getWorkspaceLeaderboard(): Promise<WorkspaceLeaderboard> {
+export async function getWorkspaceKpiLeaderboard(): Promise<WorkspaceLeaderboard> {
   const access = await requireWorkspaceAccess()
   const timezone = access.workspace.timezone
   const expectedDailyHours = Number(access.workspace.expectedDailyHours)
@@ -206,4 +261,113 @@ export async function getWorkspaceLeaderboard(): Promise<WorkspaceLeaderboard> {
     top: standings.slice(0, TOP_COUNT),
     you: standings.find((entry) => entry.memberId === access.member.id) ?? null,
   }
+}
+
+// ── Logging-reward board (TIM-1) ────────────────────────────────────────────
+
+/** Pilot flag: the reward board replaces the KPI board only when enabled. */
+export function isRewardPilotEnabled(env = process.env) {
+  return env.LEADERBOARD_REWARD_PILOT === 'true'
+}
+
+function publicEntry(standing: RewardStanding): RewardLeaderboardEntry {
+  return {
+    memberId: standing.memberId,
+    displayName: standing.displayName,
+    image: standing.image,
+    rank: standing.rank,
+    score: standing.score,
+    grade: standing.grade,
+    badge: standing.badge,
+    activeDays: standing.activeDays,
+    elapsedWorkdays: standing.elapsedWorkdays,
+    coverage: standing.coverage,
+    onTime: standing.onTime,
+    provisional: standing.provisional,
+    closedDays: standing.closedDays,
+    onTimeDays: standing.onTimeDays,
+  }
+}
+
+/**
+ * Logging-reward standings for the viewer's workspace. Workspace standings
+ * are cached per process (keyed by period and score settings); the viewer's
+ * own row and day breakdown are derived per request.
+ */
+export async function getWorkspaceRewardLeaderboard(
+  options: { now?: Date } = {},
+): Promise<WorkspaceLeaderboard> {
+  const access = await requireWorkspaceAccess()
+  const now = options.now ?? new Date()
+  const workspace = access.workspace
+  const expectedDailyHours = Number(workspace.expectedDailyHours)
+  const payrollCutoffDays = workspace.payrollCutoffDays ?? []
+  const period = resolveLeaderboardPeriod(
+    payrollCutoffDays,
+    workspace.timezone,
+    now,
+  )
+  const key = leaderboardCacheKey({
+    workspaceId: workspace.id,
+    formula: 'reward',
+    periodStart: period.periodStart,
+    periodEnd: period.periodEnd,
+    timezone: workspace.timezone,
+    expectedDailyHours,
+    payrollCutoffDays,
+  })
+
+  let standings = readLeaderboardCache<RewardStandings>(key, now.getTime())
+  if (!standings) {
+    const computed = await computeRewardStandings({
+      workspaceId: workspace.id,
+      timezone: workspace.timezone,
+      expectedDailyHours,
+      payrollCutoffDays,
+      now,
+    })
+    if (!computed) {
+      console.warn(
+        `[leaderboard] No reward rollup rows for workspace ${workspace.id}; serving the KPI board. Run pnpm db:backfill-leaderboard:apply.`,
+      )
+      return getWorkspaceKpiLeaderboard()
+    }
+    standings = computed
+    writeLeaderboardCache(key, standings, now.getTime())
+  }
+
+  const mine = standings.standings.find(
+    (standing) => standing.memberId === access.member.id,
+  )
+  return {
+    formula: 'reward',
+    pilot: true,
+    rules: {
+      coverageWeight: REWARD_WEIGHTS.coverage,
+      onTimeWeight: REWARD_WEIGHTS.onTime,
+      onTimeWindowHours: ON_TIME_WINDOW_MS / 3_600_000,
+      syncGraceMinutes: SYNC_GRACE_MS / 60_000,
+      minClosedDays: MIN_CLOSED_DAYS,
+    },
+    yourDays: mine
+      ? { counted: mine.days, excluded: mine.excluded }
+      : undefined,
+    month: standings.month,
+    periodLabel: standings.periodLabel,
+    periodStart: standings.periodStart,
+    periodEnd: standings.periodEnd,
+    inProgress: standings.inProgress,
+    totalRanked: standings.standings.length,
+    top: standings.standings.slice(0, TOP_COUNT).map(publicEntry),
+    you: mine ? publicEntry(mine) : null,
+  }
+}
+
+/**
+ * Entry point for `getWorkspaceLeaderboardFn`. With the pilot flag off this
+ * returns the current KPI board unchanged.
+ */
+export async function getWorkspaceLeaderboard(): Promise<WorkspaceLeaderboard> {
+  if (!isRewardPilotEnabled()) return getWorkspaceKpiLeaderboard()
+  return getWorkspaceRewardLeaderboard()
 }

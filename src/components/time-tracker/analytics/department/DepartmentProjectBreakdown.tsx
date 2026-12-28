@@ -1,6 +1,7 @@
+import { formatDuration } from '#/lib/time-tracker/store'
 import type { DepartmentProjectBreakdown as ProjectRow } from '#/lib/server/tracker/department-dashboard.server'
 import { formatCurrency } from '#/lib/time-tracker/billing'
-import { EmptyChart, formatDuration } from './DepartmentChartUtils'
+import { EmptyChart } from '#/components/time-tracker/shared/ChartStates'
 import { DepartmentSectionFrame } from './DepartmentSectionFrame'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
@@ -165,7 +166,7 @@ export function DepartmentProjectBreakdown({
                 disabled={pagination.page <= 1}
                 onClick={() => onPageChange(pagination.page - 1)}
                 aria-label="Previous project page"
-                className="inline-flex size-8 items-center justify-center rounded-full border border-stone text-sm transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex size-control items-center justify-center rounded-full border border-stone text-sm transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ChevronLeft className="size-4" />
               </button>
@@ -174,7 +175,7 @@ export function DepartmentProjectBreakdown({
                 disabled={pagination.page >= pagination.totalPages}
                 onClick={() => onPageChange(pagination.page + 1)}
                 aria-label="Next project page"
-                className="inline-flex size-8 items-center justify-center rounded-full border border-stone text-sm transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
+                className="inline-flex size-control items-center justify-center rounded-full border border-stone text-sm transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ChevronRight className="size-4" />
               </button>

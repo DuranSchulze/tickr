@@ -12,6 +12,16 @@ export default defineConfig({
   test: {
     // Browser end-to-end checks run with `pnpm test:e2e`, not Vitest.
     exclude: [...configDefaults.exclude, 'e2e/**'],
+    // jsdom provides Storage. Node's built-in globals can shadow it in workers.
+    poolOptions: {
+      forks: {
+        execArgv: process.allowedNodeEnvironmentFlags.has(
+          '--no-experimental-webstorage',
+        )
+          ? ['--no-experimental-webstorage']
+          : [],
+      },
+    },
     server: { deps: { inline: ['@tanstack/react-query', 'radix-ui'] } },
   },
 })

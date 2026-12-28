@@ -189,6 +189,10 @@ Pill radius is **non-negotiable**. The variant contract in
 redesign: every `<Button>` with no `variant` used to render accent-filled and now
 renders ink, by design (A4).
 
+Every size uses the shared control height: `h-control` / `size-control`, 36px on
+desktop and 44px on touch or below `48rem`. `xs` and `icon-xs` are the only compact
+exceptions. See DESIGN.md, "Control sizing".
+
 ### 3.2 Cards
 
 `src/components/ui/card.tsx` takes a `variant`:

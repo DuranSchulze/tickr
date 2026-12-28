@@ -1,3 +1,5 @@
+import { addDateKeyDays, dateKeyInTimeZone } from './dates'
+
 export type WorkIntervalInput = {
   memberId: string
   startedAt: Date | string
@@ -25,30 +27,10 @@ export type WorkTimeSummary = {
   overlapSeconds: number
 }
 
-const dateKeyFormatters = new Map<string, Intl.DateTimeFormat>()
-
 function toValidDate(value: Date | string | null): Date | null {
   if (!value) return null
   const date = value instanceof Date ? value : new Date(value)
   return Number.isNaN(date.getTime()) ? null : date
-}
-
-function getDateKeyFormatter(timeZone: string): Intl.DateTimeFormat {
-  const existing = dateKeyFormatters.get(timeZone)
-  if (existing) return existing
-
-  const formatter = new Intl.DateTimeFormat('en-CA', {
-    timeZone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
-  dateKeyFormatters.set(timeZone, formatter)
-  return formatter
-}
-
-function getDateKeyInTimeZone(value: Date, timeZone: string): string {
-  return getDateKeyFormatter(timeZone).format(value)
 }
 
 const offsetFormatters = new Map<string, Intl.DateTimeFormat | null>()
@@ -97,12 +79,6 @@ function zonedDateKeyToUtc(dateKey: string, timeZone: string): Date {
   return new Date(utcGuess.getTime() - getTimeZoneOffsetMs(timeZone, utcGuess))
 }
 
-function addDaysToDateKey(dateKey: string, days: number): string {
-  const [year, month, day] = dateKey.split('-').map(Number)
-  const next = new Date(Date.UTC(year, month - 1, day + days))
-  return next.toISOString().slice(0, 10)
-}
-
 export function clipWorkInterval(
   entry: WorkIntervalInput,
   rangeStart: Date,
@@ -139,8 +115,8 @@ export function splitWorkIntervalByDay(
 
   while (cursorMs < clipEndMs) {
     const cursor = new Date(cursorMs)
-    const date = getDateKeyInTimeZone(cursor, timeZone)
-    const nextDate = addDaysToDateKey(date, 1)
+    const date = dateKeyInTimeZone(cursor, timeZone)
+    const nextDate = addDateKeyDays(date, 1)
     const nextMidnightMs = zonedDateKeyToUtc(nextDate, timeZone).getTime()
     const sliceEndMs =
       nextMidnightMs > cursorMs

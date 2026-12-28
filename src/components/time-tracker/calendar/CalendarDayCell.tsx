@@ -1,5 +1,6 @@
 import { memo } from 'react'
-import type { CalendarEntry } from '#/lib/server/tracker.server'
+import type { CalendarEntry } from '#/lib/time-tracker/calendar'
+import { holidayBadgeLabel, holidayTitle } from '#/lib/time-tracker/holidays'
 import { CalendarEntryChip } from './CalendarEntryChip'
 
 export const CalendarDayCell = memo(function CalendarDayCell({
@@ -37,7 +38,7 @@ export const CalendarDayCell = memo(function CalendarDayCell({
         onClick={() => onSelectDay(dateKey)}
         className="flex items-center justify-between gap-2 border-b border-stone/50 px-2 py-1.5 text-left transition-colors hover:bg-warm-taupe/40 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary/30"
         aria-label={`Open ${dateKey} activity${
-          holidayName ? ` (Holiday: ${holidayName})` : ''
+          holidayName ? ` (${holidayTitle(holidayName)})` : ''
         }`}
       >
         <span
@@ -54,9 +55,9 @@ export const CalendarDayCell = memo(function CalendarDayCell({
         {holidayName && (
           <span
             className="min-w-0 truncate rounded-full bg-sky-600/10 px-2 py-0.5 text-[10px] font-semibold text-sky-800 dark:text-sky-300"
-            title={`Holiday: ${holidayName}`}
+            title={holidayTitle(holidayName)}
           >
-            Holiday · {holidayName}
+            {holidayBadgeLabel(holidayName)}
           </span>
         )}
         {entries.length > 0 && (

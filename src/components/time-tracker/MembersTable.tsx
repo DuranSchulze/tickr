@@ -22,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from '#/components/ui/table'
-import type { TrackerState } from '#/lib/time-tracker/types'
+import type { TrackerState, MemberStat } from '#/lib/time-tracker/types'
 import { MemberRow } from './MemberRow'
 import { canManageMemberRole } from '#/lib/rbac/authorization'
 
@@ -33,16 +33,6 @@ declare module '@tanstack/react-table' {
 }
 
 type Member = TrackerState['members'][number]
-
-export type MemberStat = {
-  memberId: string
-  totalSeconds: number
-  billableSeconds: number
-  entryCount: number
-  thisWeekSeconds: number
-  thisMonthSeconds: number
-  topProjects: Array<{ projectId: string; seconds: number }>
-}
 
 export function MembersTable({
   members,

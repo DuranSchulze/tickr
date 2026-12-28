@@ -1,3 +1,4 @@
+import { addDateKeyDays, dateKeyInTimeZone } from '#/lib/time-tracker/dates'
 import '@tanstack/react-start/server-only'
 import { sql } from 'drizzle-orm'
 import { db } from '#/db'
@@ -13,11 +14,7 @@ import {
   readDailyReportConfig,
 } from '#/lib/time-tracker/daily-report'
 import type { DailyStatus, DayKind } from '#/lib/time-tracker/daily-report'
-import {
-  addDateKeyDays,
-  dateKeyInTimeZone,
-  normalizeWeekStart,
-} from '#/lib/time-tracker/timesheet'
+import { normalizeWeekStart } from '#/lib/time-tracker/timesheet'
 import { assertTrustedOrigin } from '../csrf.server'
 import { assertWorkspaceWriteAccess } from '../subscription-gate.server'
 import {
@@ -38,6 +35,7 @@ import {
   workedPreviousSaturday,
 } from './daily-report-data.server'
 import type { DailyWorkspace } from './daily-report-data.server'
+import { invalidateLeaderboardCache } from './leaderboard-cache.server'
 import { getWorkspaceDateRange } from './shared/dates'
 import { overlapsLocalDay } from './missing-weekday.server'
 
@@ -207,6 +205,8 @@ export async function setDailyLeave(input: {
     targetId: viewer.member_id,
     details: leaveDetails(input.date),
   })
+  // Leave changes leaderboard eligibility; drop cached standings.
+  invalidateLeaderboardCache(input.workspaceId)
 
   if (getDayKind(input.date, config.holidays) === 'weekday') {
     if (input.onLeave) {

@@ -281,30 +281,23 @@ public class StorageCapabilityTest {
         return scenario;
     }
 
+    private void runOfflineFixture(ActivityScenario<MainActivity> scenario, String command, String result) throws Exception {
+        evaluate(scenario, """
+            (async()=>{try{
+              window.__tracklyM0Phase = %s;
+              const fixture = await import('/mobile/tests/fixtures/android-offline.ts');
+              await fixture[%s]();
+              window.__tracklyM0Result = %s;
+            }catch(e){window.__tracklyM0Error=e.message;window.__tracklyM0Result='failed'}})()
+            """.formatted(JSONObject.quote(command), JSONObject.quote(command), JSONObject.quote(result)));
+        waitForResult(scenario, result);
+    }
+
     @Test
     public void localSignOutPrimeForRestart() throws Exception {
         Assume.assumeTrue("local-signout".equals(InstrumentationRegistry.getArguments().getString("storageProfile")));
         try (ActivityScenario<MainActivity> scenario = localDevelopmentApp("prime")) {
-            evaluate(scenario, """
-                (async()=>{try{
-                  window.__tracklyM0Phase='imports';
-                  if(navigator.onLine) throw new Error('QA requires Android connectivity disabled');
-                  const db=await import('http://localhost:3000/src/lib/time-tracker/offline-db.ts');
-                  const q=await import('http://localhost:3000/src/lib/time-tracker/offline-queue.ts');
-                  const logout=await import('http://localhost:3000/src/lib/time-tracker/offline-signout.ts');
-                  const cookie=await import('http://localhost:3000/src/lib/local-signout.ts');
-                  const scope={workspaceId:'__android_local_signout_qa',memberId:'__android_local_signout_qa'};
-                  window.__tracklyM0Phase='reset';await db.wipeOfflineDevice();cookie.clearLocalSignOutMarker();await db.activateOfflineScope(scope);
-                  window.__tracklyM0Phase='enqueue';
-                  await q.enqueueOfflineMutation(scope.workspaceId,scope.memberId,{type:'startTimer',optimisticId:'qa-signout',payload:{description:'QA synthetic work',projectId:'synthetic',taskId:null,tagIds:[],billable:false,startedAt:new Date().toISOString()}});
-                  window.__tracklyM0Phase='local-logout';await logout.completeDeviceSignOut({signOut:async()=>{throw new Error('Unexpected remote signout')},clearMemory:async()=>{}},'local');
-                  window.__tracklyM0Phase='read-final';
-                  const state=await db.readOfflineDeviceState();
-                  const items=await q.loadOfflineQueue(scope.workspaceId,scope.memberId);
-                  window.__tracklyM0Result=state.pendingServerSignOut&&state.signedOut&&cookie.hasLocalSignOutMarker(document.cookie)&&items.length===0?'primed':'failed';
-                }catch(e){window.__tracklyM0Error=e.message;window.__tracklyM0Result='failed'}})()
-                """);
-            waitForResult(scenario, "primed");
+            runOfflineFixture(scenario, "primeSignOut", "primed");
         }
     }
 
@@ -312,45 +305,21 @@ public class StorageCapabilityTest {
     public void localSignOutRemainsLockedAfterProcessDeath() throws Exception {
         Assume.assumeTrue("local-signout".equals(InstrumentationRegistry.getArguments().getString("storageProfile")));
         try (ActivityScenario<MainActivity> scenario = localDevelopmentApp("restore")) {
-            evaluate(scenario, """
-                (async()=>{try{
-                  if(navigator.onLine) throw new Error('QA requires Android connectivity disabled');
-                  const db=await import('http://localhost:3000/src/lib/time-tracker/offline-db.ts');
-                  const q=await import('http://localhost:3000/src/lib/time-tracker/offline-queue.ts');
-                  const logout=await import('http://localhost:3000/src/lib/time-tracker/offline-signout.ts');
-                  const cookie=await import('http://localhost:3000/src/lib/local-signout.ts');
-                  const scope={workspaceId:'__android_local_signout_qa',memberId:'__android_local_signout_qa'};
-                  const state=await db.readOfflineDeviceState();
-                  const items=await q.loadOfflineQueue(scope.workspaceId,scope.memberId);
-                  let blocked=false;try{await db.activateOfflineScope(scope,state.generation)}catch{blocked=true}
-                  if(!state.pendingServerSignOut||!cookie.hasLocalSignOutMarker(document.cookie)||items.length||!blocked)throw new Error('Local signout fence did not survive');
-                  const valid=await navigator.locks.request('trackly-pending-server-signout',async()=>{
-                    const pending=await db.readOfflineDeviceState();
-                    await db.acknowledgeServerSignOut(pending.generation);cookie.clearLocalSignOutMarker();
-                    const confirmed=await db.readOfflineDeviceState();
-                    return !cookie.hasLocalSignOutMarker(document.cookie)&&!confirmed.pendingServerSignOut&&confirmed.signedOut&&confirmed.generation!==pending.generation;
-                  });
-                  await db.wipeOfflineDevice();cookie.clearLocalSignOutMarker();
-                  window.__tracklyM0Result=valid?'restored':'failed';
-                }catch(e){window.__tracklyM0Error=e.message;window.__tracklyM0Result='failed'}})()
-                """);
-            waitForResult(scenario, "restored");
+            runOfflineFixture(scenario, "restoreSignOut", "restored");
         }
     }
 
     @Test
     public void actualQueuePrimeForRestart() throws Exception {
         try (ActivityScenario<MainActivity> scenario = localDevelopmentApp("prime")) {
-            evaluate(scenario, "(async()=>{try{const q=await import('http://localhost:3000/src/lib/time-tracker/offline-queue.ts');const db=await import('http://localhost:3000/src/lib/time-tracker/offline-db.ts');const scope={workspaceId:'__android_m1_qa',memberId:'__android_m1_qa'};await db.wipeOfflineScope(scope);await db.activateOfflineScope(scope);const payload={description:'M1 synthetic offline entry',projectId:'synthetic',taskId:null,tagIds:[],billable:false,startedAt:'2026-11-05T00:00:00.000Z',endedAt:'2026-11-05T01:00:00.000Z',durationSeconds:3600,notes:''};localStorage.setItem('offline-queue:__android_m1_qa:__android_m1_qa',JSON.stringify([{id:'c13460a7-205a-4c7f-8ebe-a614b2bab112',type:'createManualEntry',optimisticId:'qa-legacy',payload}]));await q.loadOfflineQueue(scope.workspaceId,scope.memberId);await q.enqueueOfflineMutation(scope.workspaceId,scope.memberId,{type:'createManualEntry',optimisticId:'qa-new',payload});const items=await q.loadOfflineQueue(scope.workspaceId,scope.memberId);window.__tracklyM0Result=items.length===2&&!localStorage.getItem('offline-queue:__android_m1_qa:__android_m1_qa')?'primed':'failed'}catch(e){window.__tracklyM0Error=e.message;window.__tracklyM0Result='failed'}})()");
-            waitForResult(scenario, "primed");
+            runOfflineFixture(scenario, "primeQueue", "primed");
         }
     }
 
     @Test
     public void actualQueueRestoresAfterProcessDeath() throws Exception {
         try (ActivityScenario<MainActivity> scenario = localDevelopmentApp("restore")) {
-            evaluate(scenario, "(async()=>{try{const q=await import('http://localhost:3000/src/lib/time-tracker/offline-queue.ts');const db=await import('http://localhost:3000/src/lib/time-tracker/offline-db.ts');const scope={workspaceId:'__android_m1_qa',memberId:'__android_m1_qa'};const items=await q.loadOfflineQueue(scope.workspaceId,scope.memberId);const valid=items.length===2&&items[0].id==='c13460a7-205a-4c7f-8ebe-a614b2bab112'&&items.every(i=>i.payload.description==='M1 synthetic offline entry'&&i.payload.durationSeconds===3600);await db.wipeOfflineScope(scope);window.__tracklyM0Result=valid?'restored':'failed'}catch(e){window.__tracklyM0Error=e.message;window.__tracklyM0Result='failed'}})()");
-            waitForResult(scenario, "restored");
+            runOfflineFixture(scenario, "restoreQueue", "restored");
         }
     }
 

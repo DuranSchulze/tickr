@@ -24,7 +24,11 @@ import {
 } from '../mailer'
 import type { SendEmailInput } from '../mailer'
 import { getHolidaysForRange } from '../holidays.server'
-import { reserveSend } from './resend-throttle.server'
+import {
+  deferResendUntil,
+  ensureResendThrottle,
+  waitForResendSlot,
+} from './resend-throttle.server'
 
 export function weeklyReportsEnabled() {
   return process.env.WEEKLY_REPORT_EMAILS_ENABLED === 'true'
@@ -282,12 +286,11 @@ async function processJob(job: Job, deadline: number): Promise<string> {
       await release(job, new Date(Date.now() + 300000), null)
       return 'deferred'
     }
-    const waitMs = await reserveSend()
-    if (waitMs === null) {
+    if (!(await waitForResendSlot())) {
       await release(job, new Date(Date.now() + 60000), 'provider_throttled')
       return 'deferred'
     }
-    if (waitMs > 0) await new Promise((resolve) => setTimeout(resolve, waitMs))
+
     target = await recipient(job)
     if (!target || target.email !== payload.to) {
       await finish(job, 'skipped', 'recipient_or_preference_changed')
@@ -333,9 +336,7 @@ async function processJob(job: Job, deadline: number): Promise<string> {
         const next = new Date(
           Date.now() + retryDelayMs(job.attempts, error.retryAfterSeconds),
         )
-        await db.execute(
-          sql`update weekly_report_throttle set next_allowed_at = greatest(next_allowed_at, ${next.toISOString()}::timestamptz) where id = 'resend'`,
-        )
+        await deferResendUntil(next)
         if (
           job.first_attempt_at &&
           retryAllowed(job.attempts, new Date(job.first_attempt_at), next)
@@ -368,9 +369,7 @@ export async function runWeeklyReports() {
   if (!weeklyReportsEnabled()) return { enabled: false }
   if (!process.env.RESEND_API_KEY)
     throw new Error('Weekly reports require RESEND_API_KEY')
-  await db.execute(
-    sql`insert into weekly_report_throttle (id) values ('resend') on conflict do nothing`,
-  )
+  await ensureResendThrottle()
   await db.execute(sql`update weekly_report_jobs set status = case when attempt_started_in_lease then 'uncertain' else 'pending' end,
     payload = case when attempt_started_in_lease then null else payload end,
     attachment_roster = case when attempt_started_in_lease then null else attachment_roster end,

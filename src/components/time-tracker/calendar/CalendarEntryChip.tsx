@@ -1,7 +1,7 @@
 import { memo } from 'react'
-import type { CalendarEntry } from '#/lib/server/tracker.server'
+import type { CalendarEntry } from '#/lib/time-tracker/calendar'
 import { getFormatterLiveTickMs } from '#/lib/time-tracker/useTimeFormat'
-import { useNowTick } from '#/components/time-tracker/dashboard/hooks/useNowTick'
+import { useNowTick } from '#/hooks/useNowTick'
 
 export const CalendarEntryChip = memo(function CalendarEntryChip({
   entry,

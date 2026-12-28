@@ -1,4 +1,5 @@
-import { departmentChartColors, formatDuration } from './DepartmentChartUtils'
+import { formatDuration } from '#/lib/time-tracker/store'
+import { departmentChartColors } from './DepartmentChartUtils'
 import { DepartmentSectionFrame } from './DepartmentSectionFrame'
 
 function formatDateLabel(dateKey: string): string {

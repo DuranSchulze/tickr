@@ -1,9 +1,9 @@
+import { isAuthorizedCronRequest } from '#/lib/server/cron-request.server'
 import { createFileRoute } from '@tanstack/react-router'
 import { runWeeklyReports } from '#/lib/server/tracker/weekly-reports.server'
 
 export async function handleWeeklyReportsCron(request: Request) {
-  const secret = process.env.CRON_SECRET
-  if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
+  if (!isAuthorizedCronRequest(request)) {
     return new Response('Unauthorized', { status: 401 })
   }
   try {

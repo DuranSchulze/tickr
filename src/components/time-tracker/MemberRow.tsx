@@ -1,3 +1,4 @@
+import { NativeSelect } from '#/components/ui/native-select'
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useRouter } from '@tanstack/react-router'
 import {
@@ -40,8 +41,7 @@ import {
 } from '#/lib/time-tracker/billing'
 import { formatHours } from '#/lib/time-tracker/store'
 import { MemberExportDialog } from '#/components/time-tracker/shared/MemberExportDialog'
-import type { TrackerState } from '#/lib/time-tracker/types'
-import type { MemberStat } from './MembersTable'
+import type { TrackerState, MemberStat } from '#/lib/time-tracker/types'
 import { MemberAnalyticsRow } from './MemberAnalyticsRow'
 import { useMemberRow } from './useMemberRow'
 import { canAssignRoleLevel } from '#/lib/rbac/authorization'
@@ -49,10 +49,9 @@ import { canAssignRoleLevel } from '#/lib/rbac/authorization'
 type Member = TrackerState['members'][number]
 
 const STATUS_STYLES: Record<string, string> = {
-  ACTIVE: 'bg-primary/15 text-primary',
-  INVITED:
-    'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
-  DISABLED: 'bg-destructive/15 text-destructive',
+  ACTIVE: 'bg-success/10 text-success',
+  INVITED: 'bg-warning/10 text-warning',
+  DISABLED: 'bg-destructive/10 text-destructive',
 }
 
 function todayKey(timeZone?: string) {
@@ -77,8 +76,7 @@ const RATE_SOURCE_LABELS: Record<RateSource, string> = {
 }
 
 const CLIENT_STATUS_BADGES: Record<string, string> = {
-  SUSPENDED:
-    'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300',
+  SUSPENDED: 'bg-warning/10 text-warning',
   INACTIVE: 'bg-muted text-smoke',
 }
 
@@ -497,7 +495,7 @@ export const MemberRow = memo(function MemberRow({
         {/* Role — inline editable for canManage */}
         <TableCell className="overflow-hidden px-5 py-4 align-middle">
           {editingField === 'role' && canManage ? (
-            <select
+            <NativeSelect
               value={roleId}
               onChange={(e) => {
                 const newRoleId = e.target.value
@@ -507,7 +505,8 @@ export const MemberRow = memo(function MemberRow({
               }}
               onBlur={() => setEditingField(null)}
               disabled={pending}
-              className="h-8 w-full rounded border border-stone bg-eggshell px-2 text-xs text-foreground outline-none focus:border-primary"
+              containerClassName="w-full"
+              className="h-control text-xs"
             >
               <option value="">No role</option>
               {assignableRoles.map((r) => (
@@ -515,7 +514,7 @@ export const MemberRow = memo(function MemberRow({
                   {r.name}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           ) : (
             <button
               type="button"
@@ -542,7 +541,7 @@ export const MemberRow = memo(function MemberRow({
         {/* Department — inline editable for canManage */}
         <TableCell className="overflow-hidden px-5 py-4 align-middle">
           {editingField === 'dept' && canManage ? (
-            <select
+            <NativeSelect
               value={deptId}
               onChange={(e) => {
                 const newDeptId = e.target.value
@@ -561,7 +560,8 @@ export const MemberRow = memo(function MemberRow({
               }}
               onBlur={() => setEditingField(null)}
               disabled={pending}
-              className="h-8 w-full rounded border border-stone bg-eggshell px-2 text-xs text-foreground outline-none focus:border-primary"
+              containerClassName="w-full"
+              className="h-control text-xs"
             >
               <option value="">Unassigned</option>
               {manageableDepartments.map((d) => (
@@ -569,7 +569,7 @@ export const MemberRow = memo(function MemberRow({
                   {d.name}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           ) : (
             <button
               type="button"

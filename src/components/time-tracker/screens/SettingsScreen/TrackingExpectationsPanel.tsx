@@ -1,10 +1,11 @@
+import { dateKeyInTimeZone } from '#/lib/time-tracker/dates'
 import { useMemo, useState } from 'react'
 import { useRouter } from '@tanstack/react-router'
 import { CalendarRange, Minus, Plus, Target } from 'lucide-react'
 import { updateWorkspaceSettingsFn } from '#/lib/server/tracker'
 import type { Workspace } from '#/lib/time-tracker/types'
 import { buildPayrollPeriods } from '#/lib/time-tracker/payroll-periods'
-import { dateKeyInTimeZone } from '#/lib/time-tracker/timesheet'
+
 import { toast } from '#/lib/toast'
 import { cn } from '#/lib/utils'
 
@@ -141,7 +142,7 @@ export function TrackingExpectationsPanel({
                 onClick={() => stepHours(-0.5)}
                 disabled={pending}
                 aria-label="Decrease expected hours by half an hour"
-                className="grid size-9 shrink-0 place-items-center rounded-lg border border-stone text-foreground hover:bg-accent disabled:opacity-50"
+                className="grid size-control shrink-0 place-items-center rounded-lg border border-stone text-foreground hover:bg-accent disabled:opacity-50"
               >
                 <Minus className="size-4" aria-hidden="true" />
               </button>
@@ -155,7 +156,7 @@ export function TrackingExpectationsPanel({
                 aria-invalid={!hoursValid}
                 aria-describedby="expected-hours-hint"
                 className={cn(
-                  'h-9 w-20 rounded-lg border bg-eggshell px-3 text-center text-sm text-foreground outline-none focus:border-primary',
+                  'h-control w-20 rounded-lg border bg-eggshell px-3 text-center text-sm text-foreground outline-none focus:border-primary',
                   hoursValid ? 'border-stone' : 'border-destructive',
                 )}
               />
@@ -164,7 +165,7 @@ export function TrackingExpectationsPanel({
                 onClick={() => stepHours(0.5)}
                 disabled={pending}
                 aria-label="Increase expected hours by half an hour"
-                className="grid size-9 shrink-0 place-items-center rounded-lg border border-stone text-foreground hover:bg-accent disabled:opacity-50"
+                className="grid size-control shrink-0 place-items-center rounded-lg border border-stone text-foreground hover:bg-accent disabled:opacity-50"
               >
                 <Plus className="size-4" aria-hidden="true" />
               </button>
@@ -246,7 +247,7 @@ export function TrackingExpectationsPanel({
                       disabled={pending}
                       aria-pressed={selected}
                       className={cn(
-                        'h-8 rounded-md border text-xs font-semibold transition-colors disabled:opacity-50',
+                        'h-control rounded-md border text-xs font-semibold transition-colors disabled:opacity-50',
                         selected
                           ? 'border-primary bg-primary-action text-primary-action-foreground'
                           : 'border-stone bg-eggshell text-smoke hover:bg-accent',
@@ -303,7 +304,7 @@ export function TrackingExpectationsPanel({
                         ? 'bg-primary/10 text-primary'
                         : period.closed
                           ? 'bg-muted text-smoke'
-                          : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+                          : 'bg-success/10 text-success',
                     )}
                   >
                     {isCurrent ? 'Current' : period.closed ? 'Closed' : 'Open'}
@@ -318,7 +319,7 @@ export function TrackingExpectationsPanel({
           <button
             type="submit"
             disabled={!canSave}
-            className="h-9 rounded-lg bg-primary-action px-4 text-sm font-bold text-primary-action-foreground transition-colors disabled:bg-muted disabled:text-smoke"
+            className="h-control rounded-lg bg-primary-action px-4 text-sm font-bold text-primary-action-foreground transition-colors disabled:bg-muted disabled:text-smoke"
           >
             {pending ? 'Saving…' : 'Save'}
           </button>
@@ -326,7 +327,7 @@ export function TrackingExpectationsPanel({
             type="button"
             onClick={resetForm}
             disabled={pending || (!dirty && hoursValid)}
-            className="h-9 rounded-lg border border-stone px-4 text-sm font-semibold text-foreground hover:bg-accent disabled:opacity-50"
+            className="h-control rounded-lg border border-stone px-4 text-sm font-semibold text-foreground hover:bg-accent disabled:opacity-50"
           >
             Reset
           </button>

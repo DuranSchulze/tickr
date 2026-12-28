@@ -2,7 +2,7 @@ import { DAILY_STATUS_LABELS } from './daily-report'
 import type { DailyStatus } from './daily-report'
 import type { DailyReportFormat, DailyReportScope } from './daily-report-link'
 import { formatTimesheetDuration } from './timesheet'
-import { safeSpreadsheetText } from './timesheet-export'
+import { safeSpreadsheetText } from './export-utils'
 
 /** Everything a daily report file shows, already in workspace-local labels. */
 export type DailyReportDataset = {

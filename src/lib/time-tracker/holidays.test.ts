@@ -4,6 +4,8 @@ import {
   buildReportDays,
   describeDay,
   filterHolidaysInRange,
+  holidayBadgeLabel,
+  holidayTitle,
   mergeHolidays,
   parseNagerHolidays,
   weekdayName,
@@ -209,5 +211,14 @@ describe('buildReportDays', () => {
       'Saturday',
       'Sunday',
     ])
+  })
+})
+
+describe('holiday badge labels', () => {
+  it('names API holidays and avoids repeating the generic name', () => {
+    expect(holidayBadgeLabel('Christmas Day')).toBe('Holiday · Christmas Day')
+    expect(holidayTitle('Christmas Day')).toBe('Holiday: Christmas Day')
+    expect(holidayBadgeLabel('Holiday')).toBe('Holiday')
+    expect(holidayTitle('Holiday')).toBe('Holiday')
   })
 })

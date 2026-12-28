@@ -1,8 +1,9 @@
+import { dateTimeLocalValue } from '#/lib/time-tracker/dates'
 import { useMemo, useState } from 'react'
 import { useRouter } from '@tanstack/react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { notifyTracker } from '#/lib/time-tracker/notifications'
-import { dateTimeLocalValue } from '#/lib/time-tracker/store'
+
 import {
   editQueuedEntry,
   enqueueOfflineMutation,
@@ -13,8 +14,12 @@ import { captureDeviceLocation } from '#/lib/time-tracker/device-location'
 import { reportOfflineSaveFailure } from '#/lib/time-tracker/offline-alerts'
 import { upsertTrackerStateEntry } from '#/lib/time-tracker/query-keys'
 import type { TimeEntry, TrackerState } from '#/lib/time-tracker/types'
-import { calculateManualSeconds, emptyDraft, toEntryPayload } from '../utils'
-import type { DraftEntry } from '../utils'
+import {
+  calculateManualSeconds,
+  emptyDraft,
+  toEntryPayload,
+} from '#/lib/time-tracker/entry-draft'
+import type { DraftEntry } from '#/lib/time-tracker/entry-draft'
 import type { useTrackerMutations } from './useTrackerMutations'
 
 export function useDraftAndEdit({

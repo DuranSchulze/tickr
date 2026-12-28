@@ -255,7 +255,7 @@ function StatusNotice({
 }) {
   const toneClass =
     tone === 'warn'
-      ? 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200'
+      ? 'border-warning/30 bg-warning/10 text-warning'
       : 'border-stone bg-warm-taupe text-graphite'
   return (
     <div

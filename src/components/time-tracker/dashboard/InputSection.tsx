@@ -5,7 +5,7 @@ import type { SearchableItem } from '#/components/ui/searchable-create-popover'
 import type { Client, Project, TimeEntry } from '#/lib/time-tracker/types'
 import { ManualEntryPanel } from './ManualEntryPanel'
 import { TimerPanel } from './TimerPanel'
-import type { DraftEntry } from './utils'
+import type { DraftEntry } from '#/lib/time-tracker/entry-draft'
 import type { CreateProjectTask } from '../pickers/ClientProjectPicker'
 import type { EntryLocationCaptureStatus } from '#/lib/time-tracker/device-location'
 
@@ -43,8 +43,7 @@ export function InputSection({
   setDraft,
   onAddManual,
   // shared
-  onCreateClient,
-  onCreateProject,
+
   onCreateTask,
   onDeleteTask,
   onCreateTag,
@@ -91,12 +90,7 @@ export function InputSection({
   draft: DraftEntry
   setDraft: (draft: DraftEntry) => void
   onAddManual: () => void
-  onCreateClient: (name: string) => Promise<void>
-  onCreateProject: (
-    name: string,
-    color: string,
-    clientId: string,
-  ) => Promise<void>
+
   onCreateTask: CreateProjectTask
   onDeleteTask: (id: string) => Promise<void>
   onCreateTag: (name: string, color: string) => Promise<void>
@@ -131,7 +125,7 @@ export function InputSection({
   )
 
   const modeTabClass = (selected: boolean, disabled = false) =>
-    `inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+    `inline-flex h-control items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
       disabled
         ? 'cursor-not-allowed text-smoke/50'
         : selected
@@ -239,8 +233,6 @@ export function InputSection({
                 projects={projects}
                 projectTasks={projectTasks}
                 tags={tags}
-                onCreateClient={onCreateClient}
-                onCreateProject={onCreateProject}
                 onCreateTask={onCreateTask}
                 onDeleteTask={onDeleteTask}
                 onCreateTag={onCreateTag}

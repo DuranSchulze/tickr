@@ -1,3 +1,9 @@
+import { usePickerSearch } from '#/components/ui/usePickerSearch'
+import {
+  filterPopoverClass,
+  filterListClass,
+  PickerSearch,
+} from '#/components/ui/picker-styles'
 import { useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
@@ -112,8 +118,6 @@ export function ClientProjectPicker({
   compact = false,
   wrap = false,
 }: Props) {
-  const [open, setOpen] = useState(false)
-  const [search, setSearch] = useState('')
   const [addingTaskFor, setAddingTaskFor] = useState<string | null>(null)
   const [newTaskName, setNewTaskName] = useState('')
   const [submittingTask, setSubmittingTask] = useState(false)
@@ -126,11 +130,12 @@ export function ClientProjectPicker({
   const [suspendedNoticeClient, setSuspendedNoticeClient] =
     useState<ClientItem | null>(null)
 
-  // Delete confirmation
   const [deleteTarget, setDeleteTarget] = useState<ProjectTaskItem | null>(null)
   const [deletingTask, setDeletingTask] = useState(false)
 
-  const inputRef = useRef<HTMLInputElement>(null)
+  const canHover = useCanHover()
+  const { open, setPickerOpen, search, setSearch, inputRef, focusSearch } =
+    usePickerSearch(canHover)
   const newTaskInputRef = useRef<HTMLInputElement>(null)
 
   function seedCollapsedProjects() {
@@ -138,12 +143,9 @@ export function ClientProjectPicker({
   }
 
   function handleOpenChange(nextOpen: boolean) {
-    if (nextOpen) {
-      seedCollapsedProjects()
-      setOpen(true)
-    } else {
-      setOpen(false)
-      setSearch('')
+    setPickerOpen(nextOpen)
+    if (nextOpen) seedCollapsedProjects()
+    else {
       setAddingTaskFor(null)
       setNewTaskName('')
     }
@@ -163,7 +165,6 @@ export function ClientProjectPicker({
   )
 
   const hasSelection = !!clientId && !!projectId && !!selectedProject
-  const canHover = useCanHover()
   // Touch devices can't hover, so show more of the label by wrapping it instead
   // of truncating to a single unreadable line.
   const wrapLabel = !compact && !bare && (wrap || !canHover)
@@ -300,7 +301,7 @@ export function ClientProjectPicker({
   ) {
     const nextClient = clients.find((client) => client.id === nextClientId)
     onChange(nextClientId, nextProjectId, nextTaskId)
-    setOpen(false)
+    handleOpenChange(false)
     if (nextClient?.clientStatus === 'SUSPENDED') {
       setSuspendedNoticeClient(nextClient)
     }
@@ -321,7 +322,7 @@ export function ClientProjectPicker({
       const selection = getCreatedTaskSelection(projects, created)
       if (selection) {
         onChange(selection.clientId, selection.projectId, selection.taskId)
-        setOpen(false)
+        handleOpenChange(false)
       }
       setAddingTaskFor(null)
       setNewTaskName('')
@@ -351,7 +352,6 @@ export function ClientProjectPicker({
         open={open}
         onOpenChange={disabled ? undefined : handleOpenChange}
       >
-        {/* Trigger */}
         <div className={cn('group relative min-w-0 w-full', bare && 'h-full')}>
           <PopoverTrigger asChild>
             <button
@@ -359,12 +359,12 @@ export function ClientProjectPicker({
               disabled={disabled}
               className={
                 compact
-                  ? 'flex h-9 w-full min-w-0 items-center justify-start overflow-hidden rounded-full px-1.5 py-0.5 text-xs font-medium text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:text-smoke'
+                  ? 'flex h-control w-full min-w-0 items-center justify-start overflow-hidden rounded-full px-1.5 py-0.5 text-xs font-medium text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:text-smoke'
                   : bare
                     ? 'flex h-full w-full items-center gap-2 px-3 text-sm font-semibold text-foreground transition-colors hover:bg-accent/50 disabled:cursor-not-allowed disabled:text-smoke'
                     : wrapLabel
-                      ? 'flex min-h-10 w-full items-center gap-2 rounded-md border border-stone bg-eggshell px-3 py-2 text-sm font-semibold text-foreground transition-colors hover:border-stone/80 disabled:cursor-not-allowed disabled:bg-warm-taupe disabled:text-smoke'
-                      : 'flex h-10 w-full items-center gap-2 rounded-md border border-stone bg-eggshell px-3 text-sm font-semibold text-foreground transition-colors hover:border-stone/80 disabled:cursor-not-allowed disabled:bg-warm-taupe disabled:text-smoke'
+                      ? 'flex min-h-control w-full items-center gap-2 rounded-md border border-stone bg-eggshell px-3 py-2 text-sm font-semibold text-foreground transition-colors hover:border-stone/80 disabled:cursor-not-allowed disabled:bg-warm-taupe disabled:text-smoke'
+                      : 'flex h-control w-full items-center gap-2 rounded-md border border-stone bg-eggshell px-3 text-sm font-semibold text-foreground transition-colors hover:border-stone/80 disabled:cursor-not-allowed disabled:bg-warm-taupe disabled:text-smoke'
               }
             >
               <span
@@ -390,7 +390,7 @@ export function ClientProjectPicker({
                         {selectionLabel}
                       </span>
                       {selectedClient?.clientStatus === 'SUSPENDED' && (
-                        <span className="ml-1 shrink-0 rounded bg-amber-500/10 px-1 text-[10px] font-bold uppercase tracking-wide text-amber-700">
+                        <span className="ml-1 shrink-0 rounded bg-warning/10 px-1 text-[10px] font-bold uppercase tracking-wide text-warning">
                           Suspended
                         </span>
                       )}
@@ -401,7 +401,7 @@ export function ClientProjectPicker({
                         <>
                           {selectedClient.name}
                           {selectedClient.clientStatus === 'SUSPENDED' && (
-                            <span className="ml-1 rounded bg-amber-500/10 px-1 text-[10px] font-bold uppercase tracking-wide text-amber-700">
+                            <span className="ml-1 rounded bg-warning/10 px-1 text-[10px] font-bold uppercase tracking-wide text-warning">
                               Suspended
                             </span>
                           )}
@@ -435,7 +435,7 @@ export function ClientProjectPicker({
                               {selectedClient.name}
                             </span>
                             {selectedClient.clientStatus === 'SUSPENDED' && (
-                              <span className="ml-1 shrink-0 rounded bg-amber-500/10 px-1 text-[10px] font-bold uppercase tracking-wide text-amber-700">
+                              <span className="ml-1 shrink-0 rounded bg-warning/10 px-1 text-[10px] font-bold uppercase tracking-wide text-warning">
                                 Suspended
                               </span>
                             )}
@@ -492,32 +492,21 @@ export function ClientProjectPicker({
             </button>
           )}
         </div>
-
-        {/* Dropdown */}
         <PopoverContent
           align="start"
           sideOffset={4}
           collisionPadding={12}
-          onOpenAutoFocus={(e) => {
-            e.preventDefault()
-            if (canHover) inputRef.current?.focus()
-          }}
-          className="max-h-[min(var(--radix-popover-content-available-height),calc(100dvh-1rem))] w-[min(24rem,calc(100vw-1rem))] gap-0 overflow-hidden rounded-xl border border-stone bg-eggshell p-0 shadow-[var(--shadow-whisper)]"
+          onOpenAutoFocus={focusSearch}
+          className={filterPopoverClass}
         >
-          {/* Search */}
-          <div className="border-b border-stone p-2">
-            <input
-              ref={inputRef}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search clients, projects or tasks…"
-              aria-label="Search clients, projects or tasks"
-              className="h-10 w-full scroll-mt-24 rounded-md border border-stone bg-eggshell px-3 text-sm text-foreground outline-none focus:border-primary sm:h-8"
-            />
-          </div>
-
-          {/* Results */}
-          <div className="max-h-[22rem] min-h-0 flex-1 overflow-y-auto overscroll-contain py-1 [touch-action:pan-y] [-webkit-overflow-scrolling:touch]">
+          <PickerSearch
+            ref={inputRef}
+            value={search}
+            onChange={setSearch}
+            placeholder="Search clients, projects or tasks…"
+            ariaLabel="Search clients, projects or tasks"
+          />
+          <div className={filterListClass}>
             {hasSelection && (
               <p className="mx-2 mb-1 rounded-md bg-warm-taupe px-2 py-1.5 text-xs [overflow-wrap:anywhere]">
                 <span className="font-semibold">Selected: </span>
@@ -530,7 +519,6 @@ export function ClientProjectPicker({
               </p>
             ) : (
               rows.map((row, i) => {
-                // ── Client header ──
                 if (row.kind === 'client') {
                   const cCollapsed = collapsedClients.has(row.client.id)
                   return (
@@ -554,7 +542,7 @@ export function ClientProjectPicker({
                         {row.client.name}
                       </span>
                       {row.client.clientStatus === 'SUSPENDED' && (
-                        <span className="shrink-0 rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">
+                        <span className="shrink-0 rounded bg-warning/10 px-1.5 py-0.5 text-[10px] font-bold text-warning">
                           Suspended
                         </span>
                       )}
@@ -562,7 +550,6 @@ export function ClientProjectPicker({
                   )
                 }
 
-                // ── Project row ──
                 if (row.kind === 'project') {
                   const pCollapsed = collapsedProjects.has(row.project.id)
                   const pActive = row.project.id === projectId && !taskId
@@ -596,8 +583,6 @@ export function ClientProjectPicker({
                       ) : (
                         <span className="w-5 shrink-0" />
                       )}
-
-                      {/* Select project */}
                       <button
                         type="button"
                         onClick={() =>
@@ -641,7 +626,6 @@ export function ClientProjectPicker({
                   )
                 }
 
-                // ── Task row ──
                 if (row.kind === 'task') {
                   const tActive = row.task.id === taskId
                   return (
@@ -693,7 +677,6 @@ export function ClientProjectPicker({
                   )
                 }
 
-                // ── Inline add-task input ──
                 {
                   const isAdding = addingTaskFor === row.project.id
                   if (isAdding) {
@@ -751,8 +734,6 @@ export function ClientProjectPicker({
           </div>
         </PopoverContent>
       </Popover>
-
-      {/* Delete confirmation dialog */}
       <Dialog
         open={!!deleteTarget}
         onOpenChange={(o) => {
@@ -798,7 +779,7 @@ export function ClientProjectPicker({
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <AlertTriangle className="size-5 text-amber-600" />
+              <AlertTriangle className="size-5 text-warning" />
               Client suspended
             </DialogTitle>
             <DialogDescription>

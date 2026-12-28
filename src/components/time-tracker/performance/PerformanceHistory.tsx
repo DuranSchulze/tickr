@@ -126,8 +126,7 @@ export const PerformanceHistory = memo(function ({
               </>
             ) : delta > 0 ? (
               <>
-                <ArrowUpRight className="size-4 text-emerald-600" /> +{delta}{' '}
-                pts
+                <ArrowUpRight className="size-4 text-success" /> +{delta} pts
               </>
             ) : delta < 0 ? (
               <>

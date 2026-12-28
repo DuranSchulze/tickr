@@ -75,7 +75,7 @@ function DailyOverview({ data }: { data: Overview }) {
           <div className="mb-4 flex items-center justify-between gap-3 text-xs text-graphite">
             <span className="font-medium">Daily schedule</span>
             <span
-              className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium ${data.active ? 'border-stone bg-eggshell' : 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-300'}`}
+              className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium ${data.active ? 'border-stone bg-eggshell' : 'border-warning/30 bg-warning/10 text-warning'}`}
             >
               {data.active ? 'Active' : 'Not active yet'}
             </span>

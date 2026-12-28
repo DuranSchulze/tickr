@@ -1,7 +1,7 @@
 import '@tanstack/react-start/server-only'
 import { and, asc, eq, gt, or } from 'drizzle-orm'
 import type { z } from 'zod'
-import type { projectTasksPageSchema } from './project-detail'
+import type { projectTasksPageSchema } from './detail-schemas'
 import { db } from '#/db'
 import { clients, projects, projectTasks } from '#/db/schema'
 import { requireWorkspaceAccess } from '../../workspace-access.server'

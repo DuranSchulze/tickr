@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react'
 import type {
   CalendarEntriesPayload,
   CalendarEntry,
-} from '#/lib/server/tracker.server'
+} from '#/lib/time-tracker/calendar'
 import type { DepartmentMemberActivitySummary } from '#/lib/server/tracker/department-dashboard.server'
-import { DepartmentMemberActivitySheet } from '#/components/time-tracker/analytics/department/DepartmentMemberActivitySheet'
+import { DepartmentMemberActivitySheet } from '#/components/time-tracker/shared/DepartmentMemberActivitySheet'
 import { CalendarDayCell } from './CalendarDayCell'
 import { useHolidays } from '#/components/time-tracker/dashboard/hooks/useHolidays'
 import {

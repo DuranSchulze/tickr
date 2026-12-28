@@ -258,7 +258,7 @@ function ProjectClientFields({
                 type="button"
                 disabled={newClientPending}
                 onClick={() => void onCreateClient()}
-                className="h-11 rounded-full bg-primary-action px-4 text-sm font-bold text-primary-action-foreground disabled:opacity-50"
+                className="h-control rounded-full bg-primary-action px-4 text-sm font-bold text-primary-action-foreground disabled:opacity-50"
               >
                 {newClientPending ? '…' : 'Add'}
               </button>
@@ -267,7 +267,7 @@ function ProjectClientFields({
                 onClick={() =>
                   dispatch({ addingClient: false, newClientName: '' })
                 }
-                className="h-11 rounded-full border border-stone bg-eggshell px-4 text-sm font-semibold text-smoke hover:bg-accent"
+                className="h-control rounded-full border border-stone bg-eggshell px-4 text-sm font-semibold text-smoke hover:bg-accent"
               >
                 Cancel
               </button>

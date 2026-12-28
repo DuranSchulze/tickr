@@ -1,3 +1,5 @@
+import { getLocalDateKey } from '#/lib/time-tracker/dates'
+
 import type { TimeEntry } from '#/lib/time-tracker/types'
 import { classifyEntryTimingIssue } from '#/lib/time-tracker/entry-timing'
 
@@ -83,10 +85,6 @@ function formatDayLabel(dateKey: string): string {
   return date.toLocaleDateString(undefined, opts)
 }
 
-function toDateKey(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-}
-
 function startOfDay(date: Date): Date {
   const next = new Date(date)
   next.setHours(0, 0, 0, 0)
@@ -103,7 +101,7 @@ function getEntryDisplayDateKeys(
   entry: TimeEntry,
   range?: { start: Date; end: Date },
 ): string[] {
-  if (!range) return [toDateKey(new Date(entry.startedAt))]
+  if (!range) return [getLocalDateKey(new Date(entry.startedAt))]
 
   const entryStart = new Date(entry.startedAt)
   const entryEnd = entry.endedAt ? new Date(entry.endedAt) : new Date()
@@ -113,10 +111,10 @@ function getEntryDisplayDateKeys(
   const keys: string[] = []
 
   for (let cursor = start; cursor <= end; cursor = addDays(cursor, 1)) {
-    keys.push(toDateKey(cursor))
+    keys.push(getLocalDateKey(cursor))
   }
 
-  return keys.length > 0 ? keys : [toDateKey(entryStart)]
+  return keys.length > 0 ? keys : [getLocalDateKey(entryStart)]
 }
 
 // The running entry is excluded from day grouping (it is pinned as its own
@@ -128,7 +126,7 @@ export function withActiveEntryDayGroup(
   activeEntry: TimeEntry | null | undefined,
 ): DayGroup[] {
   if (!activeEntry) return groups
-  const dateKey = toDateKey(new Date(activeEntry.startedAt))
+  const dateKey = getLocalDateKey(new Date(activeEntry.startedAt))
   if (groups.some((group) => group.dateKey === dateKey)) return groups
   const group: DayGroup = {
     dateKey,

@@ -47,9 +47,9 @@ export function MemberActivityMap({
         </div>
         <div className="flex w-full flex-col items-start gap-2 sm:w-auto sm:shrink-0 sm:items-end">
           <div className="flex flex-wrap justify-start gap-x-3 gap-y-1 text-xs font-medium sm:justify-end">
-            <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+            <span className="inline-flex items-center gap-1.5 text-success">
               <span
-                className="size-2 rounded-full bg-emerald-500"
+                className="size-2 rounded-full bg-success"
                 aria-hidden="true"
               />
               {runningLocatedCount} with running timers
@@ -71,7 +71,7 @@ export function MemberActivityMap({
               }}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-stone bg-eggshell px-3 text-xs font-bold text-foreground no-underline transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+              className="inline-flex h-control items-center justify-center gap-1.5 rounded-full border border-stone bg-eggshell px-3 text-xs font-bold text-foreground no-underline transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             >
               View maps full screen
               <ExternalLink className="size-3.5" aria-hidden="true" />
@@ -236,7 +236,7 @@ export function MemberLocationMap({
                 onClick={() => onSelectMember?.(member)}
                 className={`relative flex size-9 items-center justify-center rounded-full border-2 bg-eggshell text-[10px] font-bold shadow-[var(--shadow-whisper)] transition-transform hover:scale-110 ${
                   isTimerRunning
-                    ? 'border-emerald-500 text-emerald-700 ring-4 ring-emerald-500/20 dark:text-emerald-300'
+                    ? 'border-success text-success ring-4 ring-success/20'
                     : 'border-muted-foreground/50 text-smoke'
                 }`}
                 title={`${onSelectMember ? 'View activity for' : 'View'} ${member.name} · ${timerStatus}`}
@@ -253,7 +253,7 @@ export function MemberLocationMap({
                 )}
                 <span
                   className={`absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-card ${
-                    isTimerRunning ? 'bg-emerald-500' : 'bg-smoke/50'
+                    isTimerRunning ? 'bg-success' : 'bg-smoke/50'
                   }`}
                   aria-hidden="true"
                 />
@@ -264,7 +264,7 @@ export function MemberLocationMap({
                 <div className="flex items-center gap-2">
                   <span
                     className={`size-2 shrink-0 rounded-full ${
-                      isTimerRunning ? 'bg-emerald-500' : 'bg-smoke/50'
+                      isTimerRunning ? 'bg-success' : 'bg-smoke/50'
                     }`}
                     aria-hidden="true"
                   />

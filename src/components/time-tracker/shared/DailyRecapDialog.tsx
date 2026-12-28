@@ -86,10 +86,10 @@ function RecapBody({ recap }: { recap: Recap }) {
       : 100
   const tone =
     recap.status === 'MET'
-      ? 'bg-emerald-500'
+      ? 'bg-success'
       : recap.status === 'LEAVE'
         ? 'bg-violet-500'
-        : 'bg-amber-500'
+        : 'bg-warning'
   return (
     <div className="space-y-4">
       <div>
@@ -150,7 +150,7 @@ function RecapBody({ recap }: { recap: Recap }) {
         </ul>
       )}
       {recap.runningCount > 0 && (
-        <p className="m-0 flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-xs leading-5 text-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+        <p className="m-0 flex items-start gap-2 rounded-xl bg-warning/10 px-3 py-2.5 text-xs leading-5 text-warning">
           <AlarmClock className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
           A timer from that day is still running and is not counted until you
           stop it.
@@ -284,7 +284,7 @@ export function DailyRecapDialog({
           <RecapBody recap={recap} />
 
           {recap.needsAnswer && (
-            <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3.5 text-amber-900 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200">
+            <div className="rounded-xl border border-warning/30 bg-warning/10 px-4 py-3.5 text-warning">
               <p className="m-0 text-sm font-semibold">
                 Were you on leave on {day}?
               </p>

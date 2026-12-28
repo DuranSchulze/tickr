@@ -1,4 +1,4 @@
-import { addDateKeyDays, isValidDateKey } from './timesheet'
+import { addDateKeyDays, isValidDateKey } from './dates'
 
 /**
  * Holiday recognition shared by the tracker UI and report exports (TIM-24).
@@ -126,6 +126,23 @@ const WEEKDAY_NAMES = [
 /** "Monday" … "Sunday" for a YYYY-MM-DD key, independent of timezone. */
 export function weekdayName(dateKey: string): string {
   return WEEKDAY_NAMES[new Date(`${dateKey}T00:00:00.000Z`).getUTCDay()]
+}
+
+/**
+ * Short in-app badge text: "Holiday · <name>", or just "Holiday" for env-only
+ * dates that have no name (avoids "Holiday · Holiday").
+ */
+export function holidayBadgeLabel(holidayName: string): string {
+  return holidayName === GENERIC_HOLIDAY_NAME
+    ? 'Holiday'
+    : `Holiday · ${holidayName}`
+}
+
+/** Tooltip / accessible text: "Holiday: <name>", or "Holiday" when unnamed. */
+export function holidayTitle(holidayName: string): string {
+  return holidayName === GENERIC_HOLIDAY_NAME
+    ? 'Holiday'
+    : `Holiday: ${holidayName}`
 }
 
 /**

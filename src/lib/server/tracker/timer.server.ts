@@ -12,6 +12,7 @@ import {
   entryRollupTarget,
   safeRefreshAnalyticsRollups,
 } from './analytics-rollups.server'
+import { safeRefreshLeaderboardForEntries } from './leaderboard-rollups.server'
 import type {
   entryIdSchema,
   startTimerSchema,
@@ -397,9 +398,9 @@ export async function stopTimerFor(
   let finalTags: Array<{ tagId: string }>
 
   if (hasOverrides) {
-    // neon-http uses the HTTP driver which does not support interactive transactions.
-    // Run the writes as sequential HTTP queries instead. The entry update happens
-    // first so the stop timestamp is persisted even if the tag writes fail.
+    // No interactive transaction here (the neon-http driver can't run one). The
+    // entry update runs first so the stop timestamp persists even if the tag
+    // writes fail.
     const [updated] = await db
       .update(timeEntries)
       .set({
@@ -466,6 +467,7 @@ export async function stopTimerFor(
   }
 
   await safeRefreshAnalyticsRollups([entryRollupTarget(updatedEntry)])
+  await safeRefreshLeaderboardForEntries([updatedEntry])
 
   return serializeTimeEntry(updatedEntry, finalTags)
 }
@@ -527,6 +529,7 @@ export async function duplicateEntry(data: z.infer<typeof entryIdSchema>) {
   }
 
   await safeRefreshAnalyticsRollups([entryRollupTarget(newEntry)])
+  await safeRefreshLeaderboardForEntries([newEntry])
 
   const newTags = entryTags.length
     ? entryTags.map((t) => ({ tagId: t.tagId }))

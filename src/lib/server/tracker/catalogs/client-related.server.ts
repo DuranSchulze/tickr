@@ -1,7 +1,7 @@
 import '@tanstack/react-start/server-only'
 import { and, asc, eq, exists, gt, or, sql } from 'drizzle-orm'
 import type { z } from 'zod'
-import type { clientRelatedSchema } from './client-related'
+import type { clientRelatedSchema } from './detail-schemas'
 import { db } from '#/db'
 import {
   clients,

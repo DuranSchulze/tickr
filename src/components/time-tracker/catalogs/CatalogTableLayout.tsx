@@ -1,3 +1,4 @@
+import { NativeSelect } from '#/components/ui/native-select'
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { ArrowLeft, Check, Plus, Search, X } from 'lucide-react'
@@ -28,8 +29,6 @@ import {
 } from '#/components/ui/table'
 
 export { CatalogFormDialog } from './CatalogFormDialog'
-
-// ─── Search Bar ───────────────────────────────────────────────────────────────
 
 export function CatalogSearchBar({
   value,
@@ -63,7 +62,7 @@ export function CatalogSearchBar({
         onChange={(e) => setInputValue(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="h-9 w-full rounded-md border border-stone bg-eggshell pl-9 pr-9 text-sm text-foreground placeholder:text-smoke focus:outline-none focus:ring-2 focus:ring-primary/30"
+        className="h-control w-full rounded-md border border-stone bg-eggshell pl-9 pr-9 text-sm text-foreground placeholder:text-smoke focus:outline-none focus:ring-2 focus:ring-primary/30"
       />
       {inputValue && (
         <button
@@ -80,8 +79,6 @@ export function CatalogSearchBar({
     </div>
   )
 }
-
-// ─── Staged Filter Bar ────────────────────────────────────────────────────────
 
 export type CatalogFilterField = {
   key: string
@@ -169,7 +166,6 @@ export function CatalogFilterBar({
 
   return (
     <div className="flex flex-wrap items-center gap-3 w-full">
-      {/* Search box */}
       <div className="relative w-full max-w-xs">
         <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-smoke" />
         <input
@@ -183,7 +179,7 @@ export function CatalogFilterBar({
           }}
           placeholder={searchPlaceholder}
           aria-label={searchPlaceholder}
-          className="h-9 w-full rounded-xl border border-stone bg-eggshell pl-9 pr-9 text-sm text-foreground placeholder:text-smoke focus:outline-none focus:ring-2 focus:ring-primary/30"
+          className="h-control w-full rounded-xl border border-stone bg-eggshell pl-9 pr-9 text-sm text-foreground placeholder:text-smoke focus:outline-none focus:ring-2 focus:ring-primary/30"
         />
         {searchValue && (
           <button
@@ -197,7 +193,6 @@ export function CatalogFilterBar({
         )}
       </div>
 
-      {/* Filter dropdowns */}
       {filters.map((f) => {
         const value = draft[f.key] || f.defaultValue || ''
 
@@ -218,21 +213,20 @@ export function CatalogFilterBar({
             contentClassName="z-[60]"
           />
         ) : (
-          <select
+          <NativeSelect
             key={f.key}
             value={value}
             onChange={(e) =>
               setDraft((d) => ({ ...d, [f.key]: e.target.value }))
             }
             aria-label={f.label}
-            className="h-9 rounded-xl border border-stone bg-eggshell px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/30"
           >
             {f.options.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         )
       })}
 
@@ -240,7 +234,7 @@ export function CatalogFilterBar({
       <button
         type="button"
         onClick={apply}
-        className="inline-flex h-9 items-center gap-2 rounded-full bg-primary-action px-4 text-sm font-bold text-primary-action-foreground transition-colors"
+        className="inline-flex h-control items-center gap-2 rounded-full bg-primary-action px-4 text-sm font-bold text-primary-action-foreground transition-colors"
       >
         <Search className="size-4" />
         Search
@@ -250,7 +244,7 @@ export function CatalogFilterBar({
         <button
           type="button"
           onClick={clear}
-          className="inline-flex h-9 items-center gap-2 rounded-full border border-stone bg-eggshell px-3 text-sm font-medium text-smoke transition-colors hover:bg-accent hover:text-foreground"
+          className="inline-flex h-control items-center gap-2 rounded-full border border-stone bg-eggshell px-3 text-sm font-medium text-smoke transition-colors hover:bg-accent hover:text-foreground"
         >
           <X className="size-4" />
           Clear
@@ -261,8 +255,6 @@ export function CatalogFilterBar({
     </div>
   )
 }
-
-// ─── Selection Checkbox ───────────────────────────────────────────────────────
 
 function SelectionCheckbox({
   checked,
@@ -291,8 +283,6 @@ function SelectionCheckbox({
   )
 }
 
-// ─── Generic Catalog Table ────────────────────────────────────────────────────
-
 export type CatalogBulkAction = {
   value: string
   label: string
@@ -304,7 +294,7 @@ const DEFAULT_BULK_ACTIONS: CatalogBulkAction[] = [
   {
     value: 'activate',
     label: 'Activate',
-    icon: <Check className="size-4 text-emerald-500" />,
+    icon: <Check className="size-4 text-success" />,
     className: 'border-stone bg-eggshell text-foreground hover:bg-accent',
   },
   {
@@ -454,7 +444,6 @@ export function CatalogTablePage<TData>({
 
   return (
     <div className="grid min-w-0 gap-6">
-      {/* Header */}
       <header>
         <Link
           to={backHref}
@@ -488,16 +477,13 @@ export function CatalogTablePage<TData>({
         </div>
       </header>
 
-      {/* Card */}
       <div className="min-w-0 rounded-xl border border-stone bg-eggshell shadow-[var(--shadow-whisper)]">
-        {/* Toolbar */}
         {toolbar && (
           <div className="flex flex-wrap items-center gap-3 border-b border-stone px-4 py-3">
             {toolbar}
           </div>
         )}
 
-        {/* Table */}
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (

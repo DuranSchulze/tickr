@@ -1,5 +1,5 @@
 import type { TimesheetExportPayload } from '#/lib/server/tracker/timesheet.server'
-import { buildCsv, downloadTextFile } from './export-utils'
+import { buildCsv, downloadTextFile, safeSpreadsheetText } from './export-utils'
 import { formatTimesheetDuration } from './timesheet'
 import { describeDay } from './holidays'
 
@@ -58,10 +58,6 @@ function formatExportTime(value: string | null, timezone: string) {
 }
 
 /** Keep user-controlled values as literal text when opened in a spreadsheet. */
-export function safeSpreadsheetText(value: string): string {
-  return /^[\t ]*[=+\-@]/.test(value) ? `'${value}` : value
-}
-
 export function buildTimesheetExportRows(
   payload: TimesheetExportPayload,
 ): TimesheetExportRow[] {

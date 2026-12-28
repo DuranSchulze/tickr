@@ -125,3 +125,13 @@ export type TrackerState = {
   memberClientBillableRates: MemberClientBillableRate[]
   entries: TimeEntry[]
 }
+
+export type MemberStat = {
+  memberId: string
+  totalSeconds: number
+  billableSeconds: number
+  entryCount: number
+  thisWeekSeconds: number
+  thisMonthSeconds: number
+  topProjects: Array<{ projectId: string; seconds: number }>
+}

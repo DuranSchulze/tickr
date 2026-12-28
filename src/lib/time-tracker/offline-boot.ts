@@ -2,15 +2,16 @@ import type { QueryClient } from '@tanstack/react-query'
 import { getOfflineConfig, setLastOfflineOwner } from './offline-config'
 import {
   loadAppSnapshot,
+  drainOfflineCacheWrites,
   restorePersistedQueries,
   saveAppSnapshot,
   setCatalogSavedAt,
-  setOnlineCacheOwner,
+  trackOfflineCacheWork,
 } from './offline-cache'
 import type { AppSnapshot } from './offline-cache'
 import { ownerKey } from './offline-store'
 
-/** Why `/app` cannot open offline. Thrown by the `/app` route, never a route. */
+/** Why `/app` cannot open offline. Thrown from the `/app` route and rendered by its `errorComponent`. */
 export class OfflineGateError extends Error {
   constructor(
     readonly reason: 'expired' | 'none',
@@ -50,13 +51,17 @@ export function rememberOnlineSession<T>(
 ) {
   const owner = ownerKey(workspaceId, memberId)
   setLastOfflineOwner(owner)
-  setOnlineCacheOwner(owner)
   setCatalogSavedAt(null)
   void saveAppSnapshot(owner, userId, data).catch((err: unknown) =>
     console.warn('Offline snapshot was not saved', err),
   )
   // Shared device: drop other members' synced local data (REQ-8).
-  void import('./offline-wipe').then((m) =>
-    m.forgetPreviousOwnerIfSynced(owner),
+  void trackOfflineCacheWork(
+    Promise.all([import('./offline-wipe'), drainOfflineCacheWrites()]).then(
+      ([{ forgetPreviousOwnerIfSynced }]) => forgetPreviousOwnerIfSynced(owner),
+    ),
+  ).catch((err: unknown) =>
+    console.warn('Previous offline data was not cleared', err),
   )
+  return owner
 }

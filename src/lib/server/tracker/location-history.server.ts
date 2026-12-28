@@ -51,6 +51,8 @@ export type LocationHistoryPayload = {
   members: LocationHistoryMember[]
   entries: LocationHistoryEntry[]
   limit: number
+  /** False when the workspace has location tracking turned off. */
+  locationTrackingEnabled?: boolean
 }
 
 export type EntryOriginAttachment = {
@@ -205,6 +207,7 @@ export async function getLocationHistory(data: {
     currentMemberId: access.member.id,
     selectedMemberId,
     limit: ENTRY_LIMIT,
+    locationTrackingEnabled: access.workspace.locationTrackingEnabled,
     members: memberRows.map((member) => ({
       ...member,
       avatarUrl: member.avatarUrl ?? null,

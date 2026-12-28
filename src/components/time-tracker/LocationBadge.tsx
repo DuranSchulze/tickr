@@ -14,14 +14,14 @@ import {
  * resolves to an approximate city-level location — the same network source
  * recorded on time-entry origins when no device fix is available.
  */
-export function LocationBadge() {
-  const { data, isLoading, isFetching, dataUpdatedAt, refetch } =
-    useMyLocation()
+export function LocationBadge({ enabled = true }: { enabled?: boolean } = {}) {
+  const { data, isLoading, isFetching, dataUpdatedAt, refresh } =
+    useMyLocation(enabled)
+
+  if (!enabled) return null
 
   const isDevice = data?.source === 'device'
-  const label = isLoading
-    ? 'Locating…'
-    : (data?.location ?? 'Location unavailable')
+  const label = isLoading ? 'Locating…' : (data?.location ?? 'Unavailable')
 
   const hasCoords = data
     ? data.latitude != null && data.longitude != null
@@ -40,14 +40,14 @@ export function LocationBadge() {
         <button
           type="button"
           className="flex items-center gap-2 rounded-full bg-muted/60 px-3 py-1.5 text-xs font-medium text-smoke transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label={`View approximate location details: ${label}`}
+          aria-label={`View location details: ${label}`}
         >
           <MapPin className="size-3.5 shrink-0" />
           <span className="max-w-32 truncate">{label}</span>
           <span
             className={cn(
               'size-1.5 shrink-0 rounded-full',
-              isDevice && data.location ? 'bg-emerald-500' : 'bg-amber-500',
+              isDevice && data.location ? 'bg-success' : 'bg-warning',
               isFetching && 'animate-pulse',
             )}
             aria-hidden="true"
@@ -66,14 +66,14 @@ export function LocationBadge() {
         </p>
         {isDevice ? (
           <p className="m-0 mt-0.5 text-xs text-smoke">
-            Device GPS
+            Device estimate
             {data.accuracyMeters != null
               ? ` · accurate to about ${data.accuracyMeters.toLocaleString('en-US')} m`
               : ''}
           </p>
         ) : (
           <p className="m-0 mt-0.5 text-xs text-smoke">
-            Approximate · resolved from your network
+            Network estimate · resolved from your network
           </p>
         )}
         {hasCoords && (
@@ -87,9 +87,9 @@ export function LocationBadge() {
           </p>
         )}
         <p className="m-0 mt-2 text-[11px] leading-snug text-smoke">
-          This is checked automatically every minute. New time entries record
-          your device location when browser permission is granted, and fall back
-          to this network-based location otherwise.
+          This is checked automatically every minute. New time entries reuse
+          this location. Use Refresh to request a precise device fix when the
+          location looks wrong.
         </p>
 
         <div className="mt-2 flex items-center justify-between gap-2 border-t border-stone pt-2">
@@ -102,7 +102,7 @@ export function LocationBadge() {
           </span>
           <button
             type="button"
-            onClick={() => void refetch()}
+            onClick={() => void refresh()}
             disabled={isFetching}
             className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-smoke transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
           >

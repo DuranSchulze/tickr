@@ -20,7 +20,7 @@ export function FeedbackFloatingPanel() {
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? 'Close feedback' : 'Give feedback'}
         title={open ? 'Close feedback' : 'Give feedback'}
-        className={`fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-40 flex size-10 items-center justify-center rounded-full border border-stone shadow-[var(--shadow-whisper)] transition-all duration-200 hover:scale-105 active:scale-95 sm:right-6 sm:bottom-6 sm:size-12 ${
+        className={`fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-40 flex size-control items-center justify-center rounded-full border border-stone shadow-[var(--shadow-whisper)] transition-all duration-200 hover:scale-105 active:scale-95 sm:right-6 sm:bottom-6 sm:size-12 ${
           open
             ? 'bg-warm-taupe text-smoke shadow-none'
             : 'bg-eggshell text-graphite hover:text-foreground'
@@ -60,7 +60,7 @@ export function FeedbackFloatingPanel() {
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="grid size-9 place-items-center rounded-full text-smoke transition-colors hover:bg-warm-taupe hover:text-foreground"
+                  className="grid size-control place-items-center rounded-full text-smoke transition-colors hover:bg-warm-taupe hover:text-foreground"
                   aria-label="Close feedback form"
                 >
                   <X className="size-5" />

@@ -47,22 +47,18 @@ export function WorkspaceInfoPanel({
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
-              className="h-9 rounded-lg border border-stone bg-eggshell text-foreground px-3 text-sm outline-none focus:border-primary"
+              className="h-control rounded-lg border border-stone bg-eggshell text-foreground px-3 text-sm outline-none focus:border-primary"
             />
           </label>
           <label className="grid gap-1.5 text-xs font-semibold text-foreground">
             Timezone
-            <TimezoneSelect
-              value={timezone}
-              onChange={setTimezone}
-              className="h-9 rounded-lg border border-stone bg-eggshell text-foreground px-3 text-sm outline-none focus:border-primary"
-            />
+            <TimezoneSelect value={timezone} onChange={setTimezone} />
           </label>
           <div className="flex gap-2 sm:col-span-2">
             <button
               type="submit"
               disabled={pending}
-              className="h-9 rounded-lg bg-primary-action px-4 text-sm font-bold text-primary-action-foreground transition-colors disabled:bg-muted disabled:text-smoke"
+              className="h-control rounded-lg bg-primary-action px-4 text-sm font-bold text-primary-action-foreground transition-colors disabled:bg-muted disabled:text-smoke"
             >
               {pending ? 'Saving…' : 'Save'}
             </button>
@@ -73,7 +69,7 @@ export function WorkspaceInfoPanel({
                 setName(workspace.name)
                 setTimezone(workspace.timezone)
               }}
-              className="h-9 rounded-lg border border-stone px-4 text-sm font-semibold text-foreground hover:bg-accent"
+              className="h-control rounded-lg border border-stone px-4 text-sm font-semibold text-foreground hover:bg-accent"
             >
               Cancel
             </button>

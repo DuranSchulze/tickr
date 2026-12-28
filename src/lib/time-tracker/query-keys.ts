@@ -10,9 +10,12 @@ export const trackerKeys = {
   /** Lite tracker state used by the analytics screen (getTrackerStateLiteFn). */
   stateLite: ['tracker-state-lite'] as const,
   /** Analytics dashboard, keyed by the resolved query (date range + filters). */
-  analytics: (deps: unknown) => ['analytics', deps] as const,
+  analyticsQueries: ['analytics'] as const,
+  analytics: (deps: unknown) =>
+    [...trackerKeys.analyticsQueries, deps] as const,
   /** Reports dashboard, keyed by the resolved query (date range + filters). */
-  reports: (deps: unknown) => ['reports', deps] as const,
+  reportQueries: ['reports'] as const,
+  reports: (deps: unknown) => [...trackerKeys.reportQueries, deps] as const,
   /** Weekly DTR grid, keyed by week, filters, and member page. */
   timesheets: ['timesheet'] as const,
   timesheet: (deps: unknown) => [...trackerKeys.timesheets, deps] as const,
@@ -21,24 +24,37 @@ export const trackerKeys = {
   missingWeekday: (workspaceId: string, userId: string) =>
     [...trackerKeys.missingWeekdays(workspaceId), userId] as const,
   /** Simplified analytics overview, keyed by scope/date. */
-  analyticsOverview: (deps: unknown) => ['analytics-overview', deps] as const,
+  analyticsOverviews: ['analytics-overview'] as const,
+  analyticsOverview: (deps: unknown) =>
+    [...trackerKeys.analyticsOverviews, deps] as const,
   /** Department dashboard, keyed by the resolved date range. */
+  departmentDashboards: ['department-dashboard'] as const,
   departmentDashboard: (deps: unknown) =>
-    ['department-dashboard', deps] as const,
+    [...trackerKeys.departmentDashboards, deps] as const,
   /** All department member detail queries, across members/ranges/pages. */
   departmentMemberDetails: ['department-member-detail'] as const,
   /** Department member detail page, keyed by member + date range + page. */
   departmentMemberDetail: (deps: unknown) =>
     [...trackerKeys.departmentMemberDetails, deps] as const,
   /** Department member calendar page, keyed by member + month. */
+  departmentMemberCalendars: ['department-member-calendar'] as const,
   departmentMemberCalendar: (deps: unknown) =>
-    ['department-member-calendar', deps] as const,
+    [...trackerKeys.departmentMemberCalendars, deps] as const,
+  workspaceActivity: ['workspace-activity'] as const,
   /** Calendar page, keyed by month and optional owner/admin member selection. */
   calendar: (deps: unknown) => ['calendar', deps] as const,
   /** Current member's performance page (getMyPerformanceFn). */
   myPerformance: ['my-performance'] as const,
-  /** Workspace KPI leaderboard standings (getWorkspaceLeaderboardFn). */
-  workspaceLeaderboard: ['workspace-leaderboard'] as const,
+  /**
+   * Workspace leaderboard standings (getWorkspaceLeaderboardFn), keyed by
+   * workspace and pay-period start so cached standings never cross either.
+   */
+  workspaceLeaderboard: (workspaceId?: string, periodStart?: string) =>
+    [
+      'workspace-leaderboard',
+      workspaceId ?? null,
+      periodStart ?? null,
+    ] as const,
   /** Current member's saved timer presets in a workspace. */
   timerPresets: (workspaceId: string) =>
     ['timer-presets', workspaceId] as const,

@@ -170,7 +170,7 @@ function AnalyticsScreenContent({
                     onClick={() =>
                       onChangeQuery({ ...currentQuery, scope, page: undefined })
                     }
-                    className={`h-9 rounded-xl px-2.5 text-sm font-bold transition-colors sm:px-3 ${
+                    className={`h-control rounded-xl px-2.5 text-sm font-bold transition-colors sm:px-3 ${
                       analytics.selectedScope === scope
                         ? 'bg-primary-action text-primary-action-foreground'
                         : 'text-smoke hover:bg-accent hover:text-foreground'
@@ -238,8 +238,8 @@ function AnalyticsScreenContent({
       </div>
 
       {analytics.notice && (
-        <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm font-medium text-foreground">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
+        <div className="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm font-medium text-foreground">
+          <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
           <p className="m-0">{analytics.notice}</p>
         </div>
       )}

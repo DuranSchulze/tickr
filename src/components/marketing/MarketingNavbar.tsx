@@ -14,6 +14,7 @@ const navLinks = [
   { href: '#how-it-works', label: 'How it works' },
   { href: '#pricing', label: 'Pricing' },
   { href: '#faq', label: 'FAQ' },
+  { href: '#android-app', label: 'Android App' },
 ]
 
 export function MarketingNavbar({ session }: MarketingNavbarProps) {
@@ -64,7 +65,7 @@ export function MarketingNavbar({ session }: MarketingNavbarProps) {
             <a
               key={link.href}
               href={link.href}
-              className="inline-flex min-h-10 items-center rounded-full px-3.5 text-sm font-semibold text-smoke no-underline transition-colors hover:bg-warm-taupe hover:text-foreground"
+              className="inline-flex min-h-11 touch-manipulation items-center rounded-full px-3.5 text-sm font-semibold text-smoke no-underline transition-colors hover:bg-warm-taupe hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               {link.label}
             </a>
@@ -124,7 +125,7 @@ export function MarketingNavbar({ session }: MarketingNavbarProps) {
                   key={link.href}
                   href={link.href}
                   onClick={() => setMenuOpen(false)}
-                  className="group flex min-h-16 items-center justify-between border-b border-stone px-1 font-display text-2xl text-foreground no-underline transition-colors hover:bg-warm-taupe sm:min-h-20 sm:text-3xl"
+                  className="group flex min-h-16 touch-manipulation items-center justify-between border-b border-stone px-1 font-display text-2xl text-foreground no-underline transition-colors hover:bg-warm-taupe focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-20 sm:text-3xl"
                 >
                   <span>{link.label}</span>
                   <span

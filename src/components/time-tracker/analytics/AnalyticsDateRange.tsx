@@ -1,4 +1,9 @@
-import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import {
+  getLocalDateKey,
+  selectCalendarRangeDay,
+} from '#/lib/time-tracker/dates'
+import { useMediaQuery } from '#/hooks/useMediaQuery'
+import { useMemo, useRef, useState } from 'react'
 import type { DateRange } from 'react-day-picker'
 import { CalendarDays, Check, ChevronDown } from 'lucide-react'
 import { Calendar } from '#/components/ui/calendar'
@@ -23,38 +28,9 @@ function getPresetRange(days: number): AnalyticsRange {
   const start = new Date(end)
   start.setDate(end.getDate() - days)
   return {
-    startDate: toLocalDateKey(start),
-    endDate: toLocalDateKey(end),
+    startDate: getLocalDateKey(start),
+    endDate: getLocalDateKey(end),
   }
-}
-
-function toLocalDateKey(date: Date) {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
-}
-
-function subscribeToDesktop(onChange: () => void) {
-  const mql = window.matchMedia(DESKTOP_QUERY)
-  mql.addEventListener('change', onChange)
-  return () => mql.removeEventListener('change', onChange)
-}
-
-function getDesktopSnapshot() {
-  return window.matchMedia(DESKTOP_QUERY).matches
-}
-
-function getServerDesktopSnapshot() {
-  return true
-}
-
-function useIsDesktop() {
-  return useSyncExternalStore(
-    subscribeToDesktop,
-    getDesktopSnapshot,
-    getServerDesktopSnapshot,
-  )
 }
 
 export function AnalyticsDateRange({
@@ -65,7 +41,7 @@ export function AnalyticsDateRange({
   onChangeRange: (range: AnalyticsRange) => void
 }) {
   const [open, setOpen] = useState(false)
-  const isDesktop = useIsDesktop()
+  const isDesktop = useMediaQuery(DESKTOP_QUERY, true)
   const selected = useMemo<DateRange | undefined>(() => {
     const from = parseDateKey(range.startDate)
     const to = parseDateKey(range.endDate)
@@ -76,9 +52,9 @@ export function AnalyticsDateRange({
 
   const draftLabel =
     draft?.from && draft.to
-      ? formatRange(toLocalDateKey(draft.from), toLocalDateKey(draft.to))
+      ? formatRange(getLocalDateKey(draft.from), getLocalDateKey(draft.to))
       : draft?.from
-        ? `${toLocalDateKey(draft.from)} - Select end date`
+        ? `${getLocalDateKey(draft.from)} - Select end date`
         : 'Select start date'
 
   function handleOpenChange(nextOpen: boolean) {
@@ -98,32 +74,17 @@ export function AnalyticsDateRange({
   function commitRange(rangeDraft: DateRange) {
     if (!rangeDraft.from || !rangeDraft.to) return
     onChangeRange({
-      startDate: toLocalDateKey(rangeDraft.from),
-      endDate: toLocalDateKey(rangeDraft.to),
+      startDate: getLocalDateKey(rangeDraft.from),
+      endDate: getLocalDateKey(rangeDraft.to),
     })
     setOpen(false)
   }
 
   function selectDraftDay(day: Date) {
-    if (!draft?.from || draft.to) {
-      const nextDraft = { from: day, to: undefined }
-      draftRef.current = nextDraft
-      setDraft(nextDraft)
-      return
-    }
-
-    if (day < draft.from) {
-      const nextDraft = { from: day, to: draft.from }
-      draftRef.current = nextDraft
-      setDraft(nextDraft)
-      commitRange(nextDraft)
-      return
-    }
-
-    const nextDraft = { from: draft.from, to: day }
-    draftRef.current = nextDraft
-    setDraft(nextDraft)
-    commitRange(nextDraft)
+    const next = selectCalendarRangeDay(draft, day)
+    draftRef.current = next
+    setDraft(next)
+    if (next.to) commitRange(next)
   }
 
   return (
@@ -145,7 +106,7 @@ export function AnalyticsDateRange({
               }
               onChangeRange(next)
             }}
-            className="h-8 px-3 text-xs font-bold text-smoke transition-colors hover:bg-accent hover:text-foreground"
+            className="h-control px-3 text-xs font-bold text-smoke transition-colors hover:bg-accent hover:text-foreground"
           >
             {preset.label}
           </button>
@@ -156,7 +117,7 @@ export function AnalyticsDateRange({
         <PopoverTrigger asChild>
           <button
             type="button"
-            className="inline-flex h-10 min-w-0 items-center justify-center gap-2 rounded-full border border-stone bg-eggshell px-3 text-sm font-bold text-foreground transition-colors hover:bg-accent sm:min-w-[220px] sm:justify-start"
+            className="inline-flex h-control min-w-0 items-center justify-center gap-2 rounded-full border border-stone bg-eggshell px-3 text-sm font-bold text-foreground transition-colors hover:bg-accent sm:min-w-[220px] sm:justify-start"
           >
             <CalendarDays className="size-4 shrink-0 text-primary" />
             <span className="min-w-0 truncate">
@@ -212,7 +173,7 @@ export function AnalyticsDateRange({
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="h-9 rounded-xl border border-stone px-3 text-sm font-semibold text-foreground hover:bg-accent"
+                className="h-control rounded-xl border border-stone px-3 text-sm font-semibold text-foreground hover:bg-accent"
               >
                 Cancel
               </button>
@@ -224,7 +185,7 @@ export function AnalyticsDateRange({
                 }}
                 onClick={applyRange}
                 disabled={!draft?.from || !draft.to}
-                className="inline-flex h-9 items-center gap-2 rounded-full bg-primary-action px-3 text-sm font-bold text-primary-action-foreground disabled:bg-warm-taupe disabled:text-smoke"
+                className="inline-flex h-control items-center gap-2 rounded-full bg-primary-action px-3 text-sm font-bold text-primary-action-foreground disabled:bg-warm-taupe disabled:text-smoke"
               >
                 <Check className="size-4" />
                 Apply

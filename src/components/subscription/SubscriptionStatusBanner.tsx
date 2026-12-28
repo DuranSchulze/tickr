@@ -31,17 +31,14 @@ export function SubscriptionStatusBanner({
 
   return (
     <div
-      className={`flex min-h-11 flex-wrap items-center justify-center gap-x-4 gap-y-2 border-b px-4 py-2 text-xs font-bold ${isTrial ? 'border-primary/30 bg-primary/10' : 'border-amber-500/40 bg-amber-500/10'}`}
+      className={`flex min-h-11 flex-wrap items-center justify-center gap-x-4 gap-y-2 border-b px-4 py-2 text-xs font-bold ${isTrial ? 'border-primary/30 bg-primary/10' : 'border-warning/30 bg-warning/10'}`}
       role={isTrial ? 'status' : 'alert'}
     >
       <span className="inline-flex items-center gap-2">
         {isTrial ? (
           <Clock3 className="size-4 text-primary" aria-hidden="true" />
         ) : (
-          <AlertTriangle
-            className="size-4 text-amber-600 dark:text-amber-400"
-            aria-hidden="true"
-          />
+          <AlertTriangle className="size-4 text-warning" aria-hidden="true" />
         )}
         {message}
       </span>

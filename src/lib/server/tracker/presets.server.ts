@@ -9,7 +9,10 @@ import {
   timerPresets,
   timerPresetTags,
 } from '#/db/schema'
-import type { timerPresetIdSchema, timerPresetInputSchema } from '../tracker'
+import type {
+  timerPresetIdSchema,
+  timerPresetInputSchema,
+} from './shared/schemas'
 import { requireWorkspaceMembership } from '../workspace-access.server'
 import { and, asc, eq, inArray, sql } from 'drizzle-orm'
 

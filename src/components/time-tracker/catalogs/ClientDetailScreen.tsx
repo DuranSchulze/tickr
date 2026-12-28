@@ -14,10 +14,10 @@ import { SectionCard } from '../screens/shared/SectionCard'
 import type { ClientDetail } from '#/lib/server/tracker/catalogs/client-detail.server'
 
 const STATUS_STYLES = {
-  ACTIVE: { label: 'Active', className: 'bg-emerald-500/10 text-emerald-700' },
+  ACTIVE: { label: 'Active', className: 'bg-success/10 text-success' },
   SUSPENDED: {
     label: 'Suspended',
-    className: 'bg-amber-500/10 text-amber-700',
+    className: 'bg-warning/10 text-warning',
   },
   INACTIVE: { label: 'Inactive', className: 'bg-stone text-graphite' },
 } as const

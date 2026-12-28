@@ -1,3 +1,4 @@
+import { formatCompactDuration } from '#/lib/time-tracker/store'
 import { useMemo, useReducer } from 'react'
 import { Link, useRouter } from '@tanstack/react-router'
 import { createColumnHelper } from '@tanstack/react-table'
@@ -29,15 +30,6 @@ import {
 import { ProjectForm } from './ProjectForm'
 import { EditProjectForm } from './EditProjectForm'
 import { useTaskSyncPublisher } from '../TaskSyncCoordinator'
-
-function formatSeconds(seconds: number): string {
-  if (seconds === 0) return '—'
-  const h = Math.floor(seconds / 3600)
-  const m = Math.floor((seconds % 3600) / 60)
-  if (h === 0) return `${m}m`
-  if (m === 0) return `${h}h`
-  return `${h}h ${m}m`
-}
 
 const col = createColumnHelper<PaginatedProject>()
 
@@ -151,7 +143,7 @@ export function ProjectsTablePage({
         header: 'Total Hours',
         cell: ({ getValue }) => (
           <span className="text-sm tabular-nums text-smoke">
-            {formatSeconds(getValue())}
+            {formatCompactDuration(getValue())}
           </span>
         ),
       }),

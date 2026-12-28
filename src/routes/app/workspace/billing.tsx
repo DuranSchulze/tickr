@@ -102,7 +102,7 @@ function BillingPage() {
 
       {search.checkout ? (
         <div
-          className={`mt-6 border p-4 text-sm font-bold ${search.checkout === 'success' ? 'border-emerald-500/50 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200' : 'border-amber-500/50 bg-amber-500/10'}`}
+          className={`mt-6 border p-4 text-sm font-bold ${search.checkout === 'success' ? 'border-success/30 bg-success/10 text-success' : 'border-warning/30 bg-warning/10'}`}
           role="status"
         >
           {search.checkout === 'success'

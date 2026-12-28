@@ -6,6 +6,8 @@ import { requireWorkspaceAccess } from '../workspace-access.server'
 import { createAuditLog } from './audit/audit-logger.server'
 import { assertOwner, assertPermission } from './shared/role-gates.server'
 import type { updateWorkspaceSettingsSchema } from './shared/schemas'
+import { invalidateLeaderboardCache } from './leaderboard-cache.server'
+import { safeRebuildWorkspaceLeaderboardDays } from './leaderboard-rollups.server'
 
 function hasOriginData(workspaceId: string) {
   return and(
@@ -58,6 +60,16 @@ export async function updateWorkspaceSettings(
         : {}),
     })
     .where(eq(workspaces.id, access.workspace.id))
+
+  // Leaderboard rows are keyed by workspace-local date: a timezone change
+  // re-buckets every day. Other score inputs only need the cache dropped.
+  if (
+    data.timezone !== undefined &&
+    data.timezone !== access.workspace.timezone
+  ) {
+    await safeRebuildWorkspaceLeaderboardDays(access.workspace.id)
+  }
+  invalidateLeaderboardCache(access.workspace.id)
 
   void createAuditLog({
     workspaceId: access.workspace.id,

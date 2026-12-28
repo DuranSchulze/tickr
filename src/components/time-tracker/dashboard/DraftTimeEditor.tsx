@@ -1,3 +1,4 @@
+import { isSameLocalDate } from '#/lib/time-tracker/dates'
 import { useState } from 'react'
 import { CalendarDays, X } from 'lucide-react'
 import {
@@ -17,14 +18,6 @@ import {
   toTimeInputWithSeconds,
 } from '#/lib/time-tracker/entry-timing'
 import { formatDuration } from '#/lib/time-tracker/store'
-
-function isSameLocalDate(a: Date, b: Date) {
-  return (
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
-  )
-}
 
 function formatShortDate(d: Date) {
   const month = d.toLocaleString('default', { month: 'short' })
@@ -158,7 +151,7 @@ export function DraftTimeEditor({
       <button
         type="button"
         onClick={openEditor}
-        className="inline-flex h-10 w-full items-center justify-start gap-2 rounded-md border border-stone bg-eggshell px-3 text-sm text-foreground transition-colors hover:bg-accent"
+        className="inline-flex h-control w-full items-center justify-start gap-2 rounded-md border border-stone bg-eggshell px-3 text-sm text-foreground transition-colors hover:bg-accent"
         title="Edit date and time"
         aria-label="Edit date and time"
       >
@@ -266,7 +259,7 @@ export function DraftTimeEditor({
                       setStartTime(event.target.value)
                       setSaveAttempted(false)
                     }}
-                    className="h-10 rounded-md border border-stone bg-eggshell px-3 text-sm text-foreground outline-none focus:border-primary"
+                    className="h-control rounded-md border border-stone bg-eggshell px-3 text-sm text-foreground outline-none focus:border-primary"
                   />
                 </label>
 
@@ -282,7 +275,7 @@ export function DraftTimeEditor({
                     }}
                     disabled={isRunning}
                     placeholder={isRunning ? 'Running timer' : undefined}
-                    className="h-10 rounded-md border border-stone bg-eggshell px-3 text-sm text-foreground outline-none focus:border-primary disabled:bg-warm-taupe disabled:text-smoke"
+                    className="h-control rounded-md border border-stone bg-eggshell px-3 text-sm text-foreground outline-none focus:border-primary disabled:bg-warm-taupe disabled:text-smoke"
                   />
                 </label>
                 {!isRunning && (

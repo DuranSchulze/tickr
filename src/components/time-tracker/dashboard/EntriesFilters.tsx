@@ -77,7 +77,6 @@ export function EntriesFilters({
           onValueChange={setFilterProject}
           searchPlaceholder="Search projects…"
           maxVisibleOptions={50}
-          className="h-9"
         />
       </div>
       <div
@@ -97,7 +96,6 @@ export function EntriesFilters({
           onValueChange={setFilterTag}
           searchPlaceholder="Search tags…"
           maxVisibleOptions={50}
-          className="h-9"
         />
       </div>
       <div className="grid min-w-0 gap-1.5">

@@ -121,14 +121,14 @@ export function PresetDropdown({
               type="button"
               title="Presets"
               aria-label="Presets"
-              className="grid size-9 place-items-center rounded-full text-smoke transition-colors hover:bg-accent hover:text-foreground"
+              className="grid size-control place-items-center rounded-full text-smoke transition-colors hover:bg-accent hover:text-foreground"
             >
               <Bookmark className="size-4" />
             </button>
           ) : (
             <Button
               variant="outline"
-              className="inline-flex h-11 items-center justify-center gap-2 px-3"
+              className="inline-flex h-control items-center justify-center gap-2 px-3"
             >
               <Bookmark className="size-4" />
               <span className="hidden sm:inline">Presets</span>

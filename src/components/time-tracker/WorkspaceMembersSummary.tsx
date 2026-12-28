@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { BarChart2, Clock, DollarSign, UserPlus } from 'lucide-react'
-import type { MemberStat } from './MembersTable'
+import type { MemberStat } from '#/lib/time-tracker/types'
 import { formatHours } from '#/lib/time-tracker/store'
 
 type WorkspaceSummary = {

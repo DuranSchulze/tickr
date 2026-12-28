@@ -1,5 +1,7 @@
+import { addDateKeyDays } from '#/lib/time-tracker/dates'
+import { pageSizeOptions } from '#/lib/time-tracker/entry-table'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import {
   Building2,
   CalendarClock,
@@ -16,11 +18,11 @@ import {
 } from 'lucide-react'
 import type { TimesheetPayload } from '#/lib/server/tracker/timesheet.server'
 import { getTimesheetExportFn, getTimesheetFn } from '#/lib/server/tracker'
-import type { TimesheetSearch } from '#/routes/app/timesheet'
+import { holidayBadgeLabel, holidayTitle } from '#/lib/time-tracker/holidays'
+import type { TimesheetSearch } from '#/lib/time-tracker/timesheet'
 import { undoMissingWeekdayFn } from '#/lib/server/missing-weekday'
 import { trackerKeys } from '#/lib/time-tracker/query-keys'
 import {
-  addDateKeyDays,
   formatTimesheetDuration,
   getLiveCellSeconds,
 } from '#/lib/time-tracker/timesheet'
@@ -29,7 +31,7 @@ import {
   downloadTimesheetExcel,
 } from '#/lib/time-tracker/timesheet-export'
 import { toast } from '#/lib/toast'
-import { useNowTick } from '#/components/time-tracker/dashboard/hooks/useNowTick'
+import { useNowTick } from '#/hooks/useNowTick'
 import { Button } from '#/components/ui/button'
 import { Card } from '#/components/ui/card'
 import { Combobox } from '#/components/ui/combobox'
@@ -52,8 +54,6 @@ type TimesheetScreenProps = {
   query: TimesheetSearch
   onChangeQuery: (updates: Partial<TimesheetSearch>) => void
 }
-
-const pageSizeOptions = [25, 50, 100] as const
 
 function formatWeekRange(start: string, end: string) {
   const startDate = new Date(`${start}T00:00:00.000Z`)
@@ -335,6 +335,8 @@ function TimesheetScopePicker({
   isFetching: boolean
   onRefresh: () => void
 }) {
+  const memberPickerId = useId()
+  const departmentPickerId = useId()
   const canChooseScope = data.permissionLevel !== 'EMPLOYEE'
   const selectedMember = data.memberOptions.find(
     (member) => member.id === query.memberId,
@@ -373,10 +375,14 @@ function TimesheetScopePicker({
       {canChooseScope && (
         <div className="grid min-w-0 gap-2 sm:grid-cols-2">
           <div className="grid gap-1.5">
-            <label className="text-xs font-semibold text-smoke">
+            <label
+              htmlFor={memberPickerId}
+              className="text-xs font-semibold text-smoke"
+            >
               Find a member
             </label>
             <Combobox
+              id={memberPickerId}
               value={query.memberId ?? ''}
               options={data.memberOptions.map((member) => ({
                 value: member.id,
@@ -406,7 +412,10 @@ function TimesheetScopePicker({
 
           {data.departments.length > 0 && (
             <div className="grid gap-1.5">
-              <label className="text-xs font-semibold text-smoke">
+              <label
+                htmlFor={departmentPickerId}
+                className="text-xs font-semibold text-smoke"
+              >
                 View department
               </label>
               <Select
@@ -420,7 +429,7 @@ function TimesheetScopePicker({
                   })
                 }
               >
-                <SelectTrigger className="w-full">
+                <SelectTrigger id={departmentPickerId} className="w-full">
                   <Building2 className="size-4 text-smoke" />
                   <SelectValue placeholder="View department" />
                 </SelectTrigger>
@@ -491,7 +500,7 @@ function SummaryStat({
         </p>
         <p className="m-0 mt-0.5 flex items-center gap-2 truncate font-mono text-base font-black tabular-nums text-foreground">
           {live && (
-            <span className="size-2 rounded-full bg-emerald-500 motion-safe:animate-pulse" />
+            <span className="size-2 rounded-full bg-success motion-safe:animate-pulse" />
           )}
           {value}
         </p>
@@ -544,9 +553,9 @@ export function TimesheetGrid({
                 {date.holidayName && (
                   <span
                     className="mt-1 block max-w-36 truncate rounded-full bg-sky-600/10 px-2 py-0.5 text-[11px] font-semibold normal-case tracking-normal text-sky-800 dark:text-sky-300"
-                    title={`Holiday: ${date.holidayName}`}
+                    title={holidayTitle(date.holidayName)}
                   >
-                    Holiday · {date.holidayName}
+                    {holidayBadgeLabel(date.holidayName)}
                   </span>
                 )}
               </th>
@@ -701,8 +710,8 @@ function DayCell({
               Status
             </dt>
             <dd className="m-0 flex max-w-full min-w-0 justify-end">
-              <span className="inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full bg-emerald-500/12 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-[0.06em] text-emerald-700 dark:text-emerald-300 sm:px-2 sm:text-[10px] sm:tracking-wide">
-                <span className="size-1.5 shrink-0 rounded-full bg-emerald-500 motion-safe:animate-pulse" />
+              <span className="inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-full bg-success/10 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-[0.06em] text-success sm:px-2 sm:text-[10px] sm:tracking-wide">
+                <span className="size-1.5 shrink-0 rounded-full bg-success motion-safe:animate-pulse" />
                 In progress
               </span>
             </dd>

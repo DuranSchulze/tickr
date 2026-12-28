@@ -1,3 +1,5 @@
+import { NativeSelect } from '#/components/ui/native-select'
+import { useAppTheme } from '#/hooks/useAppTheme'
 import { useEffect, useState } from 'react'
 import { Check, Moon, Palette, Sun, Type } from 'lucide-react'
 import {
@@ -9,7 +11,6 @@ import {
   FONT_OPTIONS,
   getStoredFont,
   getStoredPrimaryColor,
-  getStoredTheme,
   isFontId,
   isPrimaryColorId,
   PRIMARY_COLORS,
@@ -47,18 +48,13 @@ export function ThemeSection() {
  * embedded in a dialog, sidebar, or settings card.
  */
 export function ThemeControls() {
-  const [mode, setMode] = useState<ThemeMode>('light')
+  const mode = useAppTheme()
   const [color, setColor] = useState<PrimaryColorId>(DEFAULT_PRIMARY)
   const [font, setFont] = useState<FontId>(DEFAULT_FONT)
 
   useEffect(() => {
-    setMode(getStoredTheme())
     setColor(getStoredPrimaryColor())
     setFont(getStoredFont())
-    function onThemeChange(event: Event) {
-      const detail = (event as CustomEvent<unknown>).detail
-      if (detail === 'light' || detail === 'dark') setMode(detail)
-    }
     function onColorChange(event: Event) {
       const detail = (event as CustomEvent<unknown>).detail
       if (isPrimaryColorId(detail)) setColor(detail)
@@ -67,11 +63,9 @@ export function ThemeControls() {
       const detail = (event as CustomEvent<unknown>).detail
       if (isFontId(detail)) setFont(detail)
     }
-    window.addEventListener('theme-change', onThemeChange)
     window.addEventListener('primary-color-change', onColorChange)
     window.addEventListener('font-change', onFontChange)
     return () => {
-      window.removeEventListener('theme-change', onThemeChange)
       window.removeEventListener('primary-color-change', onColorChange)
       window.removeEventListener('font-change', onFontChange)
     }
@@ -79,7 +73,6 @@ export function ThemeControls() {
 
   function selectMode(next: ThemeMode) {
     applyTheme(next)
-    setMode(next)
   }
 
   function selectColor(id: PrimaryColorId) {
@@ -139,7 +132,7 @@ export function ThemeControls() {
                 title={c.label}
                 onClick={() => selectColor(c.id)}
                 className={cn(
-                  'relative size-10 rounded-full border-2 transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card',
+                  'relative size-control rounded-full border-2 transition-all outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card',
                   isActive
                     ? 'border-ink scale-110'
                     : 'border-transparent hover:scale-105',
@@ -169,18 +162,18 @@ export function ThemeControls() {
           <Type className="mr-1 inline size-3 align-middle" />
           Font
         </p>
-        <select
+        <NativeSelect
           aria-label="Font"
           value={font}
           onChange={(e) => selectFont(e.target.value as FontId)}
-          className="h-9 w-full rounded-md border border-stone bg-eggshell px-3 text-sm text-foreground outline-none focus:border-primary"
+          containerClassName="w-full"
         >
           {FONT_OPTIONS.map((f) => (
             <option key={f.id} value={f.id} style={{ fontFamily: f.body }}>
               {f.label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </div>
     </div>
   )

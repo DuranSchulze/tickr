@@ -19,7 +19,7 @@ export function SubmitButton({
     <button
       type="submit"
       disabled={pending}
-      className="h-11 w-full rounded-full bg-primary-action px-4 text-sm font-bold text-primary-action-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-warm-taupe disabled:text-smoke"
+      className="h-control w-full rounded-full bg-primary-action px-4 text-sm font-bold text-primary-action-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-warm-taupe disabled:text-smoke"
     >
       {pending ? pendingLabel : label}
     </button>
@@ -31,7 +31,7 @@ export function CancelButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="h-11 w-full rounded-full border border-stone bg-eggshell px-4 text-sm font-semibold text-smoke transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+      className="h-control w-full rounded-full border border-stone bg-eggshell px-4 text-sm font-semibold text-smoke transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
     >
       Cancel
     </button>
@@ -76,7 +76,7 @@ export function ClientSelect({
 
 export function SuspendedClientWarning({ clientName }: { clientName: string }) {
   return (
-    <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-800">
+    <div className="rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-warning">
       <span className="font-semibold">{clientName} is suspended.</span> Time
       entries will still be saved, but this client may be on hold.
     </div>
@@ -91,7 +91,7 @@ export function ColorInput({
   onChange: (value: string) => void
 }) {
   return (
-    <label className="flex h-11 items-center justify-between gap-3 rounded-md border border-stone bg-eggshell px-3.5 text-sm font-semibold text-foreground">
+    <label className="flex h-control items-center justify-between gap-3 rounded-md border border-stone bg-eggshell px-3.5 text-sm font-semibold text-foreground">
       <span>Color</span>
       <input
         type="color"
@@ -115,7 +115,7 @@ export function ModeToggle({
       <button
         type="button"
         onClick={() => onChange('single')}
-        className={`h-9 rounded-full px-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
+        className={`h-control rounded-full px-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
           mode === 'single'
             ? 'bg-primary-action text-primary-action-foreground'
             : 'text-smoke hover:bg-eggshell/70'
@@ -126,7 +126,7 @@ export function ModeToggle({
       <button
         type="button"
         onClick={() => onChange('bulk')}
-        className={`h-9 rounded-full px-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
+        className={`h-control rounded-full px-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
           mode === 'bulk'
             ? 'bg-primary-action text-primary-action-foreground'
             : 'text-smoke hover:bg-eggshell/70'

@@ -1,7 +1,6 @@
 import { TableCell, TableRow } from '#/components/ui/table'
 import { formatHours } from '#/lib/time-tracker/store'
-import type { TrackerState } from '#/lib/time-tracker/types'
-import type { MemberStat } from './MembersTable'
+import type { TrackerState, MemberStat } from '#/lib/time-tracker/types'
 
 type Member = TrackerState['members'][number]
 

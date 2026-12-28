@@ -23,6 +23,7 @@ import {
   entryRollupTarget,
   safeRefreshAnalyticsRollups,
 } from './analytics-rollups.server'
+import { safeRefreshLeaderboardForEntries } from './leaderboard-rollups.server'
 import type {
   entryIdSchema,
   entryInputSchema,
@@ -167,6 +168,7 @@ export async function createManualEntryFor(
   }
   if (endedAt) {
     await safeRefreshAnalyticsRollups([entryRollupTarget(entry)])
+    await safeRefreshLeaderboardForEntries([entry])
   }
 
   void createAuditLog({
@@ -258,6 +260,11 @@ export async function updateEntry(data: z.infer<typeof updateEntrySchema>) {
       date: startedAt.toISOString().slice(0, 10),
     },
   ])
+  // Old and new start: an edit can move the entry across local midnight.
+  await safeRefreshLeaderboardForEntries([
+    existingEntry,
+    { ...existingEntry, startedAt },
+  ])
 
   void createAuditLog({
     workspaceId: access.workspace.id,
@@ -347,6 +354,11 @@ export async function updateWorkspaceMemberEntry(
       date: startedAt.toISOString().slice(0, 10),
     },
   ])
+  // Old and new start: an edit can move the entry across local midnight.
+  await safeRefreshLeaderboardForEntries([
+    existingEntry,
+    { ...existingEntry, startedAt },
+  ])
 
   void createAuditLog({
     workspaceId: access.workspace.id,
@@ -382,6 +394,7 @@ export async function deleteEntry(data: z.infer<typeof entryIdSchema>) {
   if (deleted.length > 0) {
     const completedDeleted = deleted.filter((entry) => entry.endedAt)
     await safeRefreshAnalyticsRollups(completedDeleted.map(entryRollupTarget))
+    await safeRefreshLeaderboardForEntries(completedDeleted)
   } else {
     throw new Error('Time entry not found or you do not have access to it.')
   }
@@ -425,6 +438,7 @@ export async function deleteWorkspaceMemberEntry(
   if (deleted.length > 0) {
     const completedDeleted = deleted.filter((entry) => entry.endedAt)
     await safeRefreshAnalyticsRollups(completedDeleted.map(entryRollupTarget))
+    await safeRefreshLeaderboardForEntries(completedDeleted)
   } else {
     throw new Error('Time entry not found or you do not have access to it.')
   }
@@ -495,6 +509,7 @@ export async function bulkDeleteWorkspaceMemberEntries(
 
   const completedDeleted = deleted.filter((entry) => entry.endedAt)
   await safeRefreshAnalyticsRollups(completedDeleted.map(entryRollupTarget))
+  await safeRefreshLeaderboardForEntries(completedDeleted)
 
   void Promise.all(
     ids.map((id) =>

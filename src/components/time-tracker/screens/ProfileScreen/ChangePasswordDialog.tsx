@@ -90,7 +90,7 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
               onChange={(e) => setCurrentPw(e.target.value)}
               required
               autoComplete="current-password"
-              className="h-9 text-sm"
+              className="h-control text-sm"
             />
           </div>
 
@@ -107,7 +107,7 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
               onChange={(e) => setNewPw(e.target.value)}
               required
               autoComplete="new-password"
-              className="h-9 text-sm"
+              className="h-control text-sm"
             />
             <PasswordStrengthChecklist password={newPw} />
           </div>
@@ -128,7 +128,7 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
               }}
               required
               autoComplete="new-password"
-              className="h-9 text-sm"
+              className="h-control text-sm"
             />
             {confirmError && (
               <p className="text-xs text-red-500">{confirmError}</p>
@@ -138,7 +138,7 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
           <button
             type="submit"
             disabled={submitDisabled}
-            className="mt-1 h-9 w-full rounded-full bg-primary-action text-sm font-bold text-primary-action-foreground transition-colors disabled:bg-warm-taupe disabled:text-smoke"
+            className="mt-1 h-control w-full rounded-full bg-primary-action text-sm font-bold text-primary-action-foreground transition-colors disabled:bg-warm-taupe disabled:text-smoke"
           >
             {pending ? 'Updating…' : 'Update password'}
           </button>

@@ -1,16 +1,7 @@
 import { OverflowReveal } from '#/components/ui/overflow-reveal'
 import { SearchableCreatePopover } from '#/components/ui/searchable-create-popover'
 import type { SearchableItem } from '#/components/ui/searchable-create-popover'
-
-function firstTagId(ids: string[]) {
-  return ids.filter(Boolean).slice(0, 1)
-}
-
-function nextSingleTagId(ids: string[], currentId: string | undefined) {
-  const cleanIds = ids.filter(Boolean)
-  if (cleanIds.length <= 1) return cleanIds
-  return cleanIds.filter((id) => id !== currentId).slice(0, 1)
-}
+import { singleTagIds } from '#/lib/time-tracker/entry-draft'
 
 export function TagPicker({
   tags,
@@ -18,22 +9,19 @@ export function TagPicker({
   onChange,
   onCreate,
   disabled = false,
-  canCreate = true,
   bare = false,
   wrap = false,
 }: {
   tags: SearchableItem[]
   value: string[]
   onChange: (ids: string[]) => void
-  onCreate: (name: string, color: string) => Promise<void>
+  onCreate?: (name: string, color: string) => Promise<void>
   disabled?: boolean
-  canCreate?: boolean
   /** Borderless trigger variant for use inside the unified timer bar. */
   bare?: boolean
   wrap?: boolean
 }) {
-  const selectedValue = firstTagId(value)
-  const selectedId = selectedValue[0]
+  const [selectedId] = singleTagIds(value)
   const sortedTags = selectedId
     ? [
         ...tags.filter((tag) => tag.id === selectedId),
@@ -43,13 +31,11 @@ export function TagPicker({
 
   return (
     <SearchableCreatePopover
-      multi
       items={sortedTags}
-      value={selectedValue}
-      onChange={(ids) => onChange(nextSingleTagId(ids, selectedId))}
+      value={selectedId}
+      onChange={(id) => onChange(id ? [id] : [])}
       onCreate={onCreate}
       disabled={disabled}
-      canCreate={canCreate}
       bare={bare}
       wrapTrigger={wrap}
       searchPlaceholder="Search tags…"
@@ -57,11 +43,10 @@ export function TagPicker({
       createLabel="New tag"
       newNamePlaceholder="Tag name"
       defaultColor="#14b8a6"
-      renderTrigger={(selected) => {
-        if (selected.length === 0) {
+      renderTrigger={(tag) => {
+        if (!tag) {
           return <span className="text-smoke">No tag</span>
         }
-        const tag = selected[0]
         return (
           <OverflowReveal
             label={

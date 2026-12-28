@@ -1,0 +1,71 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`read-path fetch cost > measures getExternalDtrIntegration and keeps its response unchanged 1`] = `
+{
+  "bytes": 355,
+  "sha256": "48768d029f189d380fdef58a202621ad015e673ef4a5efda34a3a83bd5718134",
+}
+`;
+
+exports[`read-path fetch cost > measures getExternalMemberDayActivity and keeps its response unchanged 1`] = `
+{
+  "bytes": 2974,
+  "sha256": "cacf310dc9dfb8fcb16fbcf547e498f8828c92d67683c8413898b50c6b21a8eb",
+}
+`;
+
+exports[`read-path fetch cost > measures getPaginatedEntries (cursor page) and keeps its response unchanged 1`] = `
+{
+  "bytes": 16628,
+  "sha256": "2da2ec5f3766d13e33c8ec453ab370ee505e96c41a1d892dbd2d41d336aa8699",
+}
+`;
+
+exports[`read-path fetch cost > measures getPaginatedEntries (page 1) and keeps its response unchanged 1`] = `
+{
+  "bytes": 16573,
+  "sha256": "739bd86490cbe37802b5a235a4b5b13fe7bc45f0960b21343855e9414bac3c42",
+}
+`;
+
+exports[`read-path fetch cost > measures getTrackerState and keeps its response unchanged 1`] = `
+{
+  "bytes": 199155,
+  "sha256": "cb3f1dff40b5016fafe19dd1238f20cc7270f91b721df90ea7f5f2bb3ef390b6",
+}
+`;
+
+exports[`read-path fetch cost > measures getTrackerStateLite and keeps its response unchanged 1`] = `
+{
+  "bytes": 83946,
+  "sha256": "99a45e39adaaea9af04e7c036a8e73611e56e5a19e7e58899bc4f3fd88a2a74b",
+}
+`;
+
+exports[`read-path fetch cost > measures listExternalClients and keeps its response unchanged 1`] = `
+{
+  "bytes": 3259,
+  "sha256": "4ae8a27c48f0322deec4212a422907954ba814f96df630e6d5ea670fcae1d841",
+}
+`;
+
+exports[`read-path fetch cost > measures listExternalDepartments and keeps its response unchanged 1`] = `
+{
+  "bytes": 1564,
+  "sha256": "01b4e8f1a313e64e8642348a47aab5275023457cf3c1797c7664f7c609520d95",
+}
+`;
+
+exports[`read-path fetch cost > measures listExternalTags and keeps its response unchanged 1`] = `
+{
+  "bytes": 4391,
+  "sha256": "c0d874888f7b0a0d40883fea34e1df767c85b8f37858aebc9463b00173024e26",
+}
+`;
+
+exports[`read-path fetch cost > measures listExternalTimeEntries and keeps its response unchanged 1`] = `
+{
+  "bytes": 26777,
+  "sha256": "a7ba3e8e955658099c7b89e48ceb89838b6d4187b0a85810bbfc39a0ad58c64e",
+}
+`;

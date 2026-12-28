@@ -128,12 +128,10 @@ Wi-Fi/mobile data, while ADB loopback still supplies the development modules,
 then restores the original connectivity settings in `finally` and stops the QA
 process. The script refuses non-local origins or unknown network settings.
 
-The test clears synthetic work through the actual local logout code, force-stops
-the process, verifies the deny cookie and pending device fence remain, verifies
-that activation is blocked, then injects a synthetic server acknowledgement and
-checks the generation rotates. Both stages passed twice on Android 17/API 37.
-This is not a real authenticated-session revocation test or full offline boot;
-physical-device/production-origin cookie acceptance remains open.
+The test clears a synthetic queue and snapshot through the local logout code,
+force-stops the process, and verifies that offline data remains cleared and
+the pending sign-out marker survives. Server session revocation is covered
+separately from this device test.
 
 ## M0 physical-device checks
 

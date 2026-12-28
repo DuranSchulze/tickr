@@ -105,172 +105,55 @@ export async function updateProject(data: z.infer<typeof updateProjectSchema>) {
 
 const bulkIdsSchema = z.object({ ids: z.array(z.string()).min(1) })
 
-export async function bulkArchiveProjects(data: z.infer<typeof bulkIdsSchema>) {
-  const access = await requireWorkspaceAccess()
-  assertCanManageCatalogs(access)
-
-  const rows = await db
-    .select({
-      id: projects.id,
-      name: projects.name,
-      color: projects.color,
-      clientId: projects.clientId,
-    })
-    .from(projects)
-    .where(
-      and(
-        inArray(projects.id, data.ids),
-        eq(projects.workspaceId, access.workspace.id),
-      ),
-    )
-
-  await db
-    .update(projects)
-    .set({ archived: true })
-    .where(
-      and(
-        inArray(projects.id, data.ids),
-        eq(projects.workspaceId, access.workspace.id),
-      ),
-    )
-
-  await Promise.all(
-    rows.map((row) => {
-      void createAuditLog({
-        workspaceId: access.workspace.id,
-        actorId: access.user.id,
-        actorEmail: access.user.email,
-        action: 'PROJECT_ARCHIVE',
-        targetType: 'project',
-        targetId: row.id,
-        details: row.name,
-      })
-    }),
-  )
-}
-
-export async function bulkActivateProjects(
-  data: z.infer<typeof bulkIdsSchema>,
+async function setProjectStatus(
+  selection: z.infer<typeof idSchema> | z.infer<typeof bulkIdsSchema>,
+  archived: (typeof projects.$inferSelect)['archived'],
+  action: 'PROJECT_ARCHIVE' | 'PROJECT_ACTIVATE',
 ) {
   const access = await requireWorkspaceAccess()
   assertCanManageCatalogs(access)
-
-  const rows = await db
-    .select({
-      id: projects.id,
-      name: projects.name,
-      color: projects.color,
-      clientId: projects.clientId,
-    })
-    .from(projects)
-    .where(
-      and(
-        inArray(projects.id, data.ids),
-        eq(projects.workspaceId, access.workspace.id),
-      ),
-    )
-
-  await db
+  const ids = 'ids' in selection ? selection.ids : [selection.id]
+  const updated = await db
     .update(projects)
-    .set({ archived: false })
+    .set({ archived })
     .where(
       and(
-        inArray(projects.id, data.ids),
+        inArray(projects.id, ids),
         eq(projects.workspaceId, access.workspace.id),
       ),
     )
+    .returning({ id: projects.id, name: projects.name })
 
-  await Promise.all(
-    rows.map((row) => {
-      void createAuditLog({
-        workspaceId: access.workspace.id,
-        actorId: access.user.id,
-        actorEmail: access.user.email,
-        action: 'PROJECT_ACTIVATE',
-        targetType: 'project',
-        targetId: row.id,
-        details: row.name,
-      })
-    }),
-  )
+  const audited =
+    'id' in selection
+      ? [{ id: selection.id, name: updated[0]?.name ?? null }]
+      : updated
+
+  for (const row of audited) {
+    void createAuditLog({
+      workspaceId: access.workspace.id,
+      actorId: access.user.id,
+      actorEmail: access.user.email,
+      action,
+      targetType: 'project',
+      targetId: row.id,
+      details: row.name,
+    })
+  }
 }
 
-export async function archiveProject(data: z.infer<typeof idSchema>) {
-  const access = await requireWorkspaceAccess()
-  assertCanManageCatalogs(access)
-
-  const [project] = await db
-    .select({
-      name: projects.name,
-      color: projects.color,
-      clientId: projects.clientId,
-    })
-    .from(projects)
-    .where(
-      and(
-        eq(projects.id, data.id),
-        eq(projects.workspaceId, access.workspace.id),
-      ),
-    )
-    .limit(1)
-
-  await db
-    .update(projects)
-    .set({ archived: true })
-    .where(
-      and(
-        eq(projects.id, data.id),
-        eq(projects.workspaceId, access.workspace.id),
-      ),
-    )
-
-  void createAuditLog({
-    workspaceId: access.workspace.id,
-    actorId: access.user.id,
-    actorEmail: access.user.email,
-    action: 'PROJECT_ARCHIVE',
-    targetType: 'project',
-    targetId: data.id,
-    details: project?.name ?? null,
-  })
+export function bulkArchiveProjects(data: z.infer<typeof bulkIdsSchema>) {
+  return setProjectStatus(data, true, 'PROJECT_ARCHIVE')
 }
 
-export async function activateProject(data: z.infer<typeof idSchema>) {
-  const access = await requireWorkspaceAccess()
-  assertCanManageCatalogs(access)
+export function archiveProject(data: z.infer<typeof idSchema>) {
+  return setProjectStatus(data, true, 'PROJECT_ARCHIVE')
+}
 
-  const [project] = await db
-    .select({
-      name: projects.name,
-      color: projects.color,
-      clientId: projects.clientId,
-    })
-    .from(projects)
-    .where(
-      and(
-        eq(projects.id, data.id),
-        eq(projects.workspaceId, access.workspace.id),
-      ),
-    )
-    .limit(1)
+export function bulkActivateProjects(data: z.infer<typeof bulkIdsSchema>) {
+  return setProjectStatus(data, false, 'PROJECT_ACTIVATE')
+}
 
-  await db
-    .update(projects)
-    .set({ archived: false })
-    .where(
-      and(
-        eq(projects.id, data.id),
-        eq(projects.workspaceId, access.workspace.id),
-      ),
-    )
-
-  void createAuditLog({
-    workspaceId: access.workspace.id,
-    actorId: access.user.id,
-    actorEmail: access.user.email,
-    action: 'PROJECT_ACTIVATE',
-    targetType: 'project',
-    targetId: data.id,
-    details: project?.name ?? null,
-  })
+export function activateProject(data: z.infer<typeof idSchema>) {
+  return setProjectStatus(data, false, 'PROJECT_ACTIVATE')
 }

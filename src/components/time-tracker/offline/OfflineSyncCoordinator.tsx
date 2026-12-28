@@ -22,7 +22,6 @@ import {
   replayQueue,
 } from '#/lib/time-tracker/offline-replay'
 import type { ReplayDeps } from '#/lib/time-tracker/offline-replay'
-import { startQueryPersistence } from '#/lib/time-tracker/offline-cache'
 import { OfflineSaveErrorDialog } from './OfflineSaveErrorDialog'
 
 const IDLE_PROBE_MS = 60_000
@@ -110,7 +109,6 @@ export function OfflineSyncCoordinator() {
   useEffect(() => {
     startConnectivityListeners()
     syncBrowserOnline()
-    const stopPersisting = startQueryPersistence(queryClient)
     void refreshConfig()
     void run()
 
@@ -154,11 +152,10 @@ export function OfflineSyncCoordinator() {
       window.removeEventListener('online', onTrigger)
       window.removeEventListener(OFFLINE_SYNC_REQUEST_EVENT, onTrigger)
       unsubscribe()
-      stopPersisting()
       clearInterval(idle)
       if (retryTimerRef.current) clearTimeout(retryTimerRef.current)
     }
-  }, [queryClient, refreshConfig, run])
+  }, [refreshConfig, run])
 
   return <OfflineSaveErrorDialog />
 }

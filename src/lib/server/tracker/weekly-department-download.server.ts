@@ -1,3 +1,7 @@
+import {
+  unavailableReport,
+  reportAttachment,
+} from './report-download-response.server'
 import '@tanstack/react-start/server-only'
 import {
   buildWeeklyDepartmentExcel,
@@ -12,18 +16,13 @@ import {
 } from './weekly-department-report.server'
 import { getHolidaysForRange } from '../holidays.server'
 
-const privateHeaders = { 'Cache-Control': 'private, no-store' }
-
 export async function prepareDepartmentReportDownload(
   id: string,
   format: WeeklyDepartmentReportFormat,
 ) {
   const availability = await getAccessibleDepartmentReport(id)
   if (availability.status !== 'available') {
-    return new Response('Report unavailable.', {
-      status: 404,
-      headers: privateHeaders,
-    })
+    return unavailableReport()
   }
   const scope = availability.report
   const rows = await buildDepartmentReport(scope)
@@ -38,19 +37,11 @@ export async function prepareDepartmentReportDownload(
     departmentReportRoster(rows),
   )
   if (stillAvailable.status !== 'available') {
-    return new Response('Report unavailable.', {
-      status: 404,
-      headers: privateHeaders,
-    })
+    return unavailableReport()
   }
-  return new Response(new Uint8Array(content), {
-    headers: {
-      ...privateHeaders,
-      'Content-Type':
-        format === 'pdf'
-          ? 'application/pdf'
-          : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'Content-Disposition': `attachment; filename="${weeklyDepartmentReportFilename(scope, format)}"`,
-    },
-  })
+  return reportAttachment(
+    content,
+    format,
+    weeklyDepartmentReportFilename(scope, format),
+  )
 }

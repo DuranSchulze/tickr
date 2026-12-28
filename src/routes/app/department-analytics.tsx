@@ -1,9 +1,7 @@
+import { getUtcDateKey } from '#/lib/time-tracker/dates'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useCallback } from 'react'
-import {
-  isDateKey,
-  toDateKey,
-} from '#/components/time-tracker/analytics/analytics.utils'
+import { isDateKey } from '#/components/time-tracker/analytics/analytics.utils'
 import { getDepartmentDashboardFn } from '#/lib/server/tracker'
 import { trackerKeys } from '#/lib/time-tracker/query-keys'
 import { fetchFreshWorkspaceAuthorization } from '#/lib/time-tracker/workspace-authorization'
@@ -23,8 +21,8 @@ function getDefaultDepartmentRange() {
   const start = new Date(end)
   start.setDate(end.getDate() - 6)
   return {
-    startDate: toDateKey(start),
-    endDate: toDateKey(end),
+    startDate: getUtcDateKey(start),
+    endDate: getUtcDateKey(end),
   }
 }
 

@@ -1,3 +1,4 @@
+import { NativeSelect } from '#/components/ui/native-select'
 // Builds a sorted, grouped list of IANA timezones from the browser's built-in
 // Intl API — no external network call needed.
 
@@ -111,11 +112,12 @@ export function TimezoneSelect({
   id?: string
 }) {
   return (
-    <select
+    <NativeSelect
       id={id}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       className={className}
+      containerClassName="w-full"
     >
       {TZ_GROUPS.map(({ region, entries }) => (
         <optgroup key={region} label={region}>
@@ -126,6 +128,6 @@ export function TimezoneSelect({
           ))}
         </optgroup>
       ))}
-    </select>
+    </NativeSelect>
   )
 }

@@ -163,7 +163,7 @@ export function AllEntriesSection({
                 <button
                   type="button"
                   onClick={clearFilters}
-                  className="text-xs font-semibold text-smoke hover:text-foreground hover:underline"
+                  className="h-control rounded-full px-3 text-sm font-medium text-smoke transition-colors hover:bg-accent hover:text-foreground"
                 >
                   Clear
                 </button>
@@ -173,23 +173,10 @@ export function AllEntriesSection({
 
           <div className="flex flex-wrap items-center gap-2">
             {groups.length > 1 && (
-              <button
-                type="button"
-                onClick={toggleAll}
-                className="inline-flex items-center gap-1.5 rounded-full border border-stone px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
-              >
-                {allCollapsed ? (
-                  <>
-                    <ChevronsUpDown className="size-3" />
-                    Expand all
-                  </>
-                ) : (
-                  <>
-                    <ChevronsDownUp className="size-3" />
-                    Collapse all
-                  </>
-                )}
-              </button>
+              <Button variant="ghost" onClick={toggleAll}>
+                {allCollapsed ? <ChevronsUpDown /> : <ChevronsDownUp />}
+                {allCollapsed ? 'Expand all' : 'Collapse all'}
+              </Button>
             )}
             <EntriesFiltersDialog
               projects={projects}

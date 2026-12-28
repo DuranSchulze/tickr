@@ -55,16 +55,20 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
 }) {
-  const contentRef = React.useRef<HTMLDivElement>(null)
+  const [contentElement, setContentElement] =
+    React.useState<HTMLDivElement | null>(null)
   const descriptionProps = hasDialogDescription(children)
     ? {}
     : ({ 'aria-describedby': undefined } as const)
 
-  function setContentRef(node: HTMLDivElement | null) {
-    contentRef.current = node
-    if (typeof ref === 'function') ref(node)
-    else if (ref) ref.current = node
-  }
+  const setContentRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      setContentElement(node)
+      if (typeof ref === 'function') return ref(node)
+      if (ref) ref.current = node
+    },
+    [ref],
+  )
 
   return (
     <DialogPortal>
@@ -79,7 +83,7 @@ function DialogContent({
         {...props}
         {...descriptionProps}
       >
-        <OverlayPortalContainerContext.Provider value={contentRef}>
+        <OverlayPortalContainerContext.Provider value={contentElement}>
           {children}
           {showCloseButton && (
             <DialogPrimitive.Close data-slot="dialog-close" asChild>

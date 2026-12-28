@@ -1,3 +1,4 @@
+import { trackerKeys } from './query-keys'
 import type { QueryClient, QueryKey } from '@tanstack/react-query'
 import { getOfflineConfig, getLastOfflineOwner } from './offline-config'
 import { readRecords, writeRecords } from './offline-db'
@@ -31,16 +32,14 @@ export type AppSnapshot<T = unknown> = {
   data: T
 }
 
-// ── Allowlist and trimming ────────────────────────────────────────────────────
-
 /** Query roots that may be persisted; everything else is never written. */
 const ALLOWED_ROOTS = new Set([
   'session',
   'self-profile',
   'workspace-subscription',
   'workspace-authorization',
-  'tracker-state',
-  'timesheet',
+  trackerKeys.state[0],
+  trackerKeys.timesheets[0],
 ])
 
 export function trimTrackerState(state: TrackerState, now = Date.now()) {
@@ -134,7 +133,7 @@ export function persistableData(
   if (!ALLOWED_ROOTS.has(root) || data == null) return undefined
   const memberId = owner.split(':')[1]
   switch (root) {
-    case 'tracker-state': {
+    case trackerKeys.state[0]: {
       if (key.length !== 1) return undefined
       const state = data as TrackerState
       if (`${state.workspace.id}:${state.currentMemberId}` !== owner) {
@@ -142,7 +141,7 @@ export function persistableData(
       }
       return trimTrackerState(state, now)
     }
-    case 'timesheet':
+    case trackerKeys.timesheets[0]:
       return (
         trimTimesheet(
           key[1] as Record<string, unknown> | undefined,
@@ -171,15 +170,23 @@ export function persistableData(
 
 const queryRecordId = (key: QueryKey) => `q:${JSON.stringify(key)}`
 
-// ── Writing ───────────────────────────────────────────────────────────────────
+const cacheSubscriptions = new Set<() => void>()
+const cacheWrites = new Set<Promise<void>>()
 
-/** The owner whose `/app` loaded successfully in this tab, if any. */
-let onlineOwner: string | null = null
-let sweep: (() => void) | null = null
-export function setOnlineCacheOwner(owner: string | null) {
-  onlineOwner = owner
-  // Server-rendered queries arrive by hydration, not as fetch events.
-  sweep?.()
+export function trackOfflineCacheWork(write: Promise<void>) {
+  cacheWrites.add(write)
+  const forget = () => cacheWrites.delete(write)
+  void write.then(forget, forget)
+  return write
+}
+
+export async function drainOfflineCacheWrites() {
+  await Promise.allSettled(cacheWrites)
+}
+
+export async function stopOfflineCachePersistence() {
+  for (const stop of cacheSubscriptions) stop()
+  await drainOfflineCacheWrites()
 }
 
 async function saveQuery(owner: string, key: QueryKey, data: unknown) {
@@ -200,14 +207,13 @@ async function saveQuery(owner: string, key: QueryKey, data: unknown) {
  * function. Writes are debounced per key and skipped when the cache switch is
  * off or no `/app` session has loaded in this tab.
  */
-export function startQueryPersistence(queryClient: QueryClient) {
+export function startQueryPersistence(queryClient: QueryClient, owner: string) {
   const timers = new Map<string, ReturnType<typeof setTimeout>>()
   const schedule = (query: {
     queryKey: QueryKey
     state: { data: unknown }
   }) => {
-    const owner = onlineOwner
-    if (!owner || !getOfflineConfig().cache) return
+    if (!getOfflineConfig().cache) return
     const { queryKey } = query
     const root = typeof queryKey[0] === 'string' ? queryKey[0] : ''
     if (!ALLOWED_ROOTS.has(root)) return
@@ -218,8 +224,10 @@ export function startQueryPersistence(queryClient: QueryClient) {
       id,
       setTimeout(() => {
         timers.delete(id)
-        void saveQuery(owner, queryKey, query.state.data).catch(
-          (err: unknown) => console.warn('Offline cache write failed', err),
+        void trackOfflineCacheWork(
+          saveQuery(owner, queryKey, query.state.data),
+        ).catch((err: unknown) =>
+          console.warn('Offline cache write failed', err),
         )
       }, 1000),
     )
@@ -229,17 +237,18 @@ export function startQueryPersistence(queryClient: QueryClient) {
       schedule(event.query)
     }
   })
-  sweep = () => {
-    for (const query of queryClient.getQueryCache().getAll()) {
-      if (query.state.status === 'success') schedule(query)
-    }
-  }
-  sweep()
-  return () => {
+  function stop() {
     unsubscribe()
-    sweep = null
     for (const timer of timers.values()) clearTimeout(timer)
+    timers.clear()
+    cacheSubscriptions.delete(stop)
   }
+  cacheSubscriptions.add(stop)
+  // Queries from SSR arrive by hydration, without a fetch event.
+  for (const query of queryClient.getQueryCache().getAll()) {
+    if (query.state.status === 'success') schedule(query)
+  }
+  return stop
 }
 
 export async function saveAppSnapshot<T>(
@@ -254,12 +263,10 @@ export async function saveAppSnapshot<T>(
     userId,
     data,
   }
-  await writeRecords(owner, [
-    { store: 'cache', id: SNAPSHOT_ID, value: snapshot },
-  ])
+  await trackOfflineCacheWork(
+    writeRecords(owner, [{ store: 'cache', id: SNAPSHOT_ID, value: snapshot }]),
+  )
 }
-
-// ── Reading ───────────────────────────────────────────────────────────────────
 
 async function readCache(owner: string) {
   const { records } = await readRecords<CachedQuery | AppSnapshot>(
@@ -324,7 +331,7 @@ export async function restorePersistedQueries(
       })
       restored += 1
     }
-    if (cached.key[0] === 'tracker-state') trackerSavedAt = cached.savedAt
+    if (cached.key[0] === trackerKeys.state[0]) trackerSavedAt = cached.savedAt
   }
   if (expired.length) {
     await writeRecords(

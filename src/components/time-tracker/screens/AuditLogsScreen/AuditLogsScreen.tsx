@@ -7,172 +7,82 @@ import type { AuditLogsFilters } from './AuditLogsFilterBar'
 
 // ─── Action metadata ──────────────────────────────────────────────────────────
 
-type ActionMeta = { label: string; color: string }
+// Tone says what kind of event it is: something added, needs attention, or
+// removed/failed. Everything routine stays neutral; the label names the area.
+type ActionTone = 'success' | 'warning' | 'destructive' | 'neutral'
+type ActionMeta = { label: string; tone: ActionTone }
+
+const TONE_CLASSES: Record<ActionTone, string> = {
+  success: 'bg-success/10 text-success',
+  warning: 'bg-warning/10 text-warning',
+  destructive: 'bg-destructive/10 text-destructive',
+  neutral: 'bg-stone text-graphite',
+}
 
 const ACTION_META: Record<string, ActionMeta> = {
   // Members
-  MEMBER_INVITE: {
-    label: 'Member invited',
-    color: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
-  },
-  MEMBER_INVITE_RESEND: {
-    label: 'Invite resent',
-    color: 'bg-blue-500/10 text-blue-600 dark:text-blue-400',
-  },
-  MEMBER_INVITE_REVOKE: {
-    label: 'Invite revoked',
-    color: 'bg-red-500/10 text-red-600 dark:text-red-400',
-  },
-  MEMBER_INVITE_ACCEPT: {
-    label: 'Invite accepted',
-    color: 'bg-green-500/10 text-green-600 dark:text-green-400',
-  },
-  MEMBER_ROLE_CHANGE: {
-    label: 'Role changed',
-    color: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
-  },
-  MEMBER_DEPT_CHANGE: {
-    label: 'Dept. changed',
-    color: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
-  },
-  MEMBER_STATUS_CHANGE: {
-    label: 'Status changed',
-    color: 'bg-orange-500/10 text-orange-600 dark:text-orange-400',
-  },
+  MEMBER_INVITE: { label: 'Member invited', tone: 'neutral' },
+  MEMBER_INVITE_RESEND: { label: 'Invite resent', tone: 'neutral' },
+  MEMBER_INVITE_REVOKE: { label: 'Invite revoked', tone: 'destructive' },
+  MEMBER_INVITE_ACCEPT: { label: 'Invite accepted', tone: 'success' },
+  MEMBER_ROLE_CHANGE: { label: 'Role changed', tone: 'neutral' },
+  MEMBER_DEPT_CHANGE: { label: 'Dept. changed', tone: 'neutral' },
+  MEMBER_STATUS_CHANGE: { label: 'Status changed', tone: 'neutral' },
   // Catalogs — clients
-  CLIENT_CREATE: {
-    label: 'Client added',
-    color: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
-  },
-  CLIENT_EDIT: {
-    label: 'Client edited',
-    color: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
-  },
-  CLIENT_ARCHIVE: {
-    label: 'Client archived',
-    color: 'bg-red-500/10 text-red-600 dark:text-red-400',
-  },
-  CLIENT_SUSPEND: {
-    label: 'Client suspended',
-    color: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
-  },
+  CLIENT_CREATE: { label: 'Client added', tone: 'success' },
+  CLIENT_EDIT: { label: 'Client edited', tone: 'neutral' },
+  CLIENT_ARCHIVE: { label: 'Client archived', tone: 'destructive' },
+  CLIENT_SUSPEND: { label: 'Client suspended', tone: 'warning' },
   // Catalogs — projects
-  PROJECT_CREATE: {
-    label: 'Project added',
-    color: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400',
-  },
-  PROJECT_EDIT: {
-    label: 'Project edited',
-    color: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400',
-  },
-  PROJECT_ARCHIVE: {
-    label: 'Project archived',
-    color: 'bg-red-500/10 text-red-600 dark:text-red-400',
-  },
+  PROJECT_CREATE: { label: 'Project added', tone: 'success' },
+  PROJECT_EDIT: { label: 'Project edited', tone: 'neutral' },
+  PROJECT_ARCHIVE: { label: 'Project archived', tone: 'destructive' },
   // Catalogs — tags
-  TAG_CREATE: {
-    label: 'Tag added',
-    color: 'bg-teal-500/10 text-teal-600 dark:text-teal-400',
-  },
-  TAG_EDIT: {
-    label: 'Tag edited',
-    color: 'bg-teal-500/10 text-teal-600 dark:text-teal-400',
-  },
-  TAG_ARCHIVE: {
-    label: 'Tag archived',
-    color: 'bg-red-500/10 text-red-600 dark:text-red-400',
-  },
+  TAG_CREATE: { label: 'Tag added', tone: 'success' },
+  TAG_EDIT: { label: 'Tag edited', tone: 'neutral' },
+  TAG_ARCHIVE: { label: 'Tag archived', tone: 'destructive' },
   // Catalogs — departments
-  DEPT_CREATE: {
-    label: 'Dept. added',
-    color: 'bg-purple-500/10 text-purple-600 dark:text-purple-400',
-  },
-  DEPT_EDIT: {
-    label: 'Dept. edited',
-    color: 'bg-purple-500/10 text-purple-600 dark:text-purple-400',
-  },
-  DEPT_DELETE: {
-    label: 'Dept. deleted',
-    color: 'bg-red-500/10 text-red-600 dark:text-red-400',
-  },
+  DEPT_CREATE: { label: 'Dept. added', tone: 'success' },
+  DEPT_EDIT: { label: 'Dept. edited', tone: 'neutral' },
+  DEPT_DELETE: { label: 'Dept. deleted', tone: 'destructive' },
   // Catalogs — roles & cohorts
-  ROLE_CREATE: {
-    label: 'Role created',
-    color: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
-  },
-  COHORT_CREATE: {
-    label: 'Cohort added',
-    color: 'bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-400',
-  },
-  COHORT_EDIT: {
-    label: 'Cohort edited',
-    color: 'bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-400',
-  },
-  COHORT_DELETE: {
-    label: 'Cohort deleted',
-    color: 'bg-red-500/10 text-red-600 dark:text-red-400',
-  },
+  ROLE_CREATE: { label: 'Role created', tone: 'success' },
+  COHORT_CREATE: { label: 'Cohort added', tone: 'success' },
+  COHORT_EDIT: { label: 'Cohort edited', tone: 'neutral' },
+  COHORT_DELETE: { label: 'Cohort deleted', tone: 'destructive' },
   // Time entries
-  ENTRY_CREATE: {
-    label: 'Entry created',
-    color: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  },
-  ENTRY_EDIT: {
-    label: 'Entry edited',
-    color: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  },
-  ENTRY_DELETE: {
-    label: 'Entry deleted',
-    color: 'bg-red-500/10 text-red-600 dark:text-red-400',
-  },
+  ENTRY_CREATE: { label: 'Entry created', tone: 'success' },
+  ENTRY_EDIT: { label: 'Entry edited', tone: 'neutral' },
+  ENTRY_DELETE: { label: 'Entry deleted', tone: 'destructive' },
   // Workspace & Sheets
-  WORKSPACE_UPDATE: {
-    label: 'Workspace updated',
-    color: 'bg-gray-500/10 text-gray-600 dark:text-gray-400',
-  },
+  WORKSPACE_UPDATE: { label: 'Workspace updated', tone: 'neutral' },
   LOCATION_DATA_PURGE: {
     label: 'Location history erased',
-    color: 'bg-red-500/10 text-red-600 dark:text-red-400',
+    tone: 'destructive',
   },
-  GSHEET_URL_UPDATE: {
-    label: 'Sheet URL changed',
-    color: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
-  },
-  GSHEET_SYNC: {
-    label: 'Sheet synced',
-    color: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
-  },
-  GSHEET_IMPORT: {
-    label: 'Catalogs imported',
-    color: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400',
-  },
+  GSHEET_URL_UPDATE: { label: 'Sheet URL changed', tone: 'neutral' },
+  GSHEET_SYNC: { label: 'Sheet synced', tone: 'neutral' },
+  GSHEET_IMPORT: { label: 'Catalogs imported', tone: 'neutral' },
   // Exports
-  EXPORT_MEMBERS: {
-    label: 'Members exported',
-    color: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  },
-  EXPORT_ANALYTICS: {
-    label: 'Analytics exported',
-    color: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  },
+  EXPORT_MEMBERS: { label: 'Members exported', tone: 'neutral' },
+  EXPORT_ANALYTICS: { label: 'Analytics exported', tone: 'neutral' },
   // Automated emails
-  DAILY_REPORT_EMAIL: {
-    label: 'Daily report emailed',
-    color: 'bg-teal-500/10 text-teal-600 dark:text-teal-400',
-  },
+  DAILY_REPORT_EMAIL: { label: 'Daily report emailed', tone: 'neutral' },
   DAILY_REPORT_EMAIL_FAILED: {
     label: 'Daily report email failed',
-    color: 'bg-red-500/10 text-red-600 dark:text-red-400',
+    tone: 'destructive',
   },
   // Attendance
-  DAY_LEAVE_DECLARED: {
-    label: 'Leave declared',
-    color: 'bg-violet-500/10 text-violet-600 dark:text-violet-400',
+  DAY_LEAVE_DECLARED: { label: 'Leave declared', tone: 'neutral' },
+  DAY_LEAVE_WITHDRAWN: { label: 'Leave withdrawn', tone: 'neutral' },
+  // Security
+  API_KEY_AUTH_FAILURE: { label: 'API key rejected', tone: 'destructive' },
+  API_KEY_REVOKE: { label: 'API key revoked', tone: 'destructive' },
+  DEVELOPER_ACCOUNT_REVOKE: {
+    label: 'Developer account revoked',
+    tone: 'destructive',
   },
-  DAY_LEAVE_WITHDRAWN: {
-    label: 'Leave withdrawn',
-    color: 'bg-gray-500/10 text-gray-600 dark:text-gray-400',
-  },
+  SUSPICIOUS_LOGIN_ALERT: { label: 'Suspicious sign-in', tone: 'warning' },
 }
 
 const TARGET_LABELS: Record<string, string> = {
@@ -219,13 +129,13 @@ function absoluteTime(value: Date | string): string {
 }
 
 function ActionBadge({ action }: { action: string }) {
-  const meta = ACTION_META[action] ?? {
+  const meta: ActionMeta = ACTION_META[action] ?? {
     label: action.replace(/_/g, ' '),
-    color: 'bg-warm-taupe text-smoke',
+    tone: 'neutral',
   }
   return (
     <span
-      className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${meta.color}`}
+      className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${TONE_CLASSES[meta.tone]}`}
     >
       {meta.label}
     </span>

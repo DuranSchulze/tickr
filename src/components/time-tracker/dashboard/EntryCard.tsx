@@ -1,12 +1,28 @@
 import { memo, useMemo, useState } from 'react'
-import { CircleAlert, Copy, Loader2, Pencil, Play, Trash2 } from 'lucide-react'
+import {
+  CircleAlert,
+  Copy,
+  Loader2,
+  MoreVertical,
+  Pencil,
+  Play,
+  Trash2,
+} from 'lucide-react'
 import { getEntrySeconds } from '#/lib/time-tracker/store'
 import { formatCurrency } from '#/lib/time-tracker/billing'
 import type { Project, TimeEntry } from '#/lib/time-tracker/types'
 import { getFormatterLiveTickMs } from '#/lib/time-tracker/useTimeFormat'
 import type { SearchableItem } from '#/components/ui/searchable-create-popover'
-import { ConfirmDialog } from './ConfirmDialog'
-import { useNowTick } from './hooks/useNowTick'
+import { Button } from '#/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '#/components/ui/dropdown-menu'
+import { ConfirmDialog } from '#/components/ui/confirm-dialog'
+import { useNowTick } from '#/hooks/useNowTick'
 import { classifyEntryTimingIssue } from '#/lib/time-tracker/entry-timing'
 
 // ─── Live ticking duration + billable for cards ────────────────────────────
@@ -29,8 +45,8 @@ const CardDuration = memo(function CardDuration({
   )
   const seconds = getEntrySeconds(entry, tick)
   return (
-    <>
-      <span className="shrink-0 font-mono text-sm font-bold tabular-nums text-foreground">
+    <div className="shrink-0 text-right">
+      <span className="font-mono text-sm font-bold tabular-nums text-foreground">
         {formatTime(seconds)}
       </span>
       {entry.billable && (
@@ -46,7 +62,7 @@ const CardDuration = memo(function CardDuration({
           )}
         </p>
       )}
-    </>
+    </div>
   )
 })
 
@@ -111,7 +127,7 @@ export const EntryCard = memo(function EntryCard({
     return (
       <>
         <div
-          className={`min-w-0 rounded-xl border border-stone/50 bg-warm-taupe/20 px-3 py-2 ${isDeleting ? 'opacity-50 pointer-events-none' : ''}`}
+          className={`min-w-0 py-1 pr-3 pl-5 ${isDeleting ? 'opacity-50 pointer-events-none' : ''}`}
         >
           <div className="flex min-w-0 items-center justify-between gap-2">
             <div
@@ -135,15 +151,15 @@ export const EntryCard = memo(function EntryCard({
                 />
               )}
               <div className="flex gap-1">
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="icon"
                   onClick={() => onStartEdit(entry)}
                   disabled={actionsDisabled}
-                  className="rounded-full border border-stone p-1 text-smoke transition-colors hover:bg-accent disabled:opacity-50"
                   aria-label="Edit entry"
                 >
-                  <Pencil className="size-3" />
-                </button>
+                  <Pencil />
+                </Button>
               </div>
             </div>
           </div>
@@ -152,7 +168,7 @@ export const EntryCard = memo(function EntryCard({
               className={`mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border px-2 py-1.5 text-xs ${
                 timingIssue === 'needs-repair'
                   ? 'border-destructive/30 bg-destructive/5 text-destructive'
-                  : 'border-amber-500/30 bg-amber-500/5 text-amber-800 dark:text-amber-200'
+                  : 'border-warning/30 bg-warning/10 text-warning'
               }`}
             >
               <span className="inline-flex items-center gap-1 font-semibold">
@@ -165,14 +181,14 @@ export const EntryCard = memo(function EntryCard({
                 <button
                   type="button"
                   onClick={() => onStartEdit(entry)}
-                  className="rounded-full border border-current/30 px-2 py-1 font-semibold"
+                  className="h-control rounded-full border border-current/30 px-3 font-semibold"
                 >
                   Edit time
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowDeleteDialog(true)}
-                  className="rounded-full border border-current/30 px-2 py-1 font-semibold"
+                  className="h-control rounded-full border border-current/30 px-3 font-semibold"
                 >
                   Delete
                 </button>
@@ -201,12 +217,12 @@ export const EntryCard = memo(function EntryCard({
 
   return (
     <div
-      className={`min-w-0 rounded-xl border bg-eggshell p-3 shadow-[var(--shadow-whisper)] ${
+      className={`min-w-0 px-3 pt-3 pb-2 ${
         isDeleting
           ? 'opacity-50 pointer-events-none'
           : !entry.endedAt
-            ? 'running-glow border-primary/40'
-            : 'border-stone'
+            ? 'running-glow'
+            : ''
       }`}
     >
       <div className="flex min-w-0 items-start justify-between gap-2">
@@ -248,7 +264,7 @@ export const EntryCard = memo(function EntryCard({
           </span>
         ))}
         {entry.billable && (
-          <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-xs font-bold text-primary">
+          <span className="rounded-full bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
             Billable
           </span>
         )}
@@ -263,7 +279,7 @@ export const EntryCard = memo(function EntryCard({
             className={`inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-bold ${
               timingIssue === 'needs-repair'
                 ? 'bg-destructive/10 text-destructive'
-                : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                : 'bg-warning/10 text-warning'
             }`}
           >
             <CircleAlert className="size-3" />
@@ -279,7 +295,7 @@ export const EntryCard = memo(function EntryCard({
           className={`mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border px-2 py-1.5 text-xs ${
             timingIssue === 'needs-repair'
               ? 'border-destructive/30 bg-destructive/5 text-destructive'
-              : 'border-amber-500/30 bg-amber-500/5 text-amber-800 dark:text-amber-200'
+              : 'border-warning/30 bg-warning/10 text-warning'
           }`}
         >
           <span>
@@ -291,14 +307,14 @@ export const EntryCard = memo(function EntryCard({
             <button
               type="button"
               onClick={() => onStartEdit(entry)}
-              className="rounded-full border border-current/30 px-2 py-1 font-semibold"
+              className="h-control rounded-full border border-current/30 px-3 font-semibold"
             >
               Edit time
             </button>
             <button
               type="button"
               onClick={() => setShowDeleteDialog(true)}
-              className="rounded-full border border-current/30 px-2 py-1 font-semibold"
+              className="h-control rounded-full border border-current/30 px-3 font-semibold"
             >
               Delete
             </button>
@@ -306,11 +322,11 @@ export const EntryCard = memo(function EntryCard({
         </div>
       )}
 
-      <div className="mt-2.5 flex min-w-0 flex-wrap items-end justify-between gap-2">
+      <div className="mt-1 flex min-w-0 flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="m-0 truncate text-xs text-smoke">{timeRange}</p>
         </div>
-        <div className="flex shrink-0 gap-1.5">
+        <div className="-mr-2 ml-auto flex shrink-0">
           {isDeleting ? (
             <div className="flex items-center gap-1.5">
               <Loader2 className="size-3.5 animate-spin text-smoke" />
@@ -319,44 +335,55 @@ export const EntryCard = memo(function EntryCard({
           ) : (
             <>
               {entry.endedAt && (
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="icon"
                   onClick={() => onResume(entry)}
                   disabled={actionsDisabled}
                   title="Resume this task"
-                  className="rounded-full border border-stone p-1.5 text-primary transition-colors hover:bg-warm-taupe disabled:cursor-not-allowed disabled:opacity-50"
                   aria-label="Resume entry"
                 >
-                  <Play className="size-3.5" />
-                </button>
+                  <Play />
+                </Button>
               )}
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="icon"
                 onClick={() => onStartEdit(entry)}
                 disabled={actionsDisabled}
-                className="rounded-full border border-stone p-1.5 text-foreground transition-colors hover:bg-accent disabled:opacity-50"
                 aria-label="Edit entry"
               >
-                <Pencil className="size-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowDuplicateDialog(true)}
-                disabled={actionsDisabled}
-                className="rounded-full border border-stone p-1.5 text-foreground transition-colors hover:bg-accent disabled:opacity-50"
-                aria-label="Duplicate entry"
-              >
-                <Copy className="size-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowDeleteDialog(true)}
-                disabled={actionsDisabled}
-                className="rounded-full border border-destructive/30 p-1.5 text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
-                aria-label="Delete entry"
-              >
-                <Trash2 className="size-3.5" />
-              </button>
+                <Pencil />
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    disabled={actionsDisabled}
+                    aria-label="More actions"
+                  >
+                    <MoreVertical />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    className="min-h-control"
+                    onClick={() => setShowDuplicateDialog(true)}
+                  >
+                    <Copy className="mr-2 size-4" />
+                    Duplicate
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    className="min-h-control text-destructive focus:text-destructive"
+                    onClick={() => setShowDeleteDialog(true)}
+                  >
+                    <Trash2 className="mr-2 size-4" />
+                    Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </>
           )}
         </div>

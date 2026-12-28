@@ -1,4 +1,8 @@
-import { useMemo, useSyncExternalStore } from 'react'
+import {
+  ClientOnly,
+  EmptyChart,
+} from '#/components/time-tracker/shared/ChartStates'
+import { useMemo } from 'react'
 import {
   Area,
   AreaChart,
@@ -13,35 +17,11 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import type { AnalyticsPayload } from '#/lib/server/tracker.server'
+import type { AnalyticsPayload } from '#/lib/server/tracker/analytics.server'
 import { formatDurationDdhms } from '#/lib/time-tracker/store'
 import { formatChartDate, toChartHours } from './analytics.utils'
 
 const fallbackColors = ['#2563eb', '#14b8a6', '#f59e0b', '#ef4444', '#8b5cf6']
-
-/** Delays children until after the first browser paint so ResponsiveContainer
- *  can measure real DOM dimensions instead of -1. */
-const subscribeToClientSnapshot = () => () => {}
-const getClientSnapshot = () => true
-const getServerSnapshot = () => false
-
-function ClientOnly({ children }: { children: React.ReactNode }) {
-  const mounted = useSyncExternalStore(
-    subscribeToClientSnapshot,
-    getClientSnapshot,
-    getServerSnapshot,
-  )
-  if (!mounted) return <div aria-hidden="true" />
-  return <>{children}</>
-}
-
-function EmptyPanel({ label }: { label: string }) {
-  return (
-    <div className="flex h-[220px] items-center justify-center rounded-xl border border-dashed border-stone bg-eggshell px-4 text-center text-sm font-semibold text-smoke sm:h-[260px]">
-      {label}
-    </div>
-  )
-}
 
 function ChartShell({
   title,
@@ -115,7 +95,7 @@ export function AnalyticsCharts({
         className="md:col-span-2 xl:col-span-1"
       >
         {analytics.summary.totalSeconds === 0 ? (
-          <EmptyPanel label="No completed time entries in this range." />
+          <EmptyChart label="No completed time entries in this range." />
         ) : (
           <div className="h-[220px] min-w-0 sm:h-[280px] lg:h-[300px]">
             <ClientOnly>
@@ -182,7 +162,7 @@ export function AnalyticsCharts({
         subtitle="How much of the selected time can be billed."
       >
         {billableData.length === 0 ? (
-          <EmptyPanel label="No billable data yet." />
+          <EmptyChart label="No billable data yet." />
         ) : (
           <div className="h-[220px] min-w-0 sm:h-[280px] lg:h-[300px]">
             <ClientOnly>
@@ -216,7 +196,7 @@ export function AnalyticsCharts({
         className="md:col-span-2"
       >
         {projectData.length === 0 ? (
-          <EmptyPanel label="Projects will appear after entries are completed." />
+          <EmptyChart label="Projects will appear after entries are completed." />
         ) : (
           <div className="h-[260px] min-w-0 overflow-x-auto sm:h-[300px] lg:h-[320px]">
             <ClientOnly>

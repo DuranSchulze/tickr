@@ -2,7 +2,7 @@ import { notifyTracker } from '#/lib/time-tracker/notifications'
 import { ArrowLeft, FileText, PanelRightOpen } from 'lucide-react'
 import type { ReportsPayload } from '#/lib/server/tracker/reports.server'
 import type { DepartmentMemberDetail } from '#/lib/server/tracker/department-dashboard.server'
-import type { TrackerState, TimeEntry } from '#/lib/time-tracker/types'
+import type { TrackerState } from '#/lib/time-tracker/types'
 import { MemberExportButton } from '#/components/time-tracker/shared/MemberExportDialog'
 import { BulkExportButton } from '#/components/time-tracker/shared/BulkExportDialog'
 import { AnalyticsDateRange } from '#/components/time-tracker/analytics/AnalyticsDateRange'
@@ -12,29 +12,17 @@ import { ReportsSummaryCards } from './ReportsSummaryCards'
 import { ReportsMemberBreakdownTable } from './ReportsMemberBreakdown'
 import { formatRange } from '#/components/time-tracker/analytics/analytics.utils'
 import { WeeklyPresets } from './WeeklyPresets'
-import { useCallback, useEffect, useMemo, useReducer, useState } from 'react'
+import { useCallback, useEffect, useReducer, useState } from 'react'
 import type { SetStateAction } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import type { AnalyticsTimeEntryRow } from '#/lib/server/tracker/analytics.server'
-import {
-  bulkDeleteWorkspaceMemberEntriesFn,
-  deleteWorkspaceMemberEntryFn,
-  updateWorkspaceMemberEntryFn,
-} from '#/lib/server/tracker'
-import { toast } from '#/lib/toast'
-import {
-  dateTimeLocalValue,
-  formatDurationDdhms,
-} from '#/lib/time-tracker/store'
+import { formatDurationDdhms } from '#/lib/time-tracker/store'
 import { formatDecimalHours } from '#/lib/time-tracker/export-utils'
-import { confirmTimeEntryOverlap } from '#/lib/time-tracker/overlap-confirmation'
+import { useMemberEntryEditor } from '#/components/time-tracker/shared/useMemberEntryEditor'
 import { trackerKeys } from '#/lib/time-tracker/query-keys'
-import { ConfirmDialog } from '../dashboard/ConfirmDialog'
+import { ConfirmDialog } from '#/components/ui/confirm-dialog'
 import { EditEntryDrawer } from '../dashboard/EditEntryDrawer'
-import type { DraftEntry } from '../dashboard/utils'
-import { emptyDraft, toEntryPayload } from '../dashboard/utils'
-import { useTaskSyncPublisher } from '../TaskSyncCoordinator'
 import { formatShortDay, periodDayCount } from './member-stats'
 
 export type ReportsQuery = {
@@ -283,147 +271,6 @@ function ClientReportsCharts({
   return <Charts reports={reports} />
 }
 
-// ── Member Detail View ──────────────────────────────────────────────────────
-
-type ScreenState = {
-  editingEntry: TimeEntry | null
-  editingDraft: DraftEntry
-  entryPatches: Record<string, AnalyticsTimeEntryRow>
-  deletedEntryIds: Record<string, boolean>
-  deleteTarget: AnalyticsTimeEntryRow | null
-  bulkDeleteTargets: AnalyticsTimeEntryRow[]
-  savePending: boolean
-  deletePending: boolean
-}
-
-type ScreenAction =
-  | { type: 'startEdit'; entry: TimeEntry; draft: DraftEntry }
-  | { type: 'closeEdit' }
-  | { type: 'setEditingDraft'; update: SetStateAction<DraftEntry> }
-  | { type: 'patchEntry'; entry: AnalyticsTimeEntryRow }
-  | { type: 'openDelete'; entry: AnalyticsTimeEntryRow }
-  | { type: 'openBulkDelete'; entries: AnalyticsTimeEntryRow[] }
-  | { type: 'closeDelete' }
-  | { type: 'deleteEntries'; entryIds: string[] }
-  | { type: 'setSavePending'; pending: boolean }
-  | { type: 'setDeletePending'; pending: boolean }
-
-function screenReducer(
-  current: ScreenState,
-  action: ScreenAction,
-): ScreenState {
-  switch (action.type) {
-    case 'startEdit':
-      return {
-        ...current,
-        editingEntry: action.entry,
-        editingDraft: action.draft,
-      }
-    case 'closeEdit':
-      return { ...current, editingEntry: null }
-    case 'setEditingDraft':
-      return {
-        ...current,
-        editingDraft:
-          typeof action.update === 'function'
-            ? action.update(current.editingDraft)
-            : action.update,
-      }
-    case 'patchEntry':
-      return {
-        ...current,
-        entryPatches: {
-          ...current.entryPatches,
-          [action.entry.id]: action.entry,
-        },
-      }
-    case 'openDelete':
-      return { ...current, deleteTarget: action.entry, bulkDeleteTargets: [] }
-    case 'openBulkDelete':
-      return {
-        ...current,
-        deleteTarget: null,
-        bulkDeleteTargets: action.entries,
-      }
-    case 'closeDelete':
-      return { ...current, deleteTarget: null, bulkDeleteTargets: [] }
-    case 'deleteEntries': {
-      const deletedEntryIds = { ...current.deletedEntryIds }
-      for (const entryId of action.entryIds) {
-        deletedEntryIds[entryId] = true
-      }
-      return {
-        ...current,
-        deleteTarget: null,
-        bulkDeleteTargets: [],
-        editingEntry:
-          current.editingEntry &&
-          action.entryIds.includes(current.editingEntry.id)
-            ? null
-            : current.editingEntry,
-        deletedEntryIds,
-      }
-    }
-    case 'setSavePending':
-      return { ...current, savePending: action.pending }
-    case 'setDeletePending':
-      return { ...current, deletePending: action.pending }
-  }
-}
-
-function createInitialScreenState(): ScreenState {
-  return {
-    editingEntry: null,
-    editingDraft: emptyDraft(),
-    entryPatches: {},
-    deletedEntryIds: {},
-    deleteTarget: null,
-    bulkDeleteTargets: [],
-    savePending: false,
-    deletePending: false,
-  }
-}
-
-function buildUpdatedAnalyticsEntry(
-  entry: AnalyticsTimeEntryRow,
-  draft: DraftEntry,
-  state: TrackerState,
-  dateFormatter: Intl.DateTimeFormat,
-): AnalyticsTimeEntryRow {
-  const payload = toEntryPayload(draft)
-  const project = state.projects.find((item) => item.id === payload.projectId)
-  const client = project
-    ? state.clients.find((item) => item.id === project.clientId)
-    : null
-  const tagNames = payload.tagIds.flatMap((tagId) => {
-    const tag = state.tags.find((item) => item.id === tagId)
-    return tag ? [tag.name] : []
-  })
-  const effectiveRate = payload.billable ? entry.effectiveRate : null
-
-  return {
-    ...entry,
-    date: dateFormatter.format(new Date(payload.startedAt)),
-    description: payload.description,
-    projectId: payload.projectId,
-    taskId: payload.taskId,
-    projectName: project?.name ?? null,
-    clientName: client?.name ?? null,
-    tagIds: payload.tagIds,
-    tagNames,
-    startedAt: payload.startedAt,
-    endedAt: payload.endedAt,
-    durationSeconds: payload.durationSeconds,
-    billable: payload.billable,
-    notes: payload.notes,
-    billableAmount:
-      payload.billable && effectiveRate !== null
-        ? (payload.durationSeconds / 3600) * effectiveRate
-        : null,
-    effectiveRate,
-  }
-}
-
 function MemberDetailView({
   detail,
   state,
@@ -443,46 +290,6 @@ function MemberDetailView({
 
   const router = useRouter()
   const queryClient = useQueryClient()
-  const publishTaskChange = useTaskSyncPublisher()
-  const [screenState, dispatch] = useReducer(
-    screenReducer,
-    undefined,
-    createInitialScreenState,
-  )
-  const dateFormatter = useMemo(
-    () =>
-      new Intl.DateTimeFormat('en-CA', {
-        timeZone: detail.timezone,
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      }),
-    [detail.timezone],
-  )
-
-  const tableData = useMemo(() => {
-    const entries: AnalyticsTimeEntryRow[] = []
-    let deletedVisibleCount = 0
-
-    for (const entry of detail.entries) {
-      if (screenState.deletedEntryIds[entry.id]) {
-        deletedVisibleCount += 1
-        continue
-      }
-      entries.push(screenState.entryPatches[entry.id] ?? entry)
-    }
-
-    return {
-      entries,
-      total: Math.max(0, detail.entriesTotal - deletedVisibleCount),
-    }
-  }, [
-    detail.entries,
-    detail.entriesTotal,
-    screenState.deletedEntryIds,
-    screenState.entryPatches,
-  ])
-
   const refreshAnalyticsData = useCallback(async () => {
     await queryClient.invalidateQueries({
       queryKey: trackerKeys.departmentMemberDetails,
@@ -502,138 +309,30 @@ function MemberDetailView({
     [onChangeQuery],
   )
 
-  function setEditingDraft(update: SetStateAction<DraftEntry>) {
-    dispatch({ type: 'setEditingDraft', update })
-  }
-
-  function openEdit(entry: AnalyticsTimeEntryRow) {
-    const project = state.projects.find((p) => p.id === entry.projectId)
-    dispatch({
-      type: 'startEdit',
-      entry: {
-        id: entry.id,
-        workspaceMemberId: entry.workspaceMemberId,
-        description: entry.description,
-        projectId: entry.projectId,
-        taskId: entry.taskId,
-        tagIds: entry.tagIds,
-        billable: entry.billable,
-        startedAt: entry.startedAt,
-        endedAt: entry.endedAt,
-        durationSeconds: entry.durationSeconds,
-        notes: entry.notes,
-        entrySource: null,
-      },
-      draft: {
-        description: entry.description,
-        clientId: project?.clientId ?? '',
-        projectId: entry.projectId,
-        taskId: entry.taskId ?? '',
-        tagIds: entry.tagIds,
-        billable: entry.billable,
-        startedAt: dateTimeLocalValue(new Date(entry.startedAt)),
-        endedAt: dateTimeLocalValue(new Date(entry.endedAt ?? Date.now())),
-        notes: entry.notes,
-      },
-    })
-  }
-
-  async function saveEdit() {
-    const { editingDraft, editingEntry } = screenState
-    if (!editingEntry || !editingDraft.description.trim()) return
-
-    dispatch({ type: 'setSavePending', pending: true })
-    try {
-      const confirmed = await confirmTimeEntryOverlap({
-        memberId: editingEntry.workspaceMemberId,
-        excludeEntryId: editingEntry.id,
-        startedAt: new Date(editingDraft.startedAt).toISOString(),
-        endedAt: new Date(editingDraft.endedAt).toISOString(),
-      })
-      if (!confirmed) return
-      await updateWorkspaceMemberEntryFn({
-        data: {
-          id: editingEntry.id,
-          ...toEntryPayload(editingDraft),
-        },
-      })
-      publishTaskChange()
-      const currentEntry = tableData.entries.find(
-        (entry) => entry.id === editingEntry.id,
-      )
-      if (currentEntry) {
-        dispatch({
-          type: 'patchEntry',
-          entry: buildUpdatedAnalyticsEntry(
-            currentEntry,
-            editingDraft,
-            state,
-            dateFormatter,
-          ),
-        })
-      }
-      dispatch({ type: 'closeEdit' })
-      await refreshAnalyticsData()
-      notifyTracker({ action: 'updated', task: editingDraft.description })
-    } catch (err) {
-      toast.error('Action failed', {
-        description:
-          err instanceof Error ? err.message : 'Something went wrong.',
-      })
-    } finally {
-      dispatch({ type: 'setSavePending', pending: false })
-    }
-  }
-
-  async function deleteEntry() {
-    const target = screenState.deleteTarget
-    if (!target) return
-
-    dispatch({ type: 'setDeletePending', pending: true })
-    try {
-      await deleteWorkspaceMemberEntryFn({ data: { id: target.id } })
-      publishTaskChange()
-      dispatch({ type: 'deleteEntries', entryIds: [target.id] })
-      await refreshAnalyticsData()
-      toast.success('Entry deleted')
-    } catch (err) {
-      toast.error('Could not delete entry', {
-        description:
-          err instanceof Error ? err.message : 'Something went wrong.',
-      })
-    } finally {
-      dispatch({ type: 'setDeletePending', pending: false })
-    }
-  }
-
-  async function bulkDeleteEntries() {
-    const targets = screenState.bulkDeleteTargets
-    if (targets.length === 0) return
-
-    const ids = targets.map((entry) => entry.id)
-    dispatch({ type: 'setDeletePending', pending: true })
-    try {
-      await bulkDeleteWorkspaceMemberEntriesFn({ data: { ids } })
-      publishTaskChange()
-      dispatch({ type: 'deleteEntries', entryIds: ids })
-      await refreshAnalyticsData()
-      toast.success(`${ids.length} entries deleted`)
-    } catch (err) {
-      toast.error('Could not delete selected entries', {
-        description:
-          err instanceof Error ? err.message : 'Something went wrong.',
-      })
-    } finally {
-      dispatch({ type: 'setDeletePending', pending: false })
-    }
-  }
-
-  const deleteDescription =
-    screenState.deleteTarget?.description.trim() ||
-    screenState.deleteTarget?.projectName ||
-    screenState.deleteTarget?.date ||
-    'this task'
-  const bulkDeleteCount = screenState.bulkDeleteTargets.length
+  const {
+    editingEntry,
+    editingDraft,
+    savePending,
+    deletePending,
+    deleteTarget,
+    tableData,
+    setEditingDraft,
+    openEdit,
+    closeEdit,
+    openDelete,
+    openBulkDelete,
+    closeDelete,
+    saveEdit,
+    deleteEntry,
+    bulkDeleteEntries,
+    deleteDescription,
+    bulkDeleteCount,
+  } = useMemberEntryEditor({
+    detail,
+    state,
+    refresh: refreshAnalyticsData,
+    onUpdated: (task) => notifyTracker({ action: 'updated', task }),
+  })
 
   // The report period defaults to the trailing 30 days server-side; surface it
   // so the stats are scoped honestly instead of implying all-time totals.
@@ -652,7 +351,7 @@ function MemberDetailView({
       <button
         type="button"
         onClick={() => onChangeQuery({ memberIds: undefined, page: undefined })}
-        className="inline-flex h-9 w-fit items-center gap-2 rounded-full border border-stone bg-eggshell px-3 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
+        className="inline-flex h-control w-fit items-center gap-2 rounded-full border border-stone bg-eggshell px-3 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
       >
         <ArrowLeft className="size-4" />
         Back to reports
@@ -724,18 +423,8 @@ function MemberDetailView({
         searchQuery={description}
         onSearchChange={handleDescriptionSearch}
         onEditEntry={canEditEntries ? openEdit : undefined}
-        onDeleteEntry={
-          canEditEntries
-            ? (entry: AnalyticsTimeEntryRow) =>
-                dispatch({ type: 'openDelete', entry })
-            : undefined
-        }
-        onBulkDeleteEntries={
-          canEditEntries
-            ? (entries: AnalyticsTimeEntryRow[]) =>
-                dispatch({ type: 'openBulkDelete', entries })
-            : undefined
-        }
+        onDeleteEntry={canEditEntries ? openDelete : undefined}
+        onBulkDeleteEntries={canEditEntries ? openBulkDelete : undefined}
       />
 
       {activitySheetOpen && (
@@ -746,31 +435,31 @@ function MemberDetailView({
       )}
 
       <EditEntryDrawer
-        open={!!screenState.editingEntry}
+        open={!!editingEntry}
         onOpenChange={(open: boolean) => {
-          if (!open) dispatch({ type: 'closeEdit' })
+          if (!open) closeEdit()
         }}
-        entry={screenState.editingEntry}
-        editingDraft={screenState.editingDraft}
+        entry={editingEntry}
+        editingDraft={editingDraft}
         setEditingDraft={setEditingDraft}
         clients={state.clients}
         projects={state.projects}
         projectTasks={state.projectTasks}
         tags={state.tags}
         canManageCatalog={false}
-        pending={screenState.savePending}
+        pending={savePending}
         onSave={() => {
           void saveEdit()
         }}
-        onCancel={() => dispatch({ type: 'closeEdit' })}
+        onCancel={() => closeEdit()}
       />
 
       <ConfirmDialog
-        open={!!screenState.deleteTarget}
-        onOpenChange={() => dispatch({ type: 'closeDelete' })}
+        open={!!deleteTarget}
+        onOpenChange={closeDelete}
         title="Delete task"
         description={`Delete "${deleteDescription}"?`}
-        pending={screenState.deletePending}
+        pending={deletePending}
         onConfirm={() => {
           void deleteEntry()
         }}
@@ -778,10 +467,10 @@ function MemberDetailView({
 
       <ConfirmDialog
         open={bulkDeleteCount > 0}
-        onOpenChange={() => dispatch({ type: 'closeDelete' })}
+        onOpenChange={closeDelete}
         title="Delete selected tasks"
         description={`Delete ${bulkDeleteCount} selected time ${bulkDeleteCount === 1 ? 'entry' : 'entries'}?`}
-        pending={screenState.deletePending}
+        pending={deletePending}
         onConfirm={() => {
           void bulkDeleteEntries()
         }}
@@ -797,8 +486,6 @@ function MemberDetailView({
     </div>
   )
 }
-
-// ── Helpers ──────────────────────────────────────────────────────────────────
 
 function StatPill({
   label,
@@ -842,9 +529,7 @@ function CurrentActivityPanel({
       <div className="flex items-center gap-3">
         <span
           className={`size-2.5 shrink-0 rounded-full ${
-            isActive
-              ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.4)]'
-              : 'bg-smoke/30'
+            isActive ? 'bg-success' : 'bg-smoke/30'
           }`}
         />
         <p className="m-0 text-xs font-bold uppercase tracking-wide text-smoke">
@@ -854,7 +539,7 @@ function CurrentActivityPanel({
         <button
           type="button"
           onClick={onOpen}
-          className="ml-auto inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-primary-action px-3 text-xs font-bold text-primary-action-foreground transition-all"
+          className="ml-auto inline-flex h-control shrink-0 items-center gap-1.5 rounded-full bg-primary-action px-3 text-xs font-bold text-primary-action-foreground transition-all"
         >
           <PanelRightOpen className="size-3.5" />
           View activity
@@ -887,7 +572,7 @@ function ActivitySheetWrapper({
 
   useEffect(() => {
     let mounted = true
-    import('../analytics/department/DepartmentMemberActivitySheet').then(
+    import('#/components/time-tracker/shared/DepartmentMemberActivitySheet').then(
       (module: {
         DepartmentMemberActivitySheet: (props: {
           memberId: string | null

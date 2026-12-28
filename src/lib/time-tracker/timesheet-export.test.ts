@@ -1,9 +1,9 @@
+import { safeSpreadsheetText } from './export-utils'
 import { describe, expect, it } from 'vitest'
 import type { TimesheetExportPayload } from '#/lib/server/tracker/timesheet.server'
 import {
   buildTimesheetExcelWorkbook,
   buildTimesheetExportRows,
-  safeSpreadsheetText,
 } from './timesheet-export'
 
 function makePayload(): TimesheetExportPayload {

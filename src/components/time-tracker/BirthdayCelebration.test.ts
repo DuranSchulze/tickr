@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { getLocalDateKey, isBirthdayToday } from './BirthdayCelebration'
+import { isBirthdayToday } from './BirthdayCelebration'
+import { getLocalDateKey } from '#/lib/time-tracker/dates'
 
 describe('isBirthdayToday', () => {
   it('matches when the month and day are the same', () => {

@@ -1,3 +1,5 @@
+import { getUtcDateKey } from '#/lib/time-tracker/dates'
+
 export type AnalyticsRange = {
   startDate: string
   endDate: string
@@ -7,10 +9,6 @@ export type AnalyticsScopeSearch = 'personal' | 'organization' | 'department'
 
 export type AnalyticsQuery = AnalyticsRange & {
   scope?: AnalyticsScopeSearch
-}
-
-export function toDateKey(date: Date) {
-  return date.toISOString().slice(0, 10)
 }
 
 export function parseDateKey(value: string) {
@@ -23,8 +21,8 @@ export function getDefaultAnalyticsRange(): AnalyticsRange {
   const start = new Date(end)
   start.setDate(end.getDate() - 29)
   return {
-    startDate: toDateKey(start),
-    endDate: toDateKey(end),
+    startDate: getUtcDateKey(start),
+    endDate: getUtcDateKey(end),
   }
 }
 

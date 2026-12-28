@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   captureDeviceLocation,
+  clearRecentDeviceLocation,
   getLocationPermissionState,
+  resolveEntryDeviceLocation,
 } from './device-location'
 
 function position(latitude = 14.5176, longitude = 121.0509, accuracy = 12.6) {
@@ -22,7 +24,10 @@ function position(latitude = 14.5176, longitude = 121.0509, accuracy = 12.6) {
 }
 
 describe('captureDeviceLocation', () => {
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    clearRecentDeviceLocation()
+  })
 
   it('returns precise browser coordinates with their accuracy and timestamp', async () => {
     const getCurrentPosition = vi.fn((success: PositionCallback) => {
@@ -124,6 +129,46 @@ describe('captureDeviceLocation', () => {
     await expect(
       captureDeviceLocation({ onlyWhenGranted: true }),
     ).resolves.toMatchObject({ latitude: 14.5176 })
+  })
+})
+
+describe('resolveEntryDeviceLocation', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    clearRecentDeviceLocation()
+  })
+
+  it('reuses a fresh fix captured by a passive poller', async () => {
+    const getCurrentPosition = vi.fn((success: PositionCallback) => {
+      success({ ...position(), timestamp: Date.now() })
+    })
+    vi.stubGlobal('navigator', { geolocation: { getCurrentPosition } })
+
+    const captured = await captureDeviceLocation()
+    const reused = await resolveEntryDeviceLocation()
+
+    expect(reused).toEqual(captured)
+    expect(getCurrentPosition).toHaveBeenCalledOnce()
+  })
+
+  it('captures live when the cached fix is stale', async () => {
+    const getCurrentPosition = vi.fn((success: PositionCallback) => {
+      success({ ...position(), timestamp: Date.now() - 10 * 60_000 })
+    })
+    vi.stubGlobal('navigator', { geolocation: { getCurrentPosition } })
+
+    // Seed the cache with an old fix.
+    await captureDeviceLocation()
+
+    getCurrentPosition.mockImplementation((success: PositionCallback) => {
+      success({ ...position(14.5, 121.05, 40), timestamp: Date.now() })
+    })
+
+    await expect(resolveEntryDeviceLocation()).resolves.toMatchObject({
+      latitude: 14.5,
+      longitude: 121.05,
+    })
+    expect(getCurrentPosition).toHaveBeenCalledTimes(2)
   })
 })
 
