@@ -44,6 +44,7 @@ function serializeManualTimeEntry(
     durationSeconds: number
     notes: string | null
     entrySource: 'TIMER' | 'MANUAL' | null
+    createdAt: Date
     ipAddress: string | null
     location: string | null
     latitude: number | null
@@ -67,6 +68,7 @@ function serializeManualTimeEntry(
     durationSeconds: entry.durationSeconds,
     notes: entry.notes ?? '',
     entrySource: entry.entrySource,
+    createdAt: entry.createdAt.toISOString(),
     ipAddress: entry.ipAddress,
     location: entry.location,
     latitude: entry.latitude,

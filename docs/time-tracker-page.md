@@ -132,6 +132,15 @@ identity. The parent is intentionally not a normal editable entry row.
   - Render inside the expanded group.
   - Are visually nested with `isSubEntry`.
   - Keep entry-level edit, duplicate, delete, and overflow actions.
+  - Are listed oldest-created first (`createdAt`, then `startedAt`, then `id`),
+    so the latest entry is at the bottom. The parent still resumes the most
+    recently started entry.
+- Duplicate:
+  - Creates a true copy with the same date, start, end, and duration, so it
+    stays in the original's day and appears below it in the grouped task.
+  - Overlaps the original on purpose; both entries count toward totals and no
+    overlap prompt is shown. The copy's source is always `MANUAL`.
+  - Is hidden for a running entry, and the server rejects it.
 - Live duration:
   - Day totals and task group totals tick only when a running entry is present.
   - Group parent duration combines completed seconds with the active running

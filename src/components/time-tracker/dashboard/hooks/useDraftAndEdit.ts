@@ -135,6 +135,7 @@ export function useDraftAndEdit({
           durationSeconds: payload.durationSeconds,
           notes: payload.notes,
           entrySource: 'MANUAL',
+          createdAt: new Date().toISOString(),
         })
         notifyTracker({
           action: 'created',

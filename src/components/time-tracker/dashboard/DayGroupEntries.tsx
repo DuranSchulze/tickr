@@ -889,7 +889,7 @@ export function DayGroupsList({
                                   toggleTaskGroup(group.dateKey, taskGroup.key)
                                 }
                                 onResume={() =>
-                                  handleResume(taskGroup.entries[0])
+                                  handleResume(taskGroup.latestEntry)
                                 }
                               />
                               {expanded &&
@@ -970,7 +970,7 @@ export function DayGroupsList({
                             onToggle={() =>
                               toggleTaskGroup(group.dateKey, taskGroup.key)
                             }
-                            onResume={() => handleResume(taskGroup.entries[0])}
+                            onResume={() => handleResume(taskGroup.latestEntry)}
                           />
                           {expanded &&
                             taskGroup.entries.map((entry) => (

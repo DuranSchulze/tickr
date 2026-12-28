@@ -288,14 +288,12 @@ export function useTrackerMutations(
         },
       ).finally(() => setDeletingEntryId(null))
     },
-    duplicateEntry: (id: string, options?: MutationOptions<unknown>) =>
+    duplicateEntry: (id: string, options?: MutationOptions<TimeEntry>) =>
       run(
         async () => {
           const duplicated = await duplicateEntryFn({ data: { id } })
           // Splice the duplicate into cached state immediately.
-          queryClient.setQueryData<TrackerState>(trackerKeys.state, (prev) =>
-            prev ? { ...prev, entries: [...prev.entries, duplicated] } : prev,
-          )
+          upsertTrackerStateEntry(queryClient, duplicated)
           return duplicated
         },
         {

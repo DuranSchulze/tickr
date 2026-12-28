@@ -192,7 +192,7 @@ export function TimeTrackerDashboard({
   }, [])
 
   // Delete/duplicate go straight through mutations (they don't read entry
-  // state), so they just need to refresh the "all" list on success.
+  // state), then patch the "all" list and refresh it on success.
   const handleDeleteEntry = useCallback(
     (id: string) =>
       mutations.deleteEntry(id, {
@@ -205,7 +205,14 @@ export function TimeTrackerDashboard({
   )
   const handleDuplicateEntry = useCallback(
     (id: string) =>
-      mutations.duplicateEntry(id, { onSuccess: refreshAllEntries }),
+      mutations.duplicateEntry(id, {
+        onSuccess: (duplicated) => {
+          // The refresh only refetches page one. A copy of an older entry
+          // lives on a deeper page, so add it here.
+          setAllEntries((prev) => mergeEntriesPage(prev, [duplicated]))
+          refreshAllEntries()
+        },
+      }),
     [mutations, refreshAllEntries],
   )
 

@@ -51,6 +51,7 @@ const ENTRY_KEYS = [
   'durationSeconds',
   'notes',
   'entrySource',
+  'createdAt',
 ]
 const MEMBER_KEYS = [
   'id',

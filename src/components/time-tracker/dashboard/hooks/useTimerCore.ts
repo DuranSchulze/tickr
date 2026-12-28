@@ -714,6 +714,7 @@ export function useTimerCore({
       durationSeconds: 0,
       notes: '',
       entrySource: 'TIMER',
+      createdAt: new Date().toISOString(),
     }
     setOptimisticActiveEntry(optimisticEntry)
     setTimerOperation({

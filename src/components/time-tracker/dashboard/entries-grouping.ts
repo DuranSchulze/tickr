@@ -9,7 +9,10 @@ export type TaskGroup = {
   projectId: string
   tagIds: string[]
   billable: boolean
+  /** Oldest-created first. */
   entries: TimeEntry[]
+  /** Most recently started entry; what the parent row shows and resumes. */
+  latestEntry: TimeEntry
   completedSeconds: number
   totalSeconds: number
   runningEntry: TimeEntry | null
@@ -33,6 +36,20 @@ function taskGroupKey(entry: TimeEntry): string {
   ].join('|')
 }
 
+/**
+ * Creation order, so a duplicate always lands below its source even though
+ * both share the same start time. Rows without `createdAt` (offline copies
+ * saved by an older client) fall back to their start time.
+ */
+function compareByCreation(a: TimeEntry, b: TimeEntry): number {
+  return (
+    Date.parse(a.createdAt ?? a.startedAt) -
+      Date.parse(b.createdAt ?? b.startedAt) ||
+    Date.parse(a.startedAt) - Date.parse(b.startedAt) ||
+    (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  )
+}
+
 function groupEntriesByTask(entries: TimeEntry[]): TaskGroup[] {
   const map = new Map<string, TimeEntry[]>()
   for (const entry of entries) {
@@ -41,22 +58,24 @@ function groupEntriesByTask(entries: TimeEntry[]): TaskGroup[] {
     map.get(key)!.push(entry)
   }
   return Array.from(map.entries()).map(([key, groupEntries]) => {
-    const sorted = groupEntries.toSorted(
-      (a, b) =>
-        new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime(),
+    const sorted = groupEntries.toSorted(compareByCreation)
+    const latestEntry = sorted.reduce((latest, entry) =>
+      Date.parse(entry.startedAt) >= Date.parse(latest.startedAt)
+        ? entry
+        : latest,
     )
-    const first = sorted[0]
     const completedSeconds = sorted
       .filter((entry) => !!entry.endedAt)
       .reduce((sum, entry) => sum + entry.durationSeconds, 0)
     const totalSeconds = sorted.reduce((sum, e) => sum + e.durationSeconds, 0)
     return {
       key,
-      description: first.description,
-      projectId: first.projectId,
-      tagIds: first.tagIds,
-      billable: first.billable,
+      description: latestEntry.description,
+      projectId: latestEntry.projectId,
+      tagIds: latestEntry.tagIds,
+      billable: latestEntry.billable,
       entries: sorted,
+      latestEntry,
       completedSeconds,
       totalSeconds,
       runningEntry: sorted.find((e) => !e.endedAt) ?? null,

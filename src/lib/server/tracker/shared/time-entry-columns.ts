@@ -19,6 +19,7 @@ export const timeEntryListColumns = {
   durationSeconds: timeEntries.durationSeconds,
   notes: timeEntries.notes,
   entrySource: timeEntries.entrySource,
+  createdAt: timeEntries.createdAt,
 } as const
 
 export type TimeEntryListRow = {
@@ -42,5 +43,6 @@ export function toTrackerTimeEntry(
     durationSeconds: entry.durationSeconds,
     notes: entry.notes ?? '',
     entrySource: entry.entrySource,
+    createdAt: entry.createdAt.toISOString(),
   }
 }

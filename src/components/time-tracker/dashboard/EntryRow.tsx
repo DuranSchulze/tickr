@@ -683,7 +683,7 @@ export const EntryRow = memo(function EntryRow({
                   <Clock className="mr-2 size-4" />
                   Edit
                 </DropdownMenuItem>
-                {!isSubEntry && (
+                {entry.endedAt && (
                   <DropdownMenuItem
                     onClick={() => setShowDuplicateDialog(true)}
                   >
@@ -709,7 +709,7 @@ export const EntryRow = memo(function EntryRow({
         open={showDuplicateDialog}
         onOpenChange={setShowDuplicateDialog}
         title="Duplicate Entry"
-        description={`Are you sure you want to duplicate "${entry.description}"? This will create a new entry with the same details.`}
+        description={`Duplicate "${entry.description}"? The new entry will have the same date and time as the original.`}
         confirmLabel="Duplicate"
         onConfirm={() => {
           if (actionsDisabled) return

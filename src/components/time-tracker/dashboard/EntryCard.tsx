@@ -122,6 +122,75 @@ export const EntryCard = memo(function EntryCard({
     ? `${start.toLocaleTimeString([], timeOptions)} – ${end.toLocaleTimeString([], timeOptions)}`
     : `${start.toLocaleTimeString([], timeOptions)} – now`
 
+  const moreActionsMenu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          disabled={actionsDisabled}
+          aria-label="More actions"
+        >
+          <MoreVertical />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {entry.endedAt && (
+          <>
+            <DropdownMenuItem
+              className="min-h-control"
+              onClick={() => setShowDuplicateDialog(true)}
+            >
+              <Copy className="mr-2 size-4" />
+              Duplicate
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        <DropdownMenuItem
+          className="min-h-control text-destructive focus:text-destructive"
+          onClick={() => setShowDeleteDialog(true)}
+        >
+          <Trash2 className="mr-2 size-4" />
+          Delete
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+
+  const confirmDialogs = (
+    <>
+      <ConfirmDialog
+        open={showDuplicateDialog}
+        onOpenChange={setShowDuplicateDialog}
+        title="Duplicate Entry"
+        description={`Duplicate "${entry.description}"? The new entry will have the same date and time as the original.`}
+        confirmLabel="Duplicate"
+        onConfirm={() => {
+          if (actionsDisabled) return
+          onDuplicate(entry.id)
+          setShowDuplicateDialog(false)
+        }}
+        pending={pending}
+      />
+      <ConfirmDialog
+        open={showDeleteDialog}
+        onOpenChange={setShowDeleteDialog}
+        title="Delete Entry"
+        description={`Delete "${entry.description}"? This action cannot be undone.`}
+        confirmLabel="Delete"
+        cancelLabel="Cancel"
+        variant="destructive"
+        onConfirm={() => {
+          if (actionsDisabled) return
+          onDelete(entry.id)
+          setShowDeleteDialog(false)
+        }}
+        pending={pending}
+      />
+    </>
+  )
+
   // Sub-entries (inside a grouped set) show only the time range + actions
   if (isSubEntry) {
     return (
@@ -160,6 +229,7 @@ export const EntryCard = memo(function EntryCard({
                 >
                   <Pencil />
                 </Button>
+                {moreActionsMenu}
               </div>
             </div>
           </div>
@@ -196,21 +266,7 @@ export const EntryCard = memo(function EntryCard({
             </div>
           )}
         </div>
-        <ConfirmDialog
-          open={showDeleteDialog}
-          onOpenChange={setShowDeleteDialog}
-          title="Delete Entry"
-          description={`Delete "${entry.description}"? This action cannot be undone.`}
-          confirmLabel="Delete"
-          cancelLabel="Cancel"
-          variant="destructive"
-          onConfirm={() => {
-            if (actionsDisabled) return
-            onDelete(entry.id)
-            setShowDeleteDialog(false)
-          }}
-          pending={pending}
-        />
+        {confirmDialogs}
       </>
     )
   }
@@ -355,68 +411,13 @@ export const EntryCard = memo(function EntryCard({
               >
                 <Pencil />
               </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    disabled={actionsDisabled}
-                    aria-label="More actions"
-                  >
-                    <MoreVertical />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem
-                    className="min-h-control"
-                    onClick={() => setShowDuplicateDialog(true)}
-                  >
-                    <Copy className="mr-2 size-4" />
-                    Duplicate
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    className="min-h-control text-destructive focus:text-destructive"
-                    onClick={() => setShowDeleteDialog(true)}
-                  >
-                    <Trash2 className="mr-2 size-4" />
-                    Delete
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              {moreActionsMenu}
             </>
           )}
         </div>
       </div>
 
-      <ConfirmDialog
-        open={showDuplicateDialog}
-        onOpenChange={setShowDuplicateDialog}
-        title="Duplicate Entry"
-        description={`Duplicate "${entry.description}"? A new entry with the same details will be created.`}
-        confirmLabel="Duplicate"
-        onConfirm={() => {
-          if (actionsDisabled) return
-          onDuplicate(entry.id)
-          setShowDuplicateDialog(false)
-        }}
-        pending={pending}
-      />
-      <ConfirmDialog
-        open={showDeleteDialog}
-        onOpenChange={setShowDeleteDialog}
-        title="Delete Entry"
-        description={`Delete "${entry.description}"? This action cannot be undone.`}
-        confirmLabel="Delete"
-        cancelLabel="Cancel"
-        variant="destructive"
-        onConfirm={() => {
-          if (actionsDisabled) return
-          onDelete(entry.id)
-          setShowDeleteDialog(false)
-        }}
-        pending={pending}
-      />
+      {confirmDialogs}
     </div>
   )
 })
