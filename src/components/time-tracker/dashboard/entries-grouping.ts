@@ -9,6 +9,8 @@ export type TaskGroup = {
   projectId: string
   tagIds: string[]
   billable: boolean
+  /** How many of the entries carry the 25% overtime label. */
+  overtime25Count: number
   /** Oldest-created first. */
   entries: TimeEntry[]
   /** Most recently started entry; what the parent row shows and resumes. */
@@ -74,6 +76,7 @@ function groupEntriesByTask(entries: TimeEntry[]): TaskGroup[] {
       projectId: latestEntry.projectId,
       tagIds: latestEntry.tagIds,
       billable: latestEntry.billable,
+      overtime25Count: sorted.filter((entry) => entry.overtime25).length,
       entries: sorted,
       latestEntry,
       completedSeconds,

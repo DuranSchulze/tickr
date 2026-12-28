@@ -285,6 +285,11 @@ export function EditEntryDrawer({
                           'Non-billable'
                         )}
                       </span>
+                      {editingDraft.overtime25 && (
+                        <span className="text-sm font-semibold text-foreground">
+                          25% overtime
+                        </span>
+                      )}
                     </div>
 
                     {/* Origin — where this entry was logged from */}

@@ -1252,6 +1252,8 @@ export const timeEntries = pgTable(
       { onDelete: 'set null' },
     ),
     billable: boolean('billable').notNull().default(false),
+    // Label only: marks work as 25% overtime. No pay is calculated from it.
+    overtime25: boolean('overtime_25').notNull().default(false),
     startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
     endedAt: timestamp('ended_at', { withTimezone: true }),
     durationSeconds: integer('duration_seconds').notNull().default(0),

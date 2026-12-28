@@ -39,6 +39,7 @@ type StopFields = {
   taskId: string | null
   tagIds: string[]
   billable: boolean
+  overtime25?: boolean
 }
 
 type TimerOperation =
@@ -198,6 +199,7 @@ export function useTimerCore({
   const [timerTaskId, setTimerTaskId] = useState('')
   const [timerTagIds, setTimerTagIds] = useState<string[]>([])
   const [timerBillable, setTimerBillable] = useState(false)
+  const [timerOvertime25, setTimerOvertime25] = useState(false)
   const [timerStartedAt, setTimerStartedAt] = useState<string | null>(null)
   const [subsecondStopRequestedAt, setSubsecondStopRequestedAt] = useState<
     string | null
@@ -224,12 +226,14 @@ export function useTimerCore({
       taskId: timerTaskId || null,
       tagIds: singleTagIds(timerTagIds),
       billable: timerBillable,
+      overtime25: timerOvertime25,
       ...(timerStartedAt ? { startedAt: timerStartedAt } : {}),
     }
   }, [
     activeEntryBase,
     timerBillable,
     timerDescription,
+    timerOvertime25,
     timerProjectId,
     timerStartedAt,
     timerTagIds,
@@ -314,6 +318,7 @@ export function useTimerCore({
       setTimerTaskId(activeEntryBase.taskId ?? '')
       setTimerTagIds(singleTagIds(activeEntryBase.tagIds))
       setTimerBillable(activeEntryBase.billable)
+      setTimerOvertime25(activeEntryBase.overtime25 ?? false)
       setTimerStartedAt(null)
     } else if (lastSyncedEntryIdRef.current && timerOperation.kind === 'idle') {
       // Reset the sync reference so the next active entry is treated as new.
@@ -341,6 +346,8 @@ export function useTimerCore({
       taskId: string | null
       tagIds: string[]
       billable: boolean
+      /** Defaults to the timer's current value. */
+      overtime25?: boolean
     },
     delay = 0,
   ) {
@@ -357,7 +364,7 @@ export function useTimerCore({
     if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current)
     saveTimeoutRef.current = setTimeout(() => {
       void mutations.updateActiveTimer(
-        { id, ...next },
+        { id, overtime25: timerOvertime25, ...next },
         { invalidate: false, successMessage: '' },
       )
     }, delay)
@@ -376,7 +383,8 @@ export function useTimerCore({
       (timerTaskId || null) === activeEntryBase.taskId &&
       singleTagIds(timerTagIds).join(',') ===
         singleTagIds(activeEntryBase.tagIds).join(',') &&
-      timerBillable === activeEntryBase.billable
+      timerBillable === activeEntryBase.billable &&
+      timerOvertime25 === (activeEntryBase.overtime25 ?? false)
     ) {
       return
     }
@@ -387,6 +395,7 @@ export function useTimerCore({
       taskId: timerTaskId || null,
       tagIds: singleTagIds(timerTagIds),
       billable: timerBillable,
+      overtime25: timerOvertime25,
     }
     saveTimeoutRef.current = setTimeout(() => {
       void mutations.updateActiveTimer(
@@ -403,6 +412,7 @@ export function useTimerCore({
     setTimerProjectId('')
     setTimerTagIds([])
     setTimerBillable(false)
+    setTimerOvertime25(false)
     setTimerStartedAt(null)
     // Mark as not-dirty so the sync effect correctly treats the next entry as new.
     timerInputDirtyRef.current = false
@@ -531,6 +541,21 @@ export function useTimerCore({
     }
   }
 
+  function changeTimerOvertime25(nextOvertime25: boolean) {
+    timerInputDirtyRef.current = true
+    setTimerOvertime25(nextOvertime25)
+    if (activeEntry) {
+      persistActiveTimer({
+        description: timerDescription.trim(),
+        projectId: timerProjectId,
+        taskId: timerTaskId || null,
+        tagIds: timerTagIds,
+        billable: timerBillable,
+        overtime25: nextOvertime25,
+      })
+    }
+  }
+
   function applyPreset(preset: {
     clientId: string
     projectId: string
@@ -571,6 +596,7 @@ export function useTimerCore({
       taskId: entryToStop.taskId,
       tagIds: entryToStop.tagIds,
       billable: entryToStop.billable,
+      overtime25: entryToStop.overtime25,
     },
     requestedEndedAt = new Date().toISOString(),
     showNotice = true,
@@ -684,10 +710,12 @@ export function useTimerCore({
       taskId: string | null
       tagIds: string[]
       billable: boolean
+      overtime25: boolean
     },
     noticeAction: 'started' | 'resumed' = 'started',
   ) {
-    const { description, projectId, taskId, tagIds, billable } = input
+    const { description, projectId, taskId, tagIds, billable, overtime25 } =
+      input
     const project = state.projects.find((p) => p.id === projectId)
     const startedAt = new Date().toISOString()
 
@@ -697,6 +725,7 @@ export function useTimerCore({
     setTimerTaskId(taskId ?? '')
     setTimerTagIds(singleTagIds(tagIds))
     setTimerBillable(billable)
+    setTimerOvertime25(overtime25)
     setTimerStartedAt(null)
     timerInputDirtyRef.current = false
 
@@ -709,6 +738,7 @@ export function useTimerCore({
       taskId,
       tagIds: singleTagIds(tagIds),
       billable,
+      overtime25,
       startedAt,
       endedAt: null,
       durationSeconds: 0,
@@ -735,6 +765,7 @@ export function useTimerCore({
       taskId,
       tagIds,
       billable,
+      overtime25,
       startedAt,
     }
 
@@ -866,6 +897,7 @@ export function useTimerCore({
             taskId: timerTaskId || null,
             tagIds: singleTagIds(timerTagIds),
             billable: timerBillable,
+            overtime25: timerOvertime25,
           },
         })
         if (!stoppedEntry) return
@@ -887,6 +919,8 @@ export function useTimerCore({
         taskId: entry.taskId ?? null,
         tagIds: entry.tagIds.filter(Boolean),
         billable: entry.billable,
+        // The label belongs to the hours already worked, not the new session.
+        overtime25: false,
       },
       'resumed',
     )
@@ -1019,6 +1053,7 @@ export function useTimerCore({
       taskId: timerTaskId || null,
       tagIds: singleTagIds(timerTagIds),
       billable: timerBillable,
+      overtime25: timerOvertime25,
     })
   }
 
@@ -1041,6 +1076,7 @@ export function useTimerCore({
       taskId: timerTaskId || null,
       tagIds: singleTagIds(timerTagIds),
       billable: timerBillable,
+      overtime25: timerOvertime25,
     }
 
     if (entryToStop.id.startsWith('optimistic-')) {
@@ -1159,6 +1195,7 @@ export function useTimerCore({
     timerTaskId,
     timerTagIds,
     timerBillable,
+    timerOvertime25,
     activeEntry,
     stopBlocked,
     optimisticStoppedEntries,
@@ -1181,6 +1218,7 @@ export function useTimerCore({
     changeTimerTask,
     changeTimerTagIds,
     changeTimerBillable,
+    changeTimerOvertime25,
     applyPreset,
     startTimer,
     stopTimer,
@@ -1203,6 +1241,7 @@ export function useTimerCore({
           taskId: timerTaskId || null,
           tagIds: timerTagIds,
           billable: timerBillable,
+          overtime25: timerOvertime25,
           startedAt: iso,
         },
         { invalidate: false },

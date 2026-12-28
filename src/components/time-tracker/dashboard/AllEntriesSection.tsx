@@ -14,6 +14,7 @@ type InlinePatch = Partial<
     TimeEntry,
     | 'description'
     | 'billable'
+    | 'overtime25'
     | 'projectId'
     | 'taskId'
     | 'tagIds'

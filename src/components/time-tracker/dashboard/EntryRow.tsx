@@ -35,6 +35,7 @@ import { ClientProjectPicker } from '../pickers/ClientProjectPicker'
 import { TagPicker } from '../pickers/TagPicker'
 import { SuspendedClientWarning } from '../catalogs/CatalogFormParts'
 import { BillableToggleButton } from './BillableToggleButton'
+import { Overtime25ToggleButton } from './Overtime25ToggleButton'
 import { Button } from '#/components/ui/button'
 import { ConfirmDialog } from '#/components/ui/confirm-dialog'
 import { useNowTick } from '#/hooks/useNowTick'
@@ -183,6 +184,7 @@ type InlinePatch = Partial<
     TimeEntry,
     | 'description'
     | 'billable'
+    | 'overtime25'
     | 'taskId'
     | 'projectId'
     | 'tagIds'
@@ -472,7 +474,7 @@ export const EntryRow = memo(function EntryRow({
         .join(' ')}
     >
       {/* Task — description, client/project, and tag controls */}
-      <TableCell className="py-3 px-4 w-[36%]">
+      <TableCell className="py-3 px-4 w-[33%]">
         <div className={`grid min-w-0 gap-2 ${isSubEntry ? 'pl-5' : ''}`}>
           <div className="flex min-w-0 items-center gap-2">
             {isSubEntry && (
@@ -628,8 +630,16 @@ export const EntryRow = memo(function EntryRow({
         />
       </TableCell>
 
+      <TableCell className="py-3 px-2 w-[6%] text-center">
+        <Overtime25ToggleButton
+          pressed={!!entry.overtime25}
+          onPressedChange={(next) => update({ overtime25: next })}
+          className="mx-auto size-control"
+        />
+      </TableCell>
+
       {/* Time — start/end with calendar date picker */}
-      <TableCell className="py-3 px-2 w-[34%] text-center">
+      <TableCell className="py-3 px-2 w-[31%] text-center">
         <EntryTimeCell
           entry={entry}
           onUpdate={update}

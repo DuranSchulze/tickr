@@ -46,6 +46,7 @@ const ENTRY_KEYS = [
   'projectId',
   'taskId',
   'billable',
+  'overtime25',
   'startedAt',
   'endedAt',
   'durationSeconds',

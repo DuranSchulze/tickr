@@ -130,6 +130,7 @@ export function useDraftAndEdit({
           taskId: payload.taskId,
           tagIds: payload.tagIds,
           billable: payload.billable,
+          overtime25: payload.overtime25,
           startedAt: payload.startedAt,
           endedAt: payload.endedAt,
           durationSeconds: payload.durationSeconds,
@@ -175,6 +176,7 @@ export function useDraftAndEdit({
       taskId: entry.taskId ?? '',
       tagIds: entry.tagIds,
       billable: entry.billable,
+      overtime25: entry.overtime25 ?? false,
       startedAt: dateTimeLocalValue(new Date(entry.startedAt)),
       endedAt: dateTimeLocalValue(new Date(entry.endedAt || Date.now())),
       notes: entry.notes,
@@ -204,6 +206,7 @@ export function useDraftAndEdit({
         taskId: next.taskId,
         tagIds: next.tagIds,
         billable: next.billable,
+        overtime25: next.overtime25,
         startedAt: next.startedAt,
         endedAt: next.endedAt,
         durationSeconds: next.durationSeconds,
@@ -253,6 +256,7 @@ export function useDraftAndEdit({
               taskId: editingDraft.taskId || null,
               tagIds: editingDraft.tagIds.filter(Boolean),
               billable: editingDraft.billable,
+              overtime25: editingDraft.overtime25,
               startedAt: startedAt.toISOString(),
             },
       )
@@ -271,6 +275,7 @@ export function useDraftAndEdit({
         taskId: editingDraft.taskId || null,
         tagIds,
         billable: editingDraft.billable,
+        overtime25: editingDraft.overtime25,
         startedAt: startedAt.toISOString(),
       })
       setEditingId(null)
@@ -282,6 +287,7 @@ export function useDraftAndEdit({
           taskId: editingDraft.taskId || null,
           tagIds,
           billable: editingDraft.billable,
+          overtime25: editingDraft.overtime25,
           startedAt: startedAt.toISOString(),
         },
         {
@@ -318,6 +324,7 @@ export function useDraftAndEdit({
         TimeEntry,
         | 'description'
         | 'billable'
+        | 'overtime25'
         | 'projectId'
         | 'taskId'
         | 'tagIds'
@@ -352,6 +359,7 @@ export function useDraftAndEdit({
       const taskId = patch.taskId ?? entry.taskId
       const tagIds = patch.tagIds ?? entry.tagIds
       const billable = patch.billable ?? entry.billable
+      const overtime25 = patch.overtime25 ?? entry.overtime25
       const startedAt = patch.startedAt ?? entry.startedAt
       patchEntryOptimistically({
         ...entry,
@@ -360,6 +368,7 @@ export function useDraftAndEdit({
         taskId,
         tagIds,
         billable,
+        overtime25,
         startedAt,
       })
       void mutations.updateActiveTimer(
@@ -370,6 +379,7 @@ export function useDraftAndEdit({
           taskId,
           tagIds,
           billable,
+          overtime25,
           ...(patch.startedAt ? { startedAt: patch.startedAt } : {}),
         },
         {
@@ -387,6 +397,7 @@ export function useDraftAndEdit({
     const taskId = patch.taskId ?? entry.taskId
     const tagIds = patch.tagIds ?? entry.tagIds
     const billable = patch.billable ?? entry.billable
+    const overtime25 = patch.overtime25 ?? entry.overtime25
     const startedAt = patch.startedAt ?? entry.startedAt
     const endedAt = patch.endedAt ?? entry.endedAt
     const durationSeconds = Math.max(
@@ -402,6 +413,7 @@ export function useDraftAndEdit({
       taskId,
       tagIds,
       billable,
+      overtime25,
       startedAt,
       endedAt,
       durationSeconds,
@@ -414,6 +426,7 @@ export function useDraftAndEdit({
         taskId,
         tagIds,
         billable,
+        overtime25,
         startedAt,
         endedAt,
         durationSeconds,

@@ -16,22 +16,22 @@ exports[`read-path fetch cost > measures getExternalMemberDayActivity and keeps 
 
 exports[`read-path fetch cost > measures getPaginatedEntries (cursor page) and keeps its response unchanged 1`] = `
 {
-  "bytes": 18578,
-  "sha256": "646c3ea844bcca05bc987a21300626d4e6742c924fa55e673ff98e68aa65c724",
+  "bytes": 19528,
+  "sha256": "a3233a2683259d799d3e9cf2f005560469471e70ade2d3219c245a0f4196e002",
 }
 `;
 
 exports[`read-path fetch cost > measures getPaginatedEntries (page 1) and keeps its response unchanged 1`] = `
 {
-  "bytes": 18523,
-  "sha256": "0c3fabe9550c9fecdf0605993088599e8ec4041520a646acc5227543e9b422a3",
+  "bytes": 19473,
+  "sha256": "3e1d777c6eebb66111a9b67c4ee3b9a95a059ddc35864e4bc0883102d06637d0",
 }
 `;
 
 exports[`read-path fetch cost > measures getTrackerState and keeps its response unchanged 1`] = `
 {
-  "bytes": 212727,
-  "sha256": "23cee361f78f01513852874c9f238c9fd7589d63943fcdd67be6154390e578c5",
+  "bytes": 219339,
+  "sha256": "230d03c7e121b34537d6eb50655e2a00b263864b24afddfeb7b03874d99f48b5",
 }
 `;
 

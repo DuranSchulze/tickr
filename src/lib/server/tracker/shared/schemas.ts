@@ -23,12 +23,20 @@ export const deviceLocationSchema = z.object({
   capturedAt: z.string().datetime(),
 })
 
+/**
+ * 25% overtime label. Optional so that callers which don't know about it
+ * (older tabs, queued offline items, the Analytics editor, API tools) leave
+ * the stored value alone instead of clearing it.
+ */
+const overtime25Schema = z.boolean().optional()
+
 const entryInputShape = z.object({
   description: descriptionRequired,
   projectId: z.string().default(''),
   taskId: z.string().nullable().default(null),
   tagIds: z.array(z.string().min(1)).default([]),
   billable: z.boolean().default(false),
+  overtime25: overtime25Schema,
   startedAt: z.string().datetime(),
   endedAt: z.string().datetime().nullable(),
   durationSeconds: z.number().int().min(0),
@@ -51,6 +59,7 @@ export const startTimerSchema = z.object({
   taskId: z.string().nullable().default(null),
   tagIds: z.array(z.string().min(1)).default([]),
   billable: z.boolean().default(false),
+  overtime25: overtime25Schema,
   // Offline replay: the real client-side start time. Server clamps to now.
   startedAt: z.string().datetime().optional(),
   deviceLocation: deviceLocationSchema.optional(),
@@ -72,6 +81,7 @@ export const updateActiveTimerSchema = z
     taskId: z.string().nullable().default(null),
     tagIds: z.array(z.string().min(1)).default([]),
     billable: z.boolean().default(false),
+    overtime25: overtime25Schema,
     // An explicit user edit — unlike offline replay, a future value is a
     // client-clock error, so reject it (bounded by clock skew) instead of
     // silently substituting the server clock. See startTimer/stopTimer for the
@@ -104,6 +114,7 @@ export const stopTimerSchema = z.object({
   taskId: z.string().nullable().optional(),
   tagIds: z.array(z.string().min(1)).optional(),
   billable: z.boolean().optional(),
+  overtime25: overtime25Schema,
   // Offline replay: the real client-side stop time. Server clamps to
   // [startedAt, now] and falls back to now when the value is implausible.
   endedAt: z.string().datetime().optional(),

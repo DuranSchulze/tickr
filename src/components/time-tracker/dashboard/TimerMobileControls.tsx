@@ -7,6 +7,7 @@ import { ClientProjectPicker } from '../pickers/ClientProjectPicker'
 import { TagPicker } from '../pickers/TagPicker'
 import { SuspendedClientWarning } from '../catalogs/CatalogFormParts'
 import { BillableToggleButton } from './BillableToggleButton'
+import { Overtime25ToggleButton } from './Overtime25ToggleButton'
 import { PresetDropdown } from './PresetDropdown'
 
 export function TimerMobileControls({
@@ -31,6 +32,8 @@ export function TimerMobileControls({
   onTaskIdChange,
   onTagIdsChange,
   onBillableChange,
+  overtime25,
+  onOvertime25Change,
   onCreateTask,
   onDeleteTask,
   onCreateTag,
@@ -59,6 +62,8 @@ export function TimerMobileControls({
   onTaskIdChange: (id: string) => void
   onTagIdsChange: (ids: string[]) => void
   onBillableChange: (next: boolean) => void
+  overtime25: boolean
+  onOvertime25Change: (next: boolean) => void
   onCreateTask: CreateProjectTask
   onDeleteTask: (id: string) => Promise<void>
   onCreateTag: (name: string, color: string) => Promise<void>
@@ -118,6 +123,11 @@ export function TimerMobileControls({
             pressed={billable}
             onPressedChange={onBillableChange}
             className="ml-auto size-control"
+          />
+          <Overtime25ToggleButton
+            pressed={overtime25}
+            onPressedChange={onOvertime25Change}
+            className="size-control"
           />
           <PresetDropdown
             workspaceId={workspaceId}

@@ -56,6 +56,7 @@ export type MemberMonthlyReportEntry = {
   durationSeconds: number
   entrySource: TimeEntrySource | null
   billable: boolean
+  overtime25: boolean
   effectiveRate: number
   billableAmount: number | null
 }
@@ -370,6 +371,7 @@ export async function buildMemberReport(
       durationSeconds: timeEntries.durationSeconds,
       entrySource: timeEntries.entrySource,
       billable: timeEntries.billable,
+      overtime25: timeEntries.overtime25,
       projectName: projects.name,
       clientId: projects.clientId,
       clientName: clients.name,
@@ -469,6 +471,7 @@ export async function buildMemberReport(
         durationSeconds: slice.seconds,
         entrySource: e.entrySource,
         billable: e.billable,
+        overtime25: e.overtime25,
         effectiveRate,
         billableAmount,
       }

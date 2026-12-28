@@ -22,6 +22,7 @@ import {
 } from '#/lib/time-tracker/daily-report'
 import { EntryCard } from './EntryCard'
 import { EntryRow } from './EntryRow'
+import { Overtime25Badge } from './Overtime25Badge'
 import type { DayGroup, TaskGroup } from './entries-grouping'
 import { useNowTick } from '#/hooks/useNowTick'
 import { useIsDesktop } from './hooks/useIsDesktop'
@@ -34,6 +35,7 @@ type InlinePatch = Partial<
     TimeEntry,
     | 'description'
     | 'billable'
+    | 'overtime25'
     | 'projectId'
     | 'taskId'
     | 'tagIds'
@@ -384,7 +386,7 @@ function TaskGroupHeaderRow({
       onClick={onToggle}
     >
       {/* Task details + count + expand toggle */}
-      <td className="px-4 py-3 w-[36%]">
+      <td className="px-4 py-3 w-[33%]">
         <div className="flex min-w-0 items-start gap-2">
           <button
             type="button"
@@ -460,8 +462,18 @@ function TaskGroupHeaderRow({
         )}
       </td>
 
+      {/* 25% overtime (entries in one group can differ) */}
+      <td className="px-2 py-3 w-[6%] text-center">
+        {group.overtime25Count > 0 && (
+          <Overtime25Badge
+            count={group.overtime25Count}
+            total={group.entries.length}
+          />
+        )}
+      </td>
+
       {/* Time (per-entry only) */}
-      <td className="px-2 py-3 w-[34%] text-center">
+      <td className="px-2 py-3 w-[31%] text-center">
         <GroupTimeSummary group={group} />
       </td>
 
@@ -597,6 +609,12 @@ function TaskGroupHeaderCard({
                 Billable
               </span>
             )}
+            {group.overtime25Count > 0 && (
+              <Overtime25Badge
+                count={group.overtime25Count}
+                total={group.entries.length}
+              />
+            )}
           </div>
         </div>
         <Button
@@ -623,13 +641,19 @@ function EntryTableHeader() {
   return (
     <TableHeader>
       <TableRow className="text-xs text-smoke hover:bg-transparent">
-        <TableHead className="h-9 px-4 w-[36%] text-smoke font-medium">
+        <TableHead className="h-9 px-4 w-[33%] text-smoke font-medium">
           Task
         </TableHead>
         <TableHead className="h-9 px-2 w-[6%] text-center text-smoke font-medium">
           Billable
         </TableHead>
-        <TableHead className="h-9 px-2 w-[34%] text-center text-smoke font-medium">
+        <TableHead
+          className="h-9 px-2 w-[6%] text-center text-smoke font-medium"
+          title="25% overtime"
+        >
+          25%
+        </TableHead>
+        <TableHead className="h-9 px-2 w-[31%] text-center text-smoke font-medium">
           Time
         </TableHead>
         <TableHead className="h-9 px-2 w-[12%] text-right text-smoke font-medium">

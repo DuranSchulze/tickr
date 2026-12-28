@@ -50,6 +50,17 @@ const runningAug19 = makeEntry(
   null,
 )
 
+describe('25% overtime label', () => {
+  it('keeps marked and unmarked entries of one task in one group', () => {
+    const [day] = groupEntriesByDay([
+      stoppedAug24,
+      { ...stoppedAug24, id: 'entry-overtime', overtime25: true },
+    ])
+    expect(day.taskGroups).toHaveLength(1)
+    expect(day.taskGroups[0].overtime25Count).toBe(1)
+  })
+})
+
 describe('withActiveEntryDayGroup', () => {
   it('returns groups unchanged without an active entry', () => {
     const groups = groupEntriesByDay([stoppedAug20])

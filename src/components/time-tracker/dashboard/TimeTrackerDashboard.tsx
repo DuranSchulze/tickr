@@ -234,6 +234,7 @@ export function TimeTrackerDashboard({
     timerTaskId,
     timerTagIds,
     timerBillable,
+    timerOvertime25,
     activeEntry,
     stopBlocked,
     optimisticStoppedEntries,
@@ -249,6 +250,7 @@ export function TimeTrackerDashboard({
     changeTimerTask,
     changeTimerTagIds,
     changeTimerBillable,
+    changeTimerOvertime25,
     applyPreset,
     startTimer,
     stopTimer,
@@ -284,6 +286,24 @@ export function TimeTrackerDashboard({
     isOnline,
     onOfflineCreate: upsertOptimisticStoppedEntry,
   })
+
+  // The timer's own values win over the running entry's row, and are what Stop
+  // saves. Toggles on that row therefore have to change the timer itself.
+  function handleRowUpdate(
+    ...[entryId, patch]: Parameters<typeof handleInlineUpdate>
+  ) {
+    if (entryId === activeEntry?.id) {
+      if (patch.billable !== undefined) {
+        changeTimerBillable(patch.billable)
+        return
+      }
+      if (patch.overtime25 !== undefined) {
+        changeTimerOvertime25(patch.overtime25)
+        return
+      }
+    }
+    handleInlineUpdate(entryId, patch)
+  }
 
   useTimerKeyboard({
     activeEntry,
@@ -491,6 +511,8 @@ export function TimeTrackerDashboard({
       onTagIdsChange: changeTimerTagIds,
       billable: timerBillable,
       onBillableChange: changeTimerBillable,
+      overtime25: timerOvertime25,
+      onOvertime25Change: changeTimerOvertime25,
       activeEntry,
       onApplyPreset: applyPreset,
       onStart: startTimer,
@@ -531,6 +553,8 @@ export function TimeTrackerDashboard({
       changeTimerTagIds,
       timerBillable,
       changeTimerBillable,
+      timerOvertime25,
+      changeTimerOvertime25,
       activeEntry,
       applyPreset,
       startTimer,
@@ -623,7 +647,7 @@ export function TimeTrackerDashboard({
         formatTime={formatTime}
         expectedDailyHours={state.workspace.expectedDailyHours}
         onStartEdit={startEdit}
-        onUpdate={handleInlineUpdate}
+        onUpdate={handleRowUpdate}
         onResume={resumeEntry}
         onDuplicate={handleDuplicateEntry}
         onDelete={handleDeleteEntry}
