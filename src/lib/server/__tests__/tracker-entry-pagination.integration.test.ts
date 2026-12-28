@@ -28,6 +28,7 @@ beforeAll(async () => {
     create temporary table time_entries (
       id varchar primary key, workspace_id varchar, workspace_member_id varchar,
       description varchar, project_id varchar, task_id varchar, billable boolean,
+      overtime_25 boolean not null default false,
       started_at timestamptz, ended_at timestamptz, duration_seconds int,
       notes text, entry_source varchar,
       created_at timestamptz not null default now()

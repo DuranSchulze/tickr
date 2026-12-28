@@ -120,6 +120,10 @@ Task group identity is:
 - Sorted tag ids
 - Billable value
 
+The 25% overtime label is not part of the identity, so marked and unmarked
+entries of one task stay together. The parent shows `25%` when all of them are
+marked and `25% 1/3` when only some are.
+
 Grouped tasks use a parent row/card when two or more entries share the same task
 identity. The parent is intentionally not a normal editable entry row.
 
@@ -141,6 +145,16 @@ identity. The parent is intentionally not a normal editable entry row.
   - Overlaps the original on purpose; both entries count toward totals and no
     overlap prompt is shown. The copy's source is always `MANUAL`.
   - Is hidden for a running entry, and the server rejects it.
+- 25% overtime label (TIM-26):
+  - A toggle next to Billable, stored as `time_entries.overtime_25`. It is a
+    label only: it is independent of Billable and changes no amount.
+  - Available on the timer, manual entries, table rows, and the edit drawer.
+    Mobile cards show it as a badge; edit the entry to change it.
+  - Duplicate copies it. Resume starts the new session without it, and presets
+    and description suggestions don't set it.
+  - Callers that don't send it (Analytics editor, API and MCP tools, older
+    queued offline items) leave the stored value unchanged.
+  - Time reports have a `25%` Yes/No column after Amount.
 - Live duration:
   - Day totals and task group totals tick only when a running entry is present.
   - Group parent duration combines completed seconds with the active running

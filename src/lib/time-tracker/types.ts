@@ -94,6 +94,9 @@ export type TimeEntry = {
   taskId: string | null
   tagIds: string[]
   billable: boolean
+  // 25% overtime label. Missing on partial row conversions and on copies
+  // persisted offline before the field existed.
+  overtime25?: boolean
   startedAt: string
   endedAt: string | null
   durationSeconds: number

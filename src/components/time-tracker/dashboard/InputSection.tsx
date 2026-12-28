@@ -31,6 +31,8 @@ export function InputSection({
   onTagIdsChange,
   billable,
   onBillableChange,
+  overtime25,
+  onOvertime25Change,
   activeEntry,
   onApplyPreset,
   onStart,
@@ -74,6 +76,8 @@ export function InputSection({
   onTagIdsChange: (ids: string[]) => void
   billable: boolean
   onBillableChange: (next: boolean) => void
+  overtime25: boolean
+  onOvertime25Change: (next: boolean) => void
   activeEntry: TimeEntry | undefined
   onApplyPreset: (preset: {
     clientId: string
@@ -198,6 +202,8 @@ export function InputSection({
                 onTagIdsChange={onTagIdsChange}
                 billable={billable}
                 onBillableChange={onBillableChange}
+                overtime25={overtime25}
+                onOvertime25Change={onOvertime25Change}
                 onCreateTask={onCreateTask}
                 onDeleteTask={onDeleteTask}
                 onCreateTag={onCreateTag}

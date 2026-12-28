@@ -39,6 +39,7 @@ function serializeManualTimeEntry(
     projectId: string | null
     taskId: string | null
     billable: boolean
+    overtime25: boolean
     startedAt: Date
     endedAt: Date | null
     durationSeconds: number
@@ -63,6 +64,7 @@ function serializeManualTimeEntry(
     taskId: entry.taskId ?? null,
     tagIds,
     billable: entry.billable,
+    overtime25: entry.overtime25,
     startedAt: entry.startedAt.toISOString(),
     endedAt: toIso(entry.endedAt),
     durationSeconds: entry.durationSeconds,
@@ -143,6 +145,7 @@ export async function createManualEntryFor(
         projectId,
         taskId,
         billable: data.billable,
+        overtime25: data.overtime25,
         startedAt,
         endedAt,
         durationSeconds: calculateDuration(startedAt, endedAt),
@@ -225,6 +228,7 @@ export async function updateEntry(data: z.infer<typeof updateEntrySchema>) {
         projectId,
         taskId,
         billable: data.billable,
+        overtime25: data.overtime25,
         startedAt,
         endedAt,
         durationSeconds: calculateDuration(startedAt, endedAt),
@@ -319,6 +323,7 @@ export async function updateWorkspaceMemberEntry(
         projectId,
         taskId,
         billable: data.billable,
+        overtime25: data.overtime25,
         startedAt,
         endedAt,
         durationSeconds: calculateDuration(startedAt, endedAt),

@@ -145,6 +145,7 @@ export function buildFixture() {
       projectId: i % 9 === 0 ? null : `proj_${pad(i % 60)}`,
       taskId: i % 3 === 0 ? null : `task_${pad(i % 200)}`,
       billable: i % 2 === 0,
+      overtime25: false,
       startedAt: iso(startedAt),
       endedAt: running ? null : iso(startedAt + duration * 1000),
       durationSeconds: running ? 0 : duration,

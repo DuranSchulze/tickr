@@ -98,6 +98,7 @@ describe('export formatting', () => {
               durationSeconds: 5400,
               entrySource: 'MANUAL',
               billable: true,
+              overtime25: false,
               effectiveRate: 150.5,
               billableAmount: 225.75,
             },
@@ -114,6 +115,7 @@ describe('export formatting', () => {
               durationSeconds: 3600,
               entrySource: null,
               billable: false,
+              overtime25: true,
               effectiveRate: 999,
               billableAmount: null,
             },
@@ -181,7 +183,7 @@ describe('export formatting', () => {
       ['Tracked time', '02:30:00'],
       ['Actual time', '02:30:00'],
     ])
-    expect(header).toHaveLength(17)
+    expect(header).toHaveLength(18)
     expect(billableRow).toHaveLength(header.length)
     expect(nonBillableRow).toHaveLength(header.length)
     expect(header.slice(6, 10)).toEqual(['Manual', 'Project', 'Client', 'Task'])
@@ -199,6 +201,12 @@ describe('export formatting', () => {
     expect(billableRow[16]).toBe('225.75')
     expect(nonBillableRow[15]).toBe('')
     expect(nonBillableRow[16]).toBe('')
+    // 25% is its own label: independent of Billable, and no effect on amounts.
+    expect(header.slice(14)).toEqual(['Billable', 'Rate/hr', 'Amount', '25%'])
+    expect(billableRow[17]).toBe('No')
+    expect(nonBillableRow[17]).toBe('Yes')
+    expect(detail.getCell(18).value).toBe('No')
+    expect(sheet.getRow(headerIndex + 3).getCell(18).value).toBe('Yes')
   })
 
   it('appends a daily breakdown with every day and a Details column', async () => {
@@ -229,6 +237,7 @@ describe('export formatting', () => {
               durationSeconds: 5400,
               entrySource: null,
               billable: true,
+              overtime25: false,
               effectiveRate: 100,
               billableAmount: 150,
             },
@@ -293,9 +302,8 @@ describe('export formatting', () => {
     }
 
     const rows = parseCsvRows(buildGroupedTimeReportCsv(report))
-    // Entry-level header is unchanged.
     const entryHeader = rows.find((row) => row[0] === 'Member')!
-    expect(entryHeader).toHaveLength(17)
+    expect(entryHeader).toHaveLength(18)
 
     const sectionIndex = rows.findIndex((row) => row[0] === 'Daily Breakdown')
     expect(sectionIndex).toBeGreaterThan(rows.indexOf(entryHeader))

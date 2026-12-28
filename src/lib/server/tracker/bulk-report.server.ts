@@ -59,6 +59,7 @@ export type BulkReportEntry = {
   durationSeconds: number
   entrySource: TimeEntrySource | null
   billable: boolean
+  overtime25: boolean
   effectiveRate: number
   billableAmount: number | null
 }
@@ -382,6 +383,7 @@ export async function getBulkReport(data: {
       durationSeconds: timeEntries.durationSeconds,
       entrySource: timeEntries.entrySource,
       billable: timeEntries.billable,
+      overtime25: timeEntries.overtime25,
       projectName: projects.name,
       clientId: projects.clientId,
       clientName: clients.name,
@@ -505,6 +507,7 @@ export async function getBulkReport(data: {
         durationSeconds: slice.seconds,
         entrySource: e.entrySource,
         billable: e.billable,
+        overtime25: e.overtime25,
         effectiveRate,
         billableAmount: amount,
       })

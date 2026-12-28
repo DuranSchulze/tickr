@@ -6,6 +6,7 @@ export type StartTimerPayload = {
   taskId: string | null
   tagIds: string[]
   billable: boolean
+  overtime25?: boolean
   // Real client-side start time, so a replay after reconnect doesn't record
   // the reconnect moment as the start. Optional for items queued by older
   // app versions.
@@ -24,6 +25,7 @@ export type StopTimerPayload = {
   taskId?: string | null
   tagIds?: string[]
   billable?: boolean
+  overtime25?: boolean
 }
 
 export type ManualEntryPayload = {
@@ -32,6 +34,7 @@ export type ManualEntryPayload = {
   taskId: string | null
   tagIds: string[]
   billable: boolean
+  overtime25?: boolean
   startedAt: string
   endedAt: string
   durationSeconds: number

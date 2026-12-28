@@ -27,6 +27,7 @@ export function weeklyPdfFixture(): MemberMonthlyReport {
       durationSeconds: 3600,
       entrySource: 'MANUAL',
       billable: true,
+      overtime25: true,
       effectiveRate: 250,
       billableAmount: 250,
     })),

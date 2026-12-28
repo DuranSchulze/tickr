@@ -16,6 +16,7 @@ import { ClientProjectPicker } from '../pickers/ClientProjectPicker'
 import { TagPicker } from '../pickers/TagPicker'
 import { SuspendedClientWarning } from '../catalogs/CatalogFormParts'
 import { BillableToggleButton } from './BillableToggleButton'
+import { Overtime25ToggleButton } from './Overtime25ToggleButton'
 import { DescriptionAutocomplete } from './DescriptionAutocomplete'
 import { RunningTimer } from './RunningTimer'
 import { PresetDropdown } from './PresetDropdown'
@@ -98,6 +99,8 @@ export function TimerPanel({
   onTagIdsChange,
   billable,
   onBillableChange,
+  overtime25,
+  onOvertime25Change,
   onCreateTask,
   onDeleteTask,
   onCreateTag,
@@ -134,6 +137,8 @@ export function TimerPanel({
   onTagIdsChange: (ids: string[]) => void
   billable: boolean
   onBillableChange: (next: boolean) => void
+  overtime25: boolean
+  onOvertime25Change: (next: boolean) => void
   onCreateTask: CreateProjectTask
   onDeleteTask: (id: string) => Promise<void>
   onCreateTag: (name: string, color: string) => Promise<void>
@@ -291,6 +296,11 @@ export function TimerPanel({
               onPressedChange={onBillableChange}
               className="h-full w-control border-0 shadow-none"
             />
+            <Overtime25ToggleButton
+              pressed={overtime25}
+              onPressedChange={onOvertime25Change}
+              className="h-full w-control"
+            />
             <PresetDropdown
               workspaceId={workspaceId}
               clientId={clientId}
@@ -337,6 +347,8 @@ export function TimerPanel({
         onTaskIdChange={onTaskIdChange}
         onTagIdsChange={onTagIdsChange}
         onBillableChange={onBillableChange}
+        overtime25={overtime25}
+        onOvertime25Change={onOvertime25Change}
         onCreateTask={onCreateTask}
         onDeleteTask={onDeleteTask}
         onCreateTag={onCreateTag}

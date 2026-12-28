@@ -24,6 +24,7 @@ import {
 import { ConfirmDialog } from '#/components/ui/confirm-dialog'
 import { useNowTick } from '#/hooks/useNowTick'
 import { classifyEntryTimingIssue } from '#/lib/time-tracker/entry-timing'
+import { Overtime25Badge } from './Overtime25Badge'
 
 // ─── Live ticking duration + billable for cards ────────────────────────────
 // Extracted so only the tiny duration text re-renders every second — the
@@ -207,6 +208,7 @@ export const EntryCard = memo(function EntryCard({
                 {isDeleting ? <Loader2 className="size-3 animate-spin" /> : '↳'}
               </span>
               <span className="min-w-0 truncate">{timeRange}</span>
+              {entry.overtime25 && <Overtime25Badge />}
             </div>
             <div className="flex shrink-0 items-center gap-2">
               {isDeleting ? (
@@ -324,6 +326,7 @@ export const EntryCard = memo(function EntryCard({
             Billable
           </span>
         )}
+        {entry.overtime25 && <Overtime25Badge />}
         {!entry.endedAt && (
           <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-1.5 py-0.5 text-xs font-bold text-destructive">
             <span className="size-1.5 rounded-full bg-destructive animate-pulse" />

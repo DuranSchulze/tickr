@@ -7,6 +7,8 @@ export type DraftEntry = {
   taskId: string
   tagIds: string[]
   billable: boolean
+  /** 25% overtime label. Undefined means the editor doesn't know the value. */
+  overtime25?: boolean
   startedAt: string
   endedAt: string
   notes: string
@@ -33,6 +35,7 @@ export function emptyDraft(
     taskId: '',
     tagIds: singleTagIds(tagId ? [tagId] : []),
     billable: false,
+    overtime25: false,
     startedAt: dateTimeLocalValue(start),
     endedAt: dateTimeLocalValue(end),
     notes: '',
@@ -55,6 +58,7 @@ export function toEntryPayload(d: DraftEntry) {
     taskId: d.taskId || null,
     tagIds: singleTagIds(d.tagIds),
     billable: d.billable,
+    overtime25: d.overtime25,
     startedAt: new Date(d.startedAt).toISOString(),
     endedAt: new Date(d.endedAt).toISOString(),
     durationSeconds: calculateManualSeconds(d),

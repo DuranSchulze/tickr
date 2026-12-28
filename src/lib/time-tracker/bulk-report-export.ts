@@ -282,6 +282,7 @@ export async function buildGroupedTimeReportPdf(
             'Billable',
             'Rate/hr',
             'Amount',
+            '25%',
           ],
         ],
         body: group.entries.map((e) => [
@@ -302,6 +303,7 @@ export async function buildGroupedTimeReportPdf(
           e.billableAmount === null
             ? ''
             : formatMoney(e.billableAmount, report.currency),
+          e.overtime25 ? 'Yes' : 'No',
         ]),
         styles: {
           fontSize: orientation === 'portrait' ? 6.5 : 8,
@@ -319,9 +321,9 @@ export async function buildGroupedTimeReportPdf(
           2: { cellWidth: 48 },
           3: { cellWidth: 44 },
           4: { cellWidth: 38, halign: 'center' },
-          5: { cellWidth: 60 },
-          6: { cellWidth: 60 },
-          7: { cellWidth: 55 },
+          5: { cellWidth: 54 },
+          6: { cellWidth: 54 },
+          7: { cellWidth: 49 },
           8: { cellWidth: 45 },
           9: { cellWidth: 'auto' },
           10: { cellWidth: 48, halign: 'right' },
@@ -329,6 +331,7 @@ export async function buildGroupedTimeReportPdf(
           12: { cellWidth: 36, halign: 'center' },
           13: { cellWidth: 42, halign: 'right' },
           14: { cellWidth: 58, halign: 'right' },
+          15: { cellWidth: 28, halign: 'center' },
         },
         showHead: 'everyPage',
         rowPageBreak: 'avoid',
@@ -455,6 +458,7 @@ function buildGroupedTimeReportRows(
       'Billable',
       'Rate/hr',
       'Amount',
+      '25%',
     ],
   ]
 
@@ -478,6 +482,7 @@ function buildGroupedTimeReportRows(
         e.billable ? 'Yes' : 'No',
         e.billable ? formatDecimalRate(e.effectiveRate) : '',
         e.billableAmount === null ? '' : e.billableAmount.toFixed(2),
+        e.overtime25 ? 'Yes' : 'No',
       ])
     }
   }
@@ -489,7 +494,7 @@ function buildGroupedTimeReportRows(
     description = '',
     amount = '',
   ): string[] => {
-    const row = Array<string>(17).fill('')
+    const row = Array<string>(18).fill('')
     row[0] = label
     row[11] = description
     row[12] = formatHms(seconds)
@@ -562,7 +567,7 @@ export async function buildGroupedTimeReportExcelWorkbook(
   )
   sheet.autoFilter = {
     from: { row: headerIndex + 1, column: 1 },
-    to: { row: headerIndex + 1 + entryCount, column: 17 },
+    to: { row: headerIndex + 1 + entryCount, column: 18 },
   }
 
   const dailyRows = buildDailyBreakdownRows(report)

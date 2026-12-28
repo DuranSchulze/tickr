@@ -38,6 +38,7 @@ type StartTimerInput = {
   taskId: string | null
   tagIds: string[]
   billable: boolean
+  overtime25?: boolean
   startedAt?: string
   deviceLocation?: DeviceLocation
 }
@@ -53,6 +54,7 @@ type EntryPayload = {
   taskId: string | null
   tagIds: string[]
   billable: boolean
+  overtime25?: boolean
   startedAt: string
   endedAt: string
   durationSeconds: number

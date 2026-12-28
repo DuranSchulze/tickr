@@ -52,6 +52,7 @@ function serializeTimeEntry(
     projectId: string | null
     taskId: string | null
     billable: boolean
+    overtime25: boolean
     startedAt: Date
     endedAt: Date | null
     durationSeconds: number
@@ -76,6 +77,7 @@ function serializeTimeEntry(
     taskId: entry.taskId ?? null,
     tagIds: tags.map((tag) => tag.tagId),
     billable: entry.billable,
+    overtime25: entry.overtime25,
     startedAt: entry.startedAt.toISOString(),
     endedAt: toIso(entry.endedAt),
     durationSeconds: entry.durationSeconds,
@@ -172,6 +174,7 @@ export async function startTimerFor(
         projectId,
         taskId,
         billable: data.billable,
+        overtime25: data.overtime25,
         startedAt,
         endedAt: null,
         durationSeconds: 0,
@@ -277,6 +280,7 @@ export async function updateActiveTimer(
         projectId,
         taskId,
         billable: data.billable,
+        overtime25: data.overtime25,
         ...(nextStartedAt
           ? {
               startedAt: nextStartedAt,
@@ -394,7 +398,8 @@ export async function stopTimerFor(
     data.projectId !== undefined ||
     data.taskId !== undefined ||
     data.tagIds !== undefined ||
-    data.billable !== undefined
+    data.billable !== undefined ||
+    data.overtime25 !== undefined
 
   let updatedEntry: typeof entry
   let finalTags: Array<{ tagId: string }>
@@ -413,6 +418,7 @@ export async function stopTimerFor(
           ? { projectId: effectiveProjectId }
           : {}),
         ...(data.billable !== undefined ? { billable: data.billable } : {}),
+        overtime25: data.overtime25,
         ...(data.taskId !== undefined ? { taskId: effectiveTaskId } : {}),
         endedAt,
         durationSeconds: calculateDuration(entry.startedAt, endedAt),
@@ -509,6 +515,7 @@ export async function duplicateEntry(data: z.infer<typeof entryIdSchema>) {
       projectId: entry.projectId,
       taskId: entry.taskId ?? null,
       billable: entry.billable,
+      overtime25: entry.overtime25,
       startedAt: entry.startedAt,
       endedAt: entry.endedAt,
       durationSeconds: entry.durationSeconds,
