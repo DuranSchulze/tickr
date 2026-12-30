@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
+import { PRIMARY_COLORS } from '#/lib/theme'
 import {
   HeadContent,
   Link,
@@ -102,25 +103,24 @@ function ServiceWorkerRegistrar() {
   async function applyUpdate() {
     if (!waiting) return
     setApplying(true)
-    // Wait for an offline sync in this browser to finish first.
-    for (let attempt = 0; attempt < 30; attempt += 1) {
-      // Web Locks are missing in some older WebViews.
-      const locks = (navigator as { locks?: LockManager }).locks
-      const held = locks
-        ? await locks
-            .query()
-            .then((snapshot) => snapshot.held ?? [])
-            .catch(() => [])
-        : []
-      if (!held.some((lock) => lock.name === 'trackly-offline-replay')) break
-      await new Promise((resolve) => setTimeout(resolve, 1000))
+    function activate() {
+      navigator.serviceWorker.addEventListener(
+        'controllerchange',
+        () => window.location.reload(),
+        { once: true },
+      )
+      waiting?.postMessage({ type: 'SKIP_WAITING' })
     }
-    navigator.serviceWorker.addEventListener(
-      'controllerchange',
-      () => window.location.reload(),
-      { once: true },
-    )
-    waiting.postMessage({ type: 'SKIP_WAITING' })
+    // Queue behind the same lock used by replay, regardless of its duration.
+    // Older WebViews without Web Locks keep the existing update behavior.
+    const locks = (navigator as { locks?: LockManager }).locks
+    try {
+      if (locks?.request)
+        await locks.request('trackly-offline-replay', activate)
+      else activate()
+    } catch {
+      setApplying(false)
+    }
   }
 
   if (!waiting) return null
@@ -166,7 +166,7 @@ interface MyRouterContext {
 
 // Injected before page paint to prevent theme flicker. Must remain a pure
 // static string — never interpolate server or user data into this constant.
-const THEME_INIT_SCRIPT = `(function(){try{var stored=window.localStorage.getItem('theme');var mode=(stored==='light'||stored==='dark'||stored==='auto')?stored:'auto';var prefersDark=window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=mode==='auto'?(prefersDark?'dark':'light'):mode;var root=document.documentElement;root.classList.remove('light','dark');root.classList.add(resolved);if(mode==='auto'){root.removeAttribute('data-theme')}else{root.setAttribute('data-theme',mode)}root.style.colorScheme=resolved;var PRIMARY_PRESETS=['teal','violet','blue','emerald','rose','amber','pink'];var primary=window.localStorage.getItem('primary-color');if(PRIMARY_PRESETS.indexOf(primary)===-1){primary='teal'}root.setAttribute('data-primary',primary);var FONT_PRESETS=['roboto','dm-sans','inter','nunito','work-sans'];var font=window.localStorage.getItem('font');if(FONT_PRESETS.indexOf(font)===-1){font='roboto'}root.setAttribute('data-font',font);}catch(e){}})();`
+const THEME_INIT_SCRIPT = `(function(){try{var stored=window.localStorage.getItem('theme');var mode=(stored==='light'||stored==='dark'||stored==='auto')?stored:'auto';var prefersDark=window.matchMedia('(prefers-color-scheme: dark)').matches;var resolved=mode==='auto'?(prefersDark?'dark':'light'):mode;var root=document.documentElement;root.classList.remove('light','dark');root.classList.add(resolved);if(mode==='auto'){root.removeAttribute('data-theme')}else{root.setAttribute('data-theme',mode)}root.style.colorScheme=resolved;var PRIMARY_PRESETS=${JSON.stringify(PRIMARY_COLORS.map((color) => color.id))};var primary=window.localStorage.getItem('primary-color');if(PRIMARY_PRESETS.indexOf(primary)===-1){primary='teal'}root.setAttribute('data-primary',primary);var FONT_PRESETS=['roboto','dm-sans','inter','nunito','work-sans'];var font=window.localStorage.getItem('font');if(FONT_PRESETS.indexOf(font)===-1){font='roboto'}root.setAttribute('data-font',font);}catch(e){}})();`
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
   head: () => ({

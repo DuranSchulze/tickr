@@ -1,14 +1,10 @@
-import { useState } from 'react'
-import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown } from 'lucide-react'
+import {
+  SortButton,
+  useMemberBreakdown,
+} from '#/components/time-tracker/shared/member-breakdown'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { ReportsMemberBreakdown } from '#/lib/server/tracker/reports.server'
 import { formatCurrency } from '#/lib/time-tracker/billing'
-
-const PAGE_SIZE = 10
-
-type SortKey = keyof Pick<
-  ReportsMemberBreakdown,
-  'totalSeconds' | 'billableSeconds' | 'billableAmount' | 'entryCount'
->
 
 function formatHours(seconds: number): string {
   const h = Math.floor(seconds / 3600)
@@ -16,40 +12,6 @@ function formatHours(seconds: number): string {
   if (h === 0 && m === 0) return '—'
   if (h === 0) return `${m}m`
   return m === 0 ? `${h}h` : `${h}h ${m}m`
-}
-
-function SortButton({
-  label,
-  sortKey,
-  currentKey,
-  ascending,
-  onSort,
-}: {
-  label: string
-  sortKey: SortKey
-  currentKey: SortKey
-  ascending: boolean
-  onSort: (key: SortKey) => void
-}) {
-  const active = currentKey === sortKey
-  return (
-    <button
-      type="button"
-      onClick={() => onSort(sortKey)}
-      className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-semibold uppercase tracking-wide text-smoke hover:text-foreground"
-    >
-      {label}
-      {active ? (
-        ascending ? (
-          <ChevronUp className="size-3" />
-        ) : (
-          <ChevronDown className="size-3" />
-        )
-      ) : (
-        <ChevronDown className="size-3 opacity-30" />
-      )}
-    </button>
-  )
 }
 
 export function ReportsMemberBreakdownTable({
@@ -61,33 +23,12 @@ export function ReportsMemberBreakdownTable({
   currency: string
   onViewMember: (memberId: string) => void
 }) {
-  const [sortKey, setSortKey] = useState<SortKey>('totalSeconds')
-  const [ascending, setAscending] = useState(false)
-  const [page, setPage] = useState(1)
-
-  function handleSort(key: SortKey) {
-    if (sortKey === key) {
-      setAscending((a) => !a)
-    } else {
-      setSortKey(key)
-      setAscending(false)
-    }
-    setPage(1)
-  }
-
-  const sorted = members.toSorted((a, b) => {
-    const diff = a[sortKey] - b[sortKey]
-    return ascending ? diff : -diff
-  })
-
-  const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE))
-  const paginated = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  const { page, setPage, totalPages, paginated, sortProps } =
+    useMemberBreakdown(members)
 
   if (members.length === 0) {
     return null
   }
-
-  const sortProps = { currentKey: sortKey, ascending, onSort: handleSort }
 
   return (
     <section className="min-w-0 rounded-xl border border-stone bg-eggshell shadow-[var(--shadow-whisper)]">
@@ -188,9 +129,9 @@ export function ReportsMemberBreakdownTable({
                     <span
                       className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${
                         utilization >= 80
-                          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                          ? 'bg-success/10 text-success'
                           : utilization >= 50
-                            ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                            ? 'bg-warning/10 text-warning'
                             : 'bg-warm-taupe text-smoke'
                       }`}
                     >
@@ -201,7 +142,7 @@ export function ReportsMemberBreakdownTable({
                     <button
                       type="button"
                       onClick={() => onViewMember(member.memberId)}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-full border border-stone bg-eggshell px-3 text-xs font-bold text-foreground transition-colors hover:bg-accent"
+                      className="inline-flex h-control items-center gap-1.5 rounded-full border border-stone bg-eggshell px-3 text-xs font-bold text-foreground transition-colors hover:bg-accent"
                     >
                       View
                     </button>
@@ -223,7 +164,7 @@ export function ReportsMemberBreakdownTable({
               type="button"
               disabled={page <= 1}
               onClick={() => setPage((p) => p - 1)}
-              className="inline-flex size-8 items-center justify-center rounded-full border border-stone text-sm transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex size-control items-center justify-center rounded-full border border-stone text-sm transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronLeft className="size-4" />
             </button>
@@ -231,7 +172,7 @@ export function ReportsMemberBreakdownTable({
               type="button"
               disabled={page >= totalPages}
               onClick={() => setPage((p) => p + 1)}
-              className="inline-flex size-8 items-center justify-center rounded-full border border-stone text-sm transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex size-control items-center justify-center rounded-full border border-stone text-sm transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
             >
               <ChevronRight className="size-4" />
             </button>

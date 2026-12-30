@@ -1,3 +1,4 @@
+import { getLocalDateKey } from '#/lib/time-tracker/dates'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Cake } from 'lucide-react'
 import { Button } from '#/components/ui/button'
@@ -24,13 +25,6 @@ export function isBirthdayToday(birthDate: string, today = new Date()) {
   }
 
   return today.getMonth() + 1 === month && today.getDate() === day
-}
-
-export function getLocalDateKey(date = new Date()) {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
 }
 
 export function BirthdayCelebration({

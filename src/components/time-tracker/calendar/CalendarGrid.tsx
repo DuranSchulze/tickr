@@ -2,10 +2,11 @@ import { useMemo, useState } from 'react'
 import type {
   CalendarEntriesPayload,
   CalendarEntry,
-} from '#/lib/server/tracker.server'
+} from '#/lib/time-tracker/calendar'
 import type { DepartmentMemberActivitySummary } from '#/lib/server/tracker/department-dashboard.server'
-import { DepartmentMemberActivitySheet } from '#/components/time-tracker/analytics/department/DepartmentMemberActivitySheet'
+import { DepartmentMemberActivitySheet } from '#/components/time-tracker/shared/DepartmentMemberActivitySheet'
 import { CalendarDayCell } from './CalendarDayCell'
+import { useHolidays } from '#/components/time-tracker/dashboard/hooks/useHolidays'
 import {
   buildCalendarDays,
   buildWeekDays,
@@ -62,6 +63,12 @@ export function CalendarGrid({
       ? buildWeekDays(selectedDate, timezone, todayDate)
       : buildCalendarDays(month, timezone, todayDate)
   const [selectedDay, setSelectedDay] = useState<string | null>(null)
+  const visibleDateKeys = useMemo(
+    () => days.map((day) => day.dateKey),
+    // `days` is rebuilt every render; key on its contents instead.
+    [days.map((day) => day.dateKey).join(',')],
+  )
+  const holidayByDate = useHolidays(visibleDateKeys)
   const totalEntries = useMemo(
     () =>
       Object.values(entriesByDate).reduce(
@@ -120,6 +127,7 @@ export function CalendarGrid({
                     entries={entriesByDate[day.dateKey] ?? []}
                     isCurrentMonth={day.isCurrentMonth}
                     isToday={day.isToday}
+                    holidayName={holidayByDate.get(day.dateKey) ?? null}
                     formatTime={formatTime}
                     onSelectEntry={() => setSelectedDay(day.dateKey)}
                     onSelectDay={setSelectedDay}

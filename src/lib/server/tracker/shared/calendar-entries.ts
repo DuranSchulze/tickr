@@ -1,4 +1,4 @@
-import type { CalendarEntry } from '../calendar.server'
+import type { CalendarEntry } from '#/lib/time-tracker/calendar'
 import {
   formatDateInTimeZone,
   parseDateOnly,

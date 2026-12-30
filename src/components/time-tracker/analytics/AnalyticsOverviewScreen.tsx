@@ -15,7 +15,7 @@ import { Button } from '#/components/ui/button'
 import type {
   AnalyticsOverviewMetric,
   AnalyticsOverviewPayload,
-} from '#/lib/server/tracker.server'
+} from '#/lib/server/tracker/analytics-overview.server'
 import { formatCurrency } from '#/lib/time-tracker/billing'
 import { formatDurationDdhms } from '#/lib/time-tracker/store'
 import { formatChartDate } from './analytics.utils'
@@ -34,7 +34,7 @@ function formatPercent(value: number | null) {
 }
 
 function DeltaIcon({ value }: { value: number }) {
-  if (value > 0) return <ArrowUpRight className="size-4 text-emerald-600" />
+  if (value > 0) return <ArrowUpRight className="size-4 text-success" />
   if (value < 0) return <ArrowDownRight className="size-4 text-rose-600" />
   return <Minus className="size-4 text-smoke" />
 }
@@ -167,7 +167,7 @@ export function AnalyticsOverviewScreen({
                     key={scope}
                     type="button"
                     onClick={() => onChangeScope(scope)}
-                    className={`h-9 rounded-xl px-2.5 text-sm font-bold transition-colors sm:px-3 ${
+                    className={`h-control rounded-xl px-2.5 text-sm font-bold transition-colors sm:px-3 ${
                       overview.selectedScope === scope
                         ? 'bg-primary-action text-primary-action-foreground'
                         : 'text-smoke hover:bg-accent hover:text-foreground'
@@ -191,7 +191,7 @@ export function AnalyticsOverviewScreen({
       </section>
 
       {overview.notice && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm font-medium text-foreground">
+        <div className="rounded-xl border border-warning/30 bg-warning/10 p-4 text-sm font-medium text-foreground">
           {overview.notice}
         </div>
       )}

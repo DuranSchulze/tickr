@@ -1,17 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { upload } from '@imagekit/react'
-import { Camera, Loader2, Upload } from 'lucide-react'
+import { Camera, Loader2 } from 'lucide-react'
 import { getImageKitTokenFn } from '#/lib/server/tracker'
 
 const MAX_FILE_SIZE_MB = 2
 const UPLOAD_COOLDOWN_S = 60
 
+/**
+ * The profile avatar itself: click it or drop an image on it to upload a new
+ * picture. `fallback` renders inside the circle when there is no picture yet.
+ */
 export function ImageUploader({
   currentUrl,
   onChange,
+  fallback,
 }: {
   currentUrl: string
   onChange: (url: string) => void
+  fallback?: ReactNode
 }) {
   const [uploading, setUploading] = useState(false)
   const [preview, setPreview] = useState<string | null>(null)
@@ -116,7 +123,7 @@ export function ImageUploader({
   const disabled = uploading || cooldownLeft > 0
 
   return (
-    <div className="grid gap-2">
+    <div className="grid justify-items-center gap-2">
       <button
         type="button"
         onClick={() => !disabled && inputRef.current?.click()}
@@ -131,54 +138,69 @@ export function ImageUploader({
         }
         onDragLeave={disabled ? undefined : () => setDragging(false)}
         disabled={disabled}
-        className={`group relative mx-auto flex size-24 items-center justify-center rounded-full border-2 border-dashed transition-colors ${
-          disabled
-            ? 'cursor-not-allowed border-stone bg-warm-taupe opacity-60'
-            : dragging
-              ? 'cursor-pointer border-primary bg-primary/10'
-              : 'cursor-pointer border-stone bg-warm-taupe hover:border-primary hover:bg-primary/5'
-        }`}
-        aria-label="Upload profile picture"
+        className={`group relative size-24 rounded-full ring-4 transition-shadow focus-visible:outline-none focus-visible:ring-primary ${
+          dragging ? 'ring-primary' : 'ring-muted'
+        } ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+        aria-label="Change profile picture"
         title={
           cooldownLeft > 0
             ? `Please wait ${cooldownLeft}s before uploading again`
-            : 'Click or drag an image to upload'
+            : 'Click or drop an image to change your picture'
         }
       >
         {displayUrl ? (
-          <>
-            <img
-              src={displayUrl}
-              alt="Avatar preview"
-              className="size-full rounded-full object-cover"
-            />
-            <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
-              {uploading ? (
-                <Loader2 className="size-6 animate-spin text-white" />
-              ) : cooldownLeft > 0 ? (
-                <span className="text-sm font-semibold text-white">
-                  {cooldownLeft}s
-                </span>
-              ) : (
-                <Upload className="size-6 text-white" />
-              )}
-            </div>
-          </>
-        ) : uploading ? (
-          <Loader2 className="size-8 animate-spin text-smoke" />
+          <img
+            src={displayUrl}
+            alt="Avatar preview"
+            className="size-full rounded-full object-cover"
+          />
         ) : (
-          <Camera className="size-8 text-smoke" />
+          (fallback ?? (
+            <span className="flex size-full items-center justify-center rounded-full bg-warm-taupe">
+              <Camera className="size-8 text-smoke" />
+            </span>
+          ))
         )}
+
+        {/* Hover / busy overlay */}
+        <span
+          className={`absolute inset-0 flex items-center justify-center rounded-full bg-black/45 transition-opacity ${
+            uploading || dragging
+              ? 'opacity-100'
+              : 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
+          }`}
+        >
+          {uploading ? (
+            <Loader2 className="size-6 animate-spin text-white" />
+          ) : cooldownLeft > 0 ? (
+            <span className="text-sm font-semibold text-white">
+              {cooldownLeft}s
+            </span>
+          ) : (
+            <Camera className="size-6 text-white" />
+          )}
+        </span>
+
+        {/* Always-visible badge so the avatar reads as editable */}
+        <span className="absolute right-0 bottom-0 flex size-8 items-center justify-center rounded-full border-2 border-eggshell bg-primary text-primary-foreground shadow-sm">
+          {uploading ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : (
+            <Camera className="size-3.5" />
+          )}
+        </span>
       </button>
 
-      <p className="text-center text-xs text-smoke">
-        {cooldownLeft > 0
-          ? `Next upload available in ${cooldownLeft}s`
-          : `Click or drag a JPEG · PNG · WebP to upload · max ${MAX_FILE_SIZE_MB}MB`}
+      <p className="m-0 text-center text-xs text-smoke">
+        {uploading
+          ? 'Uploading…'
+          : cooldownLeft > 0
+            ? `Next upload available in ${cooldownLeft}s`
+            : `JPEG, PNG or WebP · max ${MAX_FILE_SIZE_MB}MB`}
       </p>
 
       {error && (
-        <p className="text-center text-xs font-semibold text-destructive">
+        <p className="m-0 text-center text-xs font-semibold text-destructive">
           {error}
         </p>
       )}

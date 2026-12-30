@@ -197,6 +197,7 @@ export type QueuedEntryChanges = {
   taskId: string | null
   tagIds: string[]
   billable: boolean
+  overtime25?: boolean
   startedAt: string
   endedAt: string | null
   durationSeconds?: number
@@ -225,6 +226,7 @@ export function editQueuedEntry(
     taskId: changes.taskId,
     tagIds: changes.tagIds,
     billable: changes.billable,
+    overtime25: changes.overtime25,
   }
   const after = before.map((item): QueuedItem => {
     if (item.type === 'createManualEntry') {

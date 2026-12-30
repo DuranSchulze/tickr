@@ -5,7 +5,7 @@ import type { CreateProjectTask } from '../pickers/ClientProjectPicker'
 import { TagPicker } from '../pickers/TagPicker'
 import { SuspendedClientWarning } from '../catalogs/CatalogFormParts'
 import { DraftTimeEditor } from './DraftTimeEditor'
-import type { DraftEntry } from './utils'
+import type { DraftEntry } from '#/lib/time-tracker/entry-draft'
 
 type ClientItem = {
   id: string
@@ -41,12 +41,7 @@ export function EntryDraftForm({
   projects: ProjectItem[]
   projectTasks: Array<{ id: string; projectId: string; name: string }>
   tags: { id: string; name: string; color: string }[]
-  onCreateClient?: (name: string) => Promise<void>
-  onCreateProject?: (
-    name: string,
-    color: string,
-    clientId: string,
-  ) => Promise<void>
+
   onCreateTask?: CreateProjectTask
   onDeleteTask?: (id: string) => Promise<void>
   onCreateTag?: (name: string, color: string) => Promise<void>
@@ -73,7 +68,7 @@ export function EntryDraftForm({
           placeholder="Task description"
           aria-label="Task description"
           onFocus={keepFocusedFieldVisible}
-          className="h-10 w-full scroll-mt-28 rounded-md border border-stone bg-eggshell px-3 text-sm text-foreground outline-none focus:border-primary"
+          className="h-control w-full scroll-mt-28 rounded-md border border-stone bg-eggshell px-3 text-sm text-foreground outline-none focus:border-primary"
         />
       </div>
 
@@ -101,15 +96,14 @@ export function EntryDraftForm({
           tags={tags}
           value={draft.tagIds}
           onChange={(ids) => setDraft({ ...draft, tagIds: ids })}
-          onCreate={onCreateTag ?? (() => Promise.resolve())}
-          canCreate={canManageCatalog}
+          onCreate={canManageCatalog ? onCreateTag : undefined}
         />
       </div>
       {selectedClient?.clientStatus === 'SUSPENDED' && (
         <SuspendedClientWarning clientName={selectedClient.name} />
       )}
 
-      {/* Row 3: Date range + Billable */}
+      {/* Row 3: Date range + Billable + 25% */}
       <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
         <DraftTimeEditor
           startedAt={draft.startedAt}
@@ -117,15 +111,35 @@ export function EntryDraftForm({
           isRunning={isRunning}
           onChange={(patch) => setDraft({ ...draft, ...patch })}
         />
-        <label className="inline-flex h-10 items-center gap-2 rounded-md border border-stone bg-eggshell px-3 text-sm font-semibold text-foreground">
-          <input
-            type="checkbox"
-            checked={draft.billable}
-            onChange={(e) => setDraft({ ...draft, billable: e.target.checked })}
-            className="size-4"
-          />
-          Billable
-        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex h-control items-center gap-2 rounded-md border border-stone bg-eggshell px-3 text-sm font-semibold text-foreground">
+            <input
+              type="checkbox"
+              checked={draft.billable}
+              onChange={(e) =>
+                setDraft({ ...draft, billable: e.target.checked })
+              }
+              className="size-4"
+            />
+            Billable
+          </label>
+          {draft.overtime25 !== undefined && (
+            <label
+              className="inline-flex h-control items-center gap-2 rounded-md border border-stone bg-eggshell px-3 text-sm font-semibold text-foreground"
+              title="Worked beyond 6:00 PM"
+            >
+              <input
+                type="checkbox"
+                checked={draft.overtime25}
+                onChange={(e) =>
+                  setDraft({ ...draft, overtime25: e.target.checked })
+                }
+                className="size-4"
+              />
+              25% overtime
+            </label>
+          )}
+        </div>
       </div>
 
       {/* Row 4: Notes (full width) */}
@@ -136,7 +150,7 @@ export function EntryDraftForm({
           placeholder="Notes (optional)"
           aria-label="Notes"
           onFocus={keepFocusedFieldVisible}
-          className="h-10 scroll-mt-28 rounded-md border border-stone bg-eggshell px-3 text-sm text-foreground outline-none focus:border-primary"
+          className="h-control scroll-mt-28 rounded-md border border-stone bg-eggshell px-3 text-sm text-foreground outline-none focus:border-primary"
         />
       )}
     </div>

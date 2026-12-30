@@ -338,6 +338,39 @@ export function getOpenApiDocument(origin?: string) {
             },
           ],
         },
+        TimeEntriesListResponse: {
+          type: 'object',
+          properties: {
+            data: { type: 'array', items: { type: 'object' } },
+            pagination: {
+              type: 'object',
+              properties: {
+                page: {
+                  type: ['integer', 'null'],
+                  description: 'Null when the request used cursor.',
+                },
+                limit: { type: 'integer' },
+                total: { type: 'integer' },
+                totalPages: { type: 'integer' },
+                hasMore: { type: 'boolean' },
+                nextCursor: {
+                  type: ['string', 'null'],
+                  description:
+                    'Send as cursor to get the next page. Null on the last page.',
+                },
+              },
+              required: [
+                'page',
+                'limit',
+                'total',
+                'totalPages',
+                'hasMore',
+                'nextCursor',
+              ],
+            },
+          },
+          required: ['data', 'pagination'],
+        },
         ListResponse: {
           type: 'object',
           properties: {
@@ -860,17 +893,24 @@ export function getOpenApiDocument(origin?: string) {
       '/api/v1/time-entries': listPath({
         summary: 'List time entries',
         description:
-          'User JWTs return only the JWT owner’s entries across ACTIVE workspace memberships, with per-workspace/day summaries independent of pagination. Defaults to today in each workspace timezone; date selects a local day, or paired offset startDate/endDate select a half-open interval of up to 31 days. Overnight entries overlap the interval; summary times/durations are clipped and running timers use generatedAt. Empty days are included. User-supplied IDs cannot widen identity or membership access. API keys/developer JWTs retain the original workspace-scoped ListResponse and startedAt-based inclusive date filters; personal-only userId, workspaceId and date are rejected for those credentials.',
+          'User JWTs return only the JWT owner’s entries across ACTIVE workspace memberships, with per-workspace/day summaries independent of pagination. Defaults to today in each workspace timezone; date selects a local day, or paired offset startDate/endDate select a half-open interval of up to 31 days. Overnight entries overlap the interval; summary times/durations are clipped and running timers use generatedAt. Empty days are included. User-supplied IDs cannot widen identity or membership access. API keys/developer JWTs retain the original workspace-scoped response and startedAt-based inclusive date filters; personal-only userId, workspaceId and date are rejected for those credentials.',
         tag: 'Time Tracking',
         forbidden: true,
         responseSchema: {
           anyOf: [
-            { $ref: '#/components/schemas/ListResponse' },
+            { $ref: '#/components/schemas/TimeEntriesListResponse' },
             { $ref: '#/components/schemas/PersonalTimeEntriesResponse' },
           ],
         },
         sortBy: ['startedAt', 'createdAt', 'updatedAt', 'durationSeconds'],
         extraParameters: [
+          {
+            name: 'cursor',
+            in: 'query',
+            schema: { type: 'string', maxLength: 500 },
+            description:
+              'API key or developer JWT only: pagination.nextCursor from the previous response. Faster than page for long lists. Keep the same filters, sortBy and sortDir, and do not combine with page.',
+          },
           {
             name: 'userId',
             in: 'query',

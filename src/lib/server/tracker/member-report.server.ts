@@ -39,6 +39,9 @@ import type {
 } from '#/lib/time-tracker/export-sort'
 import type { ExportOngoingTaskSummary } from '#/lib/time-tracker/export-ongoing-tasks'
 import type { TimeEntrySource } from '#/lib/time-tracker/entry-source'
+import { buildReportDays } from '#/lib/time-tracker/holidays'
+import type { Holiday, ReportDay } from '#/lib/time-tracker/holidays'
+import { getHolidaysForRange } from '../holidays.server'
 
 export type MemberMonthlyReportEntry = {
   id: string
@@ -53,6 +56,7 @@ export type MemberMonthlyReportEntry = {
   durationSeconds: number
   entrySource: TimeEntrySource | null
   billable: boolean
+  overtime25: boolean
   effectiveRate: number
   billableAmount: number | null
 }
@@ -66,6 +70,10 @@ export type MemberMonthlyReport = {
   currency: string
   timezone: string
   entries: MemberMonthlyReportEntry[]
+  /** Every calendar day in the range, including days with no logs (TIM-24). */
+  days: ReportDay[]
+  /** Holidays inside the range (API + `DAILY_REPORT_HOLIDAYS`). */
+  holidays: Holiday[]
   summary: {
     totalSeconds: number
     actualSeconds: number
@@ -363,6 +371,7 @@ export async function buildMemberReport(
       durationSeconds: timeEntries.durationSeconds,
       entrySource: timeEntries.entrySource,
       billable: timeEntries.billable,
+      overtime25: timeEntries.overtime25,
       projectName: projects.name,
       clientId: projects.clientId,
       clientName: clients.name,
@@ -462,6 +471,7 @@ export async function buildMemberReport(
         durationSeconds: slice.seconds,
         entrySource: e.entrySource,
         billable: e.billable,
+        overtime25: e.overtime25,
         effectiveRate,
         billableAmount,
       }
@@ -480,6 +490,14 @@ export async function buildMemberReport(
     range.endExclusive,
   )
 
+  const holidays = await getHolidaysForRange(range.startDate, range.endDate)
+  const days = buildReportDays(
+    range.startDate,
+    range.endDate,
+    entries,
+    holidays,
+  )
+
   return {
     memberId: data.memberId,
     memberName: memberRow.name ?? memberRow.email,
@@ -489,6 +507,8 @@ export async function buildMemberReport(
     currency,
     timezone,
     entries,
+    days,
+    holidays,
     summary: {
       totalSeconds,
       actualSeconds: workSummary.actualSeconds,

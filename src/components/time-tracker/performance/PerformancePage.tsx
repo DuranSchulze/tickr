@@ -1,9 +1,7 @@
+import { dateKeyInTimeZone } from '#/lib/time-tracker/dates'
 import { lazy, Suspense, useMemo, useState } from 'react'
 import type { PerformancePayload } from '#/lib/server/tracker/performance.server'
-import {
-  dateKeyInTimeZone,
-  normalizeWeekStart,
-} from '#/lib/time-tracker/timesheet'
+import { normalizeWeekStart } from '#/lib/time-tracker/timesheet'
 import { PerformanceActivityTable } from './PerformanceActivityTable'
 import { PerformanceBadgeCard } from './PerformanceBadgeCard'
 import { PerformanceHeatmap } from './PerformanceHeatmap'
@@ -47,12 +45,16 @@ function PerformanceProfile({
   image,
   shareToken,
   onTokenChange,
+  workspaceId,
+  periodStart,
 }: {
   name: string
   email: string
   image: string | null
   shareToken: string | null
   onTokenChange: (token: string | null) => void
+  workspaceId?: string
+  periodStart?: string
 }) {
   const initials = (name || email)
     .split(' ')
@@ -86,7 +88,10 @@ function PerformanceProfile({
       </div>
       <div className="shrink-0 self-start sm:self-auto">
         <div className="flex flex-wrap items-center gap-2">
-          <LeaderboardDrawer />
+          <LeaderboardDrawer
+            workspaceId={workspaceId}
+            periodStart={periodStart}
+          />
           <ShareButtonCompact
             token={shareToken}
             onTokenChange={onTokenChange}
@@ -97,7 +102,14 @@ function PerformanceProfile({
   )
 }
 
-export function PerformancePage({ data }: { data: PerformancePayload }) {
+export function PerformancePage({
+  data,
+  workspaceId,
+}: {
+  data: PerformancePayload
+  /** Active workspace; scopes the leaderboard cache. */
+  workspaceId?: string
+}) {
   const today =
     data.dailyTotals.at(-1)?.date ??
     dateKeyInTimeZone(new Date(), data.timezone)
@@ -130,6 +142,8 @@ export function PerformancePage({ data }: { data: PerformancePayload }) {
         image={data.image}
         shareToken={shareToken}
         onTokenChange={setShareTokenOverride}
+        workspaceId={workspaceId}
+        periodStart={data.payrollPeriod?.startDate}
       />
 
       <nav

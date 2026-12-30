@@ -1,3 +1,4 @@
+import { addDateKeyDays, dateKeyInTimeZone } from '#/lib/time-tracker/dates'
 import '@tanstack/react-start/server-only'
 import { sql } from 'drizzle-orm'
 import { db } from '#/db'
@@ -14,10 +15,12 @@ import {
 } from '#/lib/time-tracker/daily-report'
 import type { DailyStatus, DayKind } from '#/lib/time-tracker/daily-report'
 import {
-  addDateKeyDays,
-  dateKeyInTimeZone,
-  normalizeWeekStart,
-} from '#/lib/time-tracker/timesheet'
+  leaveDetailVariants,
+  leaveDetails,
+  parseLeaveDetails,
+} from '#/lib/time-tracker/leave'
+import type { LeaveType } from '#/lib/time-tracker/leave'
+import { normalizeWeekStart } from '#/lib/time-tracker/timesheet'
 import { assertTrustedOrigin } from '../csrf.server'
 import { assertWorkspaceWriteAccess } from '../subscription-gate.server'
 import {
@@ -30,7 +33,6 @@ import {
   evaluateMembers,
   LEAVE_DECLARED,
   LEAVE_WITHDRAWN,
-  leaveDetails,
   loadEntries,
   loadMemberDays,
   minimumFor,
@@ -38,6 +40,7 @@ import {
   workedPreviousSaturday,
 } from './daily-report-data.server'
 import type { DailyWorkspace } from './daily-report-data.server'
+import { invalidateLeaderboardCache } from './leaderboard-cache.server'
 import { getWorkspaceDateRange } from './shared/dates'
 import { overlapsLocalDay } from './missing-weekday.server'
 
@@ -62,6 +65,8 @@ type DailyRecap = {
   status: DailyStatus
   /** Short or no time on a working day, and not answered as leave. */
   needsAnswer: boolean
+  /** Type recorded on the latest leave declaration for the date, if typed. */
+  leaveType: LeaveType | null
   worked: string
   workedSeconds: number
   minimum: string
@@ -75,6 +80,27 @@ type DailyRecap = {
   topEntries: Array<{ description: string; project: string; duration: string }>
   /** Monday of the recap date's week, for the Timesheet link. */
   timesheetWeekStart: string
+}
+
+/** Leave type on the member's latest declaration for a date, if it was typed. */
+async function latestLeaveType(
+  workspaceId: string,
+  memberId: string,
+  date: string,
+): Promise<LeaveType | null> {
+  const variants = leaveDetailVariants(date)
+  const { rows } = await db.execute<{ details: string }>(sql`
+    select a.details from audit_logs a
+    where a.workspace_id = ${workspaceId} and a.target_type = 'member'
+      and a.target_id = ${memberId}
+      and a.action = ${LEAVE_DECLARED}
+      and a.details in (${sql.join(
+        variants.map((value) => sql`${value}`),
+        sql`, `,
+      )})
+    order by a.created_at desc, a.id desc limit 1
+  `)
+  return parseLeaveDetails(rows.at(0)?.details)?.leaveType ?? null
 }
 
 async function getViewer(workspaceId: string) {
@@ -134,6 +160,10 @@ export async function getDailyRecap(
   ).at(0)
   if (!member?.tracks_time) return null
   const minimumSeconds = member.minimum_seconds
+  const leaveType =
+    member.status === 'LEAVE'
+      ? await latestLeaveType(viewer.id, member.id, date)
+      : null
 
   const tz = viewer.timezone
   return {
@@ -145,6 +175,7 @@ export async function getDailyRecap(
     timezone: tz,
     status: member.status,
     needsAnswer: isFlagged(member.status),
+    leaveType,
     worked: formatHoursMinutes(member.worked_seconds),
     workedSeconds: member.worked_seconds,
     minimum: formatHoursMinutes(minimumSeconds),
@@ -180,6 +211,7 @@ export async function setDailyLeave(input: {
   userId: string
   date: string
   onLeave: boolean
+  leaveType?: LeaveType | null
 }) {
   assertTrustedOrigin()
   const viewer = await getViewer(input.workspaceId)
@@ -205,8 +237,14 @@ export async function setDailyLeave(input: {
     action: input.onLeave ? LEAVE_DECLARED : LEAVE_WITHDRAWN,
     targetType: 'member',
     targetId: viewer.member_id,
-    details: leaveDetails(input.date),
+    // Withdrawals use the untyped details so they cancel typed and legacy
+    // declarations alike (the latest event for the date wins).
+    details: input.onLeave
+      ? leaveDetails(input.date, input.leaveType ?? null)
+      : leaveDetails(input.date),
   })
+  // Leave changes leaderboard eligibility; drop cached standings.
+  invalidateLeaderboardCache(input.workspaceId)
 
   if (getDayKind(input.date, config.holidays) === 'weekday') {
     if (input.onLeave) {

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, redirect } from '@tanstack/react-router'
 import { AppShell } from '#/components/time-tracker/AppShell'
 import { Button } from '#/components/ui/button'
@@ -26,6 +27,7 @@ import { OfflineSignInGate } from '#/components/time-tracker/offline/OfflineSign
 import { completePendingSignOut } from '#/components/time-tracker/offline/useSignOut'
 import { isSignOutPending } from '#/lib/time-tracker/offline-wipe'
 import { OfflineBanner } from '#/components/time-tracker/offline/OfflineBanner'
+import { startQueryPersistence } from '#/lib/time-tracker/offline-cache'
 
 type AppLoaderData = {
   workspace: { id: string; name: string; timezone: string }
@@ -77,6 +79,7 @@ export const Route = createFileRoute('/app')({
     // Without a connection, never ask the server: a failed request must not
     // look like a signed-out session.
     if (isClient() && !navigator.onLine) {
+      if (isSignOutPending()) throw new OfflineGateError('none', 0)
       return {
         session: null,
         offlineSnapshot: await bootFromSnapshot<AppLoaderData>(
@@ -195,18 +198,20 @@ export const Route = createFileRoute('/app')({
 
 function AppRoute() {
   const data = Route.useLoaderData()
+  const queryClient = useQueryClient()
   // Runs on the client after both server-rendered and client loads, so every
   // successful online visit refreshes the offline snapshot (REQ-6).
   useEffect(() => {
-    if (data.offline) return
+    if (data.offline || isSignOutPending()) return
     const { offline: _offline, ...snapshot } = data
-    rememberOnlineSession(
+    const owner = rememberOnlineSession(
       data.workspace.id,
       data.memberId,
       data.user.id,
       snapshot,
     )
-  }, [data])
+    return startQueryPersistence(queryClient, owner)
+  }, [data, queryClient])
   return (
     <>
       <OfflineBanner bootedOffline={data.offline} />

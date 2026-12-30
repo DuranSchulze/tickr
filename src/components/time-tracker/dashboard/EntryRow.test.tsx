@@ -16,7 +16,7 @@ vi.mock('../pickers/TagPicker', () => ({ TagPicker: () => null }))
 vi.mock('./BillableToggleButton', () => ({
   BillableToggleButton: () => null,
 }))
-vi.mock('./ConfirmDialog', () => ({ ConfirmDialog: () => null }))
+vi.mock('#/components/ui/confirm-dialog', () => ({ ConfirmDialog: () => null }))
 vi.mock('#/components/ui/popover', () => ({
   Popover: ({ children }: { children: ReactNode }) => <>{children}</>,
   PopoverContent: () => null,
@@ -128,5 +128,46 @@ describe('EntryRow inline time editing', () => {
     expect(patchedEnd.getMinutes()).toBe(2)
     expect(patchedEnd.getSeconds()).toBe(41)
     expect(patchedEnd.getMilliseconds()).toBe(456)
+  })
+
+  it('toggles the 25% label without touching billable', () => {
+    const onUpdate = vi.fn()
+    const render = (entry: TimeEntry) =>
+      act(() => {
+        root.render(
+          <table>
+            <tbody>
+              <EntryRow
+                entry={entry}
+                clients={[]}
+                projects={[]}
+                projectTasks={[]}
+                tags={[]}
+                pending={false}
+                formatTime={(seconds) => String(seconds)}
+                onStartEdit={vi.fn()}
+                onUpdate={onUpdate}
+                onResume={vi.fn()}
+                onDuplicate={vi.fn()}
+                onDelete={vi.fn()}
+              />
+            </tbody>
+          </table>,
+        )
+      })
+    const toggle = () =>
+      container.querySelector<HTMLButtonElement>(
+        'button[aria-label="25% overtime"]',
+      )!
+
+    render(createEntry())
+    expect(toggle().getAttribute('aria-pressed')).toBe('false')
+    act(() => toggle().click())
+    expect(onUpdate).toHaveBeenLastCalledWith('entry-1', { overtime25: true })
+
+    render({ ...createEntry(), overtime25: true })
+    expect(toggle().getAttribute('aria-pressed')).toBe('true')
+    act(() => toggle().click())
+    expect(onUpdate).toHaveBeenLastCalledWith('entry-1', { overtime25: false })
   })
 })

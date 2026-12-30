@@ -40,7 +40,7 @@ export function EntryOriginSection({ entry }: { entry: TimeEntry }) {
         {location ? (
           <span className="font-semibold text-foreground">{location}</span>
         ) : (
-          <span className="italic text-smoke">Location unavailable</span>
+          <span className="italic text-smoke">Unavailable</span>
         )}
 
         {hasCoords && (
@@ -49,9 +49,9 @@ export function EntryOriginSection({ entry }: { entry: TimeEntry }) {
             <span className="not-italic">
               {isDevice
                 ? locationAccuracyM != null
-                  ? `(device GPS, ±${locationAccuracyM.toLocaleString('en-US')} m)`
-                  : '(device GPS)'
-                : '(city-level, approximate)'}
+                  ? `(device estimate, ±${locationAccuracyM.toLocaleString('en-US')} m)`
+                  : '(device estimate)'
+                : '(network estimate)'}
             </span>
           </span>
         )}

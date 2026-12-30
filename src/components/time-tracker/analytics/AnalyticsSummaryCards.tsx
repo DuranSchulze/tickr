@@ -1,5 +1,5 @@
 import { Clock3, DollarSign, ListChecks, TimerReset, Users } from 'lucide-react'
-import type { AnalyticsPayload } from '#/lib/server/tracker.server'
+import type { AnalyticsPayload } from '#/lib/server/tracker/analytics.server'
 import { formatDurationDdhms } from '#/lib/time-tracker/store'
 
 export function AnalyticsSummaryCards({

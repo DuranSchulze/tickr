@@ -1,3 +1,4 @@
+import { getLocalDateKey } from '#/lib/time-tracker/dates'
 import { useState } from 'react'
 import { toast } from '#/lib/toast'
 
@@ -20,21 +21,13 @@ type UseExportDialogStateOptions = {
   errorDescription?: string
 }
 
-const pad = (n: number) => String(n).padStart(2, '0')
-
-function formatDateKey(date: Date) {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
-    date.getDate(),
-  )}`
-}
-
 export function monthStartStr() {
   const now = new Date()
-  return formatDateKey(new Date(now.getFullYear(), now.getMonth(), 1))
+  return getLocalDateKey(new Date(now.getFullYear(), now.getMonth(), 1))
 }
 
 export function todayStr() {
-  return formatDateKey(new Date())
+  return getLocalDateKey(new Date())
 }
 
 function getDefaultRange(

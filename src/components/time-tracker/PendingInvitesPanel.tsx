@@ -88,7 +88,7 @@ export function PendingInvitesPanel() {
 
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button variant="outline" className="h-9">
+            <Button variant="outline" className="h-control">
               View invitations
             </Button>
           </DialogTrigger>
@@ -123,7 +123,7 @@ export function PendingInvitesPanel() {
                           : ''}
                         {' · '}
                         {isExpired ? (
-                          <span className="font-semibold text-amber-600 dark:text-amber-400">
+                          <span className="font-semibold text-warning">
                             Expired {expires.toLocaleDateString()}
                           </span>
                         ) : (
@@ -145,7 +145,7 @@ export function PendingInvitesPanel() {
                             title="Copy join code"
                           >
                             {copiedId === invite.id ? (
-                              <Check className="size-3 text-emerald-500" />
+                              <Check className="size-3 text-success" />
                             ) : (
                               <Copy className="size-3" />
                             )}

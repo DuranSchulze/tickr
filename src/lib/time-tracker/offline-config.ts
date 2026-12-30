@@ -1,4 +1,8 @@
-import type { OfflineConfig } from '#/lib/server/offline-config'
+export type OfflineConfig = {
+  queueV2: boolean
+  cache: boolean
+  graceHours: number
+}
 
 /**
  * Client copy of the offline rollout switches and the last known offline

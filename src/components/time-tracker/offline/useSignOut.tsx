@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from '#/components/ui/dialog'
 import { getLastOfflineOwner } from '#/lib/time-tracker/offline-config'
+import { clearRecentDeviceLocation } from '#/lib/time-tracker/device-location'
 import {
   clearSignOutPending,
   countUnsyncedWork,
@@ -22,9 +23,10 @@ import {
 
 /** Ends the server session left open by an offline logout. */
 export async function completePendingSignOut() {
+  clearRecentDeviceLocation()
   try {
-    await authClient.signOut()
-    clearSignOutPending()
+    const result = await authClient.signOut()
+    if (!result.error) clearSignOutPending()
   } catch {
     // still offline: the marker keeps the app signed out until it works
   }

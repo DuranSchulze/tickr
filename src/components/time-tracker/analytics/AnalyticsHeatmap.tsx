@@ -1,4 +1,4 @@
-import type { AnalyticsPayload } from '#/lib/server/tracker.server'
+import type { AnalyticsPayload } from '#/lib/server/tracker/analytics.server'
 import { formatDurationDdhms } from '#/lib/time-tracker/store'
 import { formatChartDate } from './analytics.utils'
 

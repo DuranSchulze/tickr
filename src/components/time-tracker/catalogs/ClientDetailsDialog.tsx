@@ -1,3 +1,4 @@
+import { writeClipboardText } from '#/lib/clipboard'
 import { lazy, Suspense, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -12,10 +13,7 @@ import {
 } from '#/components/ui/dialog'
 import { Button } from '#/components/ui/button'
 import { getClientRelatedFn } from '#/lib/server/tracker/catalogs/client-related'
-import {
-  formatClientRelatedList,
-  writeClipboardText,
-} from './client-related-clipboard'
+import { formatClientRelatedList } from './client-related-clipboard'
 import type { ClientRelatedClipboardItem } from './client-related-clipboard'
 
 import { CatalogFormDialog } from './CatalogFormDialog'

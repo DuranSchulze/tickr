@@ -1,0 +1,91 @@
+# Trackly on your own server. Full walkthrough: docs/self-hosting.md
+#
+#   cp .env.example .env            # fill in secrets
+#   docker compose up -d --build    # local Postgres + migrations + app + cron
+#
+# The bundled Postgres only starts with the `localdb` profile, which
+# .env.example turns on (COMPOSE_PROFILES=localdb). To use an external Postgres
+# (Neon, RDS, …) instead, point DATABASE_URL/DIRECT_URL at it and clear
+# COMPOSE_PROFILES in .env.
+
+name: trackly
+
+x-app-env: &app-env
+  env_file:
+    - path: .env
+      required: true
+
+services:
+  # ── Postgres (optional: skip it when DATABASE_URL points elsewhere) ────────
+  db:
+    image: postgres:17-alpine
+    profiles: [localdb]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-trackly}
+      POSTGRES_USER: ${POSTGRES_USER:-trackly}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # Not published on the host. Uncomment to reach it with psql/drizzle-kit
+    # from the server itself (bound to localhost only):
+    # ports:
+    #   - '127.0.0.1:5432:5432'
+
+  # ── One-off: apply drizzle/ migrations, then exit ──────────────────────────
+  migrate:
+    <<: *app-env
+    build:
+      context: .
+      target: migrate
+    image: trackly-migrate:latest
+    restart: 'no'
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false
+
+  # ── The web app ────────────────────────────────────────────────────────────
+  app:
+    <<: *app-env
+    build:
+      context: .
+      target: runtime
+      args:
+        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
+        SENTRY_ORG: ${SENTRY_ORG:-}
+        SENTRY_PROJECT: ${SENTRY_PROJECT:-}
+    image: trackly:latest
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    # Bound to localhost: put Caddy/Nginx in front for HTTPS (docs/self-hosting.md).
+    # The session cookies are `Secure; SameSite=None`, so plain HTTP logins fail.
+    ports:
+      - '${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000'
+
+  # ── Replaces vercel.json crons: calls the cron endpoints on schedule ────────
+  cron:
+    image: alpine:3.20
+    restart: unless-stopped
+    environment:
+      CRON_SECRET: ${CRON_SECRET:?set CRON_SECRET in .env}
+      CRON_BASE_URL: http://app:3000
+    volumes:
+      - ./docker/cron/entrypoint.sh:/entrypoint.sh:ro
+    entrypoint: ['/bin/sh', '/entrypoint.sh']
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  pgdata:

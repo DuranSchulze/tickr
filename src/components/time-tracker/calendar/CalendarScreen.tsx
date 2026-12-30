@@ -1,7 +1,7 @@
 import type {
   CalendarEntriesPayload,
   CalendarMemberOption,
-} from '#/lib/server/tracker.server'
+} from '#/lib/time-tracker/calendar'
 import { useTimeFormat } from '#/lib/time-tracker/useTimeFormat'
 import { CalendarGrid } from './CalendarGrid'
 import { CalendarHeader } from './CalendarHeader'

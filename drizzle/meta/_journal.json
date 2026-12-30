@@ -218,6 +218,27 @@
       "when": 1795765449012,
       "tag": "0030_offline_client_mutation_id",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796179765238,
+      "tag": "0031_user_known_ips",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796356045623,
+      "tag": "0032_leaderboard_member_daily",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798457326131,
+      "tag": "0033_time_entry_overtime_25",
+      "breakpoints": true
     }
   ]
 }

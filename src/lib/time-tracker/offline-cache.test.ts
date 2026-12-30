@@ -14,7 +14,7 @@ import {
   persistableData,
   restorePersistedQueries,
   saveAppSnapshot,
-  setOnlineCacheOwner,
+  stopOfflineCachePersistence,
   startQueryPersistence,
   trimTrackerState,
 } from './offline-cache'
@@ -77,7 +77,7 @@ beforeEach(async () => {
   vi.useRealTimers()
   localStorage.clear()
   resetOfflineConfigForTests()
-  setOnlineCacheOwner(null)
+  await stopOfflineCachePersistence()
   await deleteOfflineDatabase()
   resetOfflineDbForTests()
 })
@@ -105,7 +105,7 @@ describe('what may be stored offline (C15)', () => {
     ).toBeUndefined()
   })
 
-  it('keeps only the own row of the default timesheet view', () => {
+  it('keeps only the own row of the default and self-selected timesheet views', () => {
     const sheet = {
       weekStart: new Date(NOW - 3 * DAY).toISOString().slice(0, 10),
       members: [
@@ -128,6 +128,9 @@ describe('what may be stored offline (C15)', () => {
     }
     expect(kept.members.map((m) => m.id)).toEqual(['me'])
     expect(kept.weeklyTotalSeconds).toBe(5)
+    expect(
+      persistableData(['timesheet', { memberId: 'me' }], sheet, OWNER, NOW),
+    ).toEqual(kept)
     expect(
       persistableData(
         ['timesheet', { memberId: 'colleague' }],
@@ -152,7 +155,6 @@ describe('what may be stored offline (C15)', () => {
 
   it('writes allowlisted queries encrypted, after an online /app load', async () => {
     const client = new QueryClient()
-    const stop = startQueryPersistence(client)
     client.setQueryData(['analytics', {}], { secret: 'team numbers' })
     await client.fetchQuery({
       queryKey: ['tracker-state'],
@@ -161,7 +163,7 @@ describe('what may be stored offline (C15)', () => {
     await wait(1200)
     expect(await readRawRecords('cache')).toHaveLength(0) // owner unknown yet
 
-    setOnlineCacheOwner(OWNER) // sweeps the existing cache
+    const stop = startQueryPersistence(client, OWNER)
     await wait(1200)
     stop()
 
@@ -173,12 +175,26 @@ describe('what may be stored offline (C15)', () => {
   it('switches persistence off with the cache flag (C12)', async () => {
     setOfflineConfig({ queueV2: true, cache: false, graceHours: 24 })
     const client = new QueryClient()
-    const stop = startQueryPersistence(client)
-    setOnlineCacheOwner(OWNER)
+    const stop = startQueryPersistence(client, OWNER)
     client.setQueryData(['tracker-state'], trackerState)
     await wait(1200)
     stop()
     expect(await readRawRecords('cache')).toHaveLength(0)
+  })
+
+  it('cancels pending writes when the owner signs out', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const client = new QueryClient()
+      startQueryPersistence(client, OWNER)
+      client.setQueryData(['tracker-state'], trackerState)
+      await stopOfflineCachePersistence()
+      await deleteOfflineDatabase()
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(await readRawRecords('cache')).toEqual([])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('flags catalogs older than 7 days as stale', () => {
@@ -197,8 +213,7 @@ describe('offline boot (C13)', () => {
     setLastOfflineOwner(OWNER)
     await saveAppSnapshot(OWNER, 'u1', { workspace: { id: 'ws1' } })
     const client = new QueryClient()
-    setOnlineCacheOwner(OWNER)
-    const stop = startQueryPersistence(client)
+    const stop = startQueryPersistence(client, OWNER)
     await client.fetchQuery({
       queryKey: ['tracker-state'],
       queryFn: async () => trackerState,

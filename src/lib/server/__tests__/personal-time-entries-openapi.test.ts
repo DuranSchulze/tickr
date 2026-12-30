@@ -15,6 +15,7 @@ describe('personal time-entry API documentation', () => {
         'endDate',
         'limit',
         'page',
+        'cursor',
       ]),
     )
     expect(operation.responses).toHaveProperty('403')
@@ -22,7 +23,7 @@ describe('personal time-entry API documentation', () => {
       operation.responses['200'].content['application/json'].schema,
     ).toEqual({
       anyOf: [
-        { $ref: '#/components/schemas/ListResponse' },
+        { $ref: '#/components/schemas/TimeEntriesListResponse' },
         { $ref: '#/components/schemas/PersonalTimeEntriesResponse' },
       ],
     })

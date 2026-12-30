@@ -10,6 +10,7 @@ import {
   LogOut,
   Menu,
   Palette,
+  Smartphone,
   Sparkles,
   Timer,
   UserCircle,
@@ -75,7 +76,7 @@ export const MobileNav = memo(function ({
   }
 
   const footerItemClass =
-    'flex h-10 w-full items-center gap-3 rounded-full px-3 text-sm font-semibold text-smoke no-underline transition-colors hover:bg-warm-taupe hover:text-foreground'
+    'flex h-control w-full items-center gap-2 rounded-full px-3 text-sm font-semibold text-smoke no-underline transition-colors hover:bg-warm-taupe hover:text-foreground'
 
   const hasAnalyticsChildren = analyticsChildren.length > 0
   const hasSettingsChildren = settingsChildren.length > 0
@@ -119,13 +120,13 @@ export const MobileNav = memo(function ({
             </div>
           </div>
 
-          <nav className="grid gap-0.5">
+          <nav className="grid gap-1.5">
             <Link
               to="/app/time-tracker"
               onClick={close}
-              className={`flex h-10 w-full items-center gap-3 rounded-full px-3 text-sm font-semibold transition-colors ${
+              className={`flex h-control w-full items-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors ${
                 timerActive
-                  ? 'bg-stone text-foreground [&_svg]:text-primary'
+                  ? 'bg-sidebar-accent text-sidebar-accent-foreground [&_svg]:text-primary'
                   : 'text-smoke hover:bg-warm-taupe hover:text-foreground'
               }`}
             >
@@ -136,9 +137,9 @@ export const MobileNav = memo(function ({
             <Link
               to="/app/calendar"
               onClick={close}
-              className={`flex h-10 w-full items-center gap-3 rounded-full px-3 text-sm font-semibold transition-colors ${
+              className={`flex h-control w-full items-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors ${
                 calendarActive
-                  ? 'bg-stone text-foreground [&_svg]:text-primary'
+                  ? 'bg-sidebar-accent text-sidebar-accent-foreground [&_svg]:text-primary'
                   : 'text-smoke hover:bg-warm-taupe hover:text-foreground'
               }`}
             >
@@ -151,9 +152,9 @@ export const MobileNav = memo(function ({
                 <button
                   type="button"
                   onClick={onToggleAnalytics}
-                  className={`mt-1 flex w-full items-center gap-3 rounded-full px-3 py-2 text-sm font-semibold transition-colors ${
+                  className={`flex h-control w-full items-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors ${
                     analyticsGroupActive && !analyticsOpen
-                      ? 'bg-stone text-foreground [&_svg]:text-primary'
+                      ? 'bg-sidebar-accent text-sidebar-accent-foreground [&_svg]:text-primary'
                       : analyticsGroupActive
                         ? 'bg-stone/60 text-foreground [&_svg]:text-primary'
                         : 'text-smoke hover:bg-warm-taupe hover:text-foreground'
@@ -169,7 +170,7 @@ export const MobileNav = memo(function ({
                 </button>
 
                 {analyticsOpen && (
-                  <div className="ml-3 mt-0.5 grid gap-0.5 border-l border-stone pl-3">
+                  <div className="ml-3 grid gap-1.5 border-l border-stone pl-3">
                     {analyticsChildren.map((item) => {
                       const Icon = item.icon
                       return (
@@ -177,10 +178,10 @@ export const MobileNav = memo(function ({
                           key={item.to}
                           to={item.to as '/app/analytics'}
                           onClick={close}
-                          className="flex items-center gap-3 rounded-full px-3 py-2 text-sm font-semibold text-smoke no-underline hover:bg-warm-taupe hover:text-foreground"
+                          className="flex h-control items-center gap-2 rounded-full px-3 text-sm font-semibold text-smoke no-underline hover:bg-warm-taupe hover:text-foreground"
                           activeProps={{
                             className:
-                              'flex items-center gap-3 rounded-full bg-stone px-3 py-2 text-sm font-semibold text-foreground no-underline [&_svg]:text-primary',
+                              'flex h-control items-center gap-2 rounded-full bg-sidebar-accent px-3 text-sm font-semibold text-foreground no-underline [&_svg]:text-primary',
                           }}
                         >
                           <Icon className="size-4" />
@@ -198,9 +199,9 @@ export const MobileNav = memo(function ({
                 <button
                   type="button"
                   onClick={onToggleSettings}
-                  className={`mt-1 flex w-full items-center gap-3 rounded-full px-3 py-2 text-sm font-semibold transition-colors ${
+                  className={`flex h-control w-full items-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors ${
                     settingsActive && !settingsOpen
-                      ? 'bg-stone text-foreground [&_svg]:text-primary'
+                      ? 'bg-sidebar-accent text-sidebar-accent-foreground [&_svg]:text-primary'
                       : settingsActive
                         ? 'bg-stone/60 text-foreground [&_svg]:text-primary'
                         : 'text-smoke hover:bg-warm-taupe hover:text-foreground'
@@ -216,7 +217,7 @@ export const MobileNav = memo(function ({
                 </button>
 
                 {settingsOpen && (
-                  <div className="ml-3 mt-0.5 grid gap-0.5 border-l border-stone pl-3">
+                  <div className="ml-3 grid gap-1.5 border-l border-stone pl-3">
                     {settingsChildren.map((item) => {
                       const Icon = item.icon
                       return (
@@ -224,10 +225,10 @@ export const MobileNav = memo(function ({
                           key={item.to}
                           to={item.to as '/app/workspace/members'}
                           onClick={close}
-                          className="flex items-center gap-3 rounded-full px-3 py-2 text-sm font-semibold text-smoke no-underline hover:bg-warm-taupe hover:text-foreground"
+                          className="flex h-control items-center gap-2 rounded-full px-3 text-sm font-semibold text-smoke no-underline hover:bg-warm-taupe hover:text-foreground"
                           activeProps={{
                             className:
-                              'flex items-center gap-3 rounded-full bg-stone px-3 py-2 text-sm font-semibold text-foreground no-underline [&_svg]:text-primary',
+                              'flex h-control items-center gap-2 rounded-full bg-sidebar-accent px-3 text-sm font-semibold text-foreground no-underline [&_svg]:text-primary',
                           }}
                         >
                           <Icon className="size-4" />
@@ -239,10 +240,19 @@ export const MobileNav = memo(function ({
                 )}
               </>
             )}
+            <Link
+              to="/"
+              hash="android-app"
+              onClick={close}
+              className={`${footerItemClass} touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary`}
+            >
+              <Smartphone className="size-4 shrink-0" aria-hidden="true" />
+              Android App
+            </Link>
           </nav>
         </div>
 
-        <div className="grid gap-0.5 border-t border-stone p-2">
+        <div className="grid gap-1.5 border-t border-stone p-2">
           <Link to="/app/profile" onClick={close} className={footerItemClass}>
             <UserCircle className="size-4" />
             Profile
@@ -276,7 +286,7 @@ export const MobileNav = memo(function ({
           <DrawerClose asChild>
             <button
               type="button"
-              className="flex h-9 w-full items-center justify-center gap-2 rounded-full text-sm font-semibold text-smoke transition-colors hover:bg-warm-taupe hover:text-foreground"
+              className="flex h-control w-full items-center justify-center gap-2 rounded-full text-sm font-semibold text-smoke transition-colors hover:bg-warm-taupe hover:text-foreground"
             >
               Close menu
             </button>

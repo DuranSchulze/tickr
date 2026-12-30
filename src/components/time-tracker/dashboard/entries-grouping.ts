@@ -1,3 +1,5 @@
+import { getLocalDateKey } from '#/lib/time-tracker/dates'
+
 import type { TimeEntry } from '#/lib/time-tracker/types'
 import { classifyEntryTimingIssue } from '#/lib/time-tracker/entry-timing'
 
@@ -7,7 +9,12 @@ export type TaskGroup = {
   projectId: string
   tagIds: string[]
   billable: boolean
+  /** How many of the entries carry the 25% overtime label. */
+  overtime25Count: number
+  /** Oldest-created first. */
   entries: TimeEntry[]
+  /** Most recently started entry; what the parent row shows and resumes. */
+  latestEntry: TimeEntry
   completedSeconds: number
   totalSeconds: number
   runningEntry: TimeEntry | null
@@ -31,6 +38,20 @@ function taskGroupKey(entry: TimeEntry): string {
   ].join('|')
 }
 
+/**
+ * Creation order, so a duplicate always lands below its source even though
+ * both share the same start time. Rows without `createdAt` (offline copies
+ * saved by an older client) fall back to their start time.
+ */
+function compareByCreation(a: TimeEntry, b: TimeEntry): number {
+  return (
+    Date.parse(a.createdAt ?? a.startedAt) -
+      Date.parse(b.createdAt ?? b.startedAt) ||
+    Date.parse(a.startedAt) - Date.parse(b.startedAt) ||
+    (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  )
+}
+
 function groupEntriesByTask(entries: TimeEntry[]): TaskGroup[] {
   const map = new Map<string, TimeEntry[]>()
   for (const entry of entries) {
@@ -39,22 +60,25 @@ function groupEntriesByTask(entries: TimeEntry[]): TaskGroup[] {
     map.get(key)!.push(entry)
   }
   return Array.from(map.entries()).map(([key, groupEntries]) => {
-    const sorted = groupEntries.toSorted(
-      (a, b) =>
-        new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime(),
+    const sorted = groupEntries.toSorted(compareByCreation)
+    const latestEntry = sorted.reduce((latest, entry) =>
+      Date.parse(entry.startedAt) >= Date.parse(latest.startedAt)
+        ? entry
+        : latest,
     )
-    const first = sorted[0]
     const completedSeconds = sorted
       .filter((entry) => !!entry.endedAt)
       .reduce((sum, entry) => sum + entry.durationSeconds, 0)
     const totalSeconds = sorted.reduce((sum, e) => sum + e.durationSeconds, 0)
     return {
       key,
-      description: first.description,
-      projectId: first.projectId,
-      tagIds: first.tagIds,
-      billable: first.billable,
+      description: latestEntry.description,
+      projectId: latestEntry.projectId,
+      tagIds: latestEntry.tagIds,
+      billable: latestEntry.billable,
+      overtime25Count: sorted.filter((entry) => entry.overtime25).length,
       entries: sorted,
+      latestEntry,
       completedSeconds,
       totalSeconds,
       runningEntry: sorted.find((e) => !e.endedAt) ?? null,
@@ -83,10 +107,6 @@ function formatDayLabel(dateKey: string): string {
   return date.toLocaleDateString(undefined, opts)
 }
 
-function toDateKey(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-}
-
 function startOfDay(date: Date): Date {
   const next = new Date(date)
   next.setHours(0, 0, 0, 0)
@@ -103,7 +123,7 @@ function getEntryDisplayDateKeys(
   entry: TimeEntry,
   range?: { start: Date; end: Date },
 ): string[] {
-  if (!range) return [toDateKey(new Date(entry.startedAt))]
+  if (!range) return [getLocalDateKey(new Date(entry.startedAt))]
 
   const entryStart = new Date(entry.startedAt)
   const entryEnd = entry.endedAt ? new Date(entry.endedAt) : new Date()
@@ -113,10 +133,10 @@ function getEntryDisplayDateKeys(
   const keys: string[] = []
 
   for (let cursor = start; cursor <= end; cursor = addDays(cursor, 1)) {
-    keys.push(toDateKey(cursor))
+    keys.push(getLocalDateKey(cursor))
   }
 
-  return keys.length > 0 ? keys : [toDateKey(entryStart)]
+  return keys.length > 0 ? keys : [getLocalDateKey(entryStart)]
 }
 
 // The running entry is excluded from day grouping (it is pinned as its own
@@ -128,7 +148,7 @@ export function withActiveEntryDayGroup(
   activeEntry: TimeEntry | null | undefined,
 ): DayGroup[] {
   if (!activeEntry) return groups
-  const dateKey = toDateKey(new Date(activeEntry.startedAt))
+  const dateKey = getLocalDateKey(new Date(activeEntry.startedAt))
   if (groups.some((group) => group.dateKey === dateKey)) return groups
   const group: DayGroup = {
     dateKey,

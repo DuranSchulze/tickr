@@ -1,8 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
+import { useCallback, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   fetchMyLocation,
   getMyLocationQueryKey,
 } from '#/lib/time-tracker/my-location-query'
+import type { MyLocation } from '#/lib/time-tracker/my-location-query'
 import { captureDeviceLocation } from '#/lib/time-tracker/device-location'
 
 /**
@@ -11,12 +13,18 @@ import { captureDeviceLocation } from '#/lib/time-tracker/device-location'
  * Each refresh first tries the browser's device geolocation — but only when
  * permission was already granted, so polling never triggers the permission
  * prompt. Without a device fix the server resolves the request IP to a
- * city-level location. Best-effort and refreshed while this page is open. Use
- * the returned `refetch` to force an immediate refresh.
+ * city-level location. Best-effort and refreshed while this page is open.
+ *
+ * `refresh` forces a fresh device fix (prompting for permission when it has
+ * not been granted yet) so the user can correct an inaccurate location.
  */
-export function useMyLocation() {
-  return useQuery({
+export function useMyLocation(enabled = true) {
+  const queryClient = useQueryClient()
+  const [isRefreshing, setIsRefreshing] = useState(false)
+
+  const query = useQuery({
     queryKey: getMyLocationQueryKey(),
+    enabled,
     queryFn: async () => {
       const deviceLocation = await captureDeviceLocation({
         onlyWhenGranted: true,
@@ -35,4 +43,21 @@ export function useMyLocation() {
     refetchIntervalInBackground: true,
     refetchOnWindowFocus: 'always',
   })
+
+  const refresh = useCallback(async () => {
+    setIsRefreshing(true)
+    try {
+      const deviceLocation = await captureDeviceLocation()
+      const data = await fetchMyLocation(deviceLocation)
+      queryClient.setQueryData<MyLocation>(getMyLocationQueryKey(), data)
+    } finally {
+      setIsRefreshing(false)
+    }
+  }, [queryClient])
+
+  return {
+    ...query,
+    isFetching: query.isFetching || isRefreshing,
+    refresh,
+  }
 }

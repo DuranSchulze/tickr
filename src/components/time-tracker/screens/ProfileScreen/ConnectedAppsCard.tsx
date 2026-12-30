@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { PlugZap } from 'lucide-react'
 import { Button } from '#/components/ui/button'
-import { ConfirmDialog } from '#/components/time-tracker/dashboard/ConfirmDialog'
+import { ConfirmDialog } from '#/components/ui/confirm-dialog'
 import { toast } from '#/lib/toast'
 import {
   disconnectAppFn,

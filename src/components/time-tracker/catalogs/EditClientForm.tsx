@@ -1,3 +1,4 @@
+import { NativeSelect } from '#/components/ui/native-select'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useRouter } from '@tanstack/react-router'
@@ -91,15 +92,16 @@ export function EditClientForm({
       />
       <label className="grid gap-1.5 text-sm font-semibold text-foreground">
         Status
-        <select
+        <NativeSelect
           value={status}
+          className="h-control"
           onChange={(e) => setStatus(e.target.value as ClientStatus)}
-          className={inputClass}
+          containerClassName="w-full"
         >
           <option value="ACTIVE">Active</option>
           <option value="SUSPENDED">Suspended</option>
           <option value="INACTIVE">Inactive</option>
-        </select>
+        </NativeSelect>
       </label>
       <div className={catalogFormActionsClass}>
         <SubmitButton

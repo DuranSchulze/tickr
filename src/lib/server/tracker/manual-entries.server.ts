@@ -23,6 +23,7 @@ import {
   entryRollupTarget,
   safeRefreshAnalyticsRollups,
 } from './analytics-rollups.server'
+import { safeRefreshLeaderboardForEntries } from './leaderboard-rollups.server'
 import type {
   entryIdSchema,
   entryInputSchema,
@@ -38,11 +39,13 @@ function serializeManualTimeEntry(
     projectId: string | null
     taskId: string | null
     billable: boolean
+    overtime25: boolean
     startedAt: Date
     endedAt: Date | null
     durationSeconds: number
     notes: string | null
     entrySource: 'TIMER' | 'MANUAL' | null
+    createdAt: Date
     ipAddress: string | null
     location: string | null
     latitude: number | null
@@ -61,11 +64,13 @@ function serializeManualTimeEntry(
     taskId: entry.taskId ?? null,
     tagIds,
     billable: entry.billable,
+    overtime25: entry.overtime25,
     startedAt: entry.startedAt.toISOString(),
     endedAt: toIso(entry.endedAt),
     durationSeconds: entry.durationSeconds,
     notes: entry.notes ?? '',
     entrySource: entry.entrySource,
+    createdAt: entry.createdAt.toISOString(),
     ipAddress: entry.ipAddress,
     location: entry.location,
     latitude: entry.latitude,
@@ -140,6 +145,7 @@ export async function createManualEntryFor(
         projectId,
         taskId,
         billable: data.billable,
+        overtime25: data.overtime25,
         startedAt,
         endedAt,
         durationSeconds: calculateDuration(startedAt, endedAt),
@@ -167,6 +173,7 @@ export async function createManualEntryFor(
   }
   if (endedAt) {
     await safeRefreshAnalyticsRollups([entryRollupTarget(entry)])
+    await safeRefreshLeaderboardForEntries([entry])
   }
 
   void createAuditLog({
@@ -221,6 +228,7 @@ export async function updateEntry(data: z.infer<typeof updateEntrySchema>) {
         projectId,
         taskId,
         billable: data.billable,
+        overtime25: data.overtime25,
         startedAt,
         endedAt,
         durationSeconds: calculateDuration(startedAt, endedAt),
@@ -257,6 +265,11 @@ export async function updateEntry(data: z.infer<typeof updateEntrySchema>) {
       workspaceMemberId: existingEntry.workspaceMemberId,
       date: startedAt.toISOString().slice(0, 10),
     },
+  ])
+  // Old and new start: an edit can move the entry across local midnight.
+  await safeRefreshLeaderboardForEntries([
+    existingEntry,
+    { ...existingEntry, startedAt },
   ])
 
   void createAuditLog({
@@ -310,6 +323,7 @@ export async function updateWorkspaceMemberEntry(
         projectId,
         taskId,
         billable: data.billable,
+        overtime25: data.overtime25,
         startedAt,
         endedAt,
         durationSeconds: calculateDuration(startedAt, endedAt),
@@ -347,6 +361,11 @@ export async function updateWorkspaceMemberEntry(
       date: startedAt.toISOString().slice(0, 10),
     },
   ])
+  // Old and new start: an edit can move the entry across local midnight.
+  await safeRefreshLeaderboardForEntries([
+    existingEntry,
+    { ...existingEntry, startedAt },
+  ])
 
   void createAuditLog({
     workspaceId: access.workspace.id,
@@ -382,6 +401,7 @@ export async function deleteEntry(data: z.infer<typeof entryIdSchema>) {
   if (deleted.length > 0) {
     const completedDeleted = deleted.filter((entry) => entry.endedAt)
     await safeRefreshAnalyticsRollups(completedDeleted.map(entryRollupTarget))
+    await safeRefreshLeaderboardForEntries(completedDeleted)
   } else {
     throw new Error('Time entry not found or you do not have access to it.')
   }
@@ -425,6 +445,7 @@ export async function deleteWorkspaceMemberEntry(
   if (deleted.length > 0) {
     const completedDeleted = deleted.filter((entry) => entry.endedAt)
     await safeRefreshAnalyticsRollups(completedDeleted.map(entryRollupTarget))
+    await safeRefreshLeaderboardForEntries(completedDeleted)
   } else {
     throw new Error('Time entry not found or you do not have access to it.')
   }
@@ -495,6 +516,7 @@ export async function bulkDeleteWorkspaceMemberEntries(
 
   const completedDeleted = deleted.filter((entry) => entry.endedAt)
   await safeRefreshAnalyticsRollups(completedDeleted.map(entryRollupTarget))
+  await safeRefreshLeaderboardForEntries(completedDeleted)
 
   void Promise.all(
     ids.map((id) =>

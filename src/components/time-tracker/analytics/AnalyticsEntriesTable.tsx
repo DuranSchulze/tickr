@@ -1,3 +1,9 @@
+import {
+  buildPageNumbers,
+  formatTimeRange,
+  pageSizeOptions,
+} from '#/lib/time-tracker/entry-table'
+import { NativeSelect } from '#/components/ui/native-select'
 import { useMemo, useState } from 'react'
 import { Hash, Pencil, Trash2 } from 'lucide-react'
 import type { AnalyticsTimeEntryRow } from '#/lib/server/tracker/analytics.server'
@@ -13,42 +19,6 @@ import {
 } from '#/components/ui/pagination'
 import { EntriesSearchForm } from './EntriesSearchForm'
 
-const pageSizeOptions = [25, 50, 100] as const
-
-/**
- * Builds an array of page numbers and ellipsis markers for a pagination bar.
- * Returns a compact representation like [1, '...', 4, 5, 6, '...', 10].
- */
-function buildPageNumbers(
-  current: number,
-  total: number,
-): (number | 'ellipsis')[] {
-  if (total <= 7) {
-    return Array.from({ length: total }, (_, i) => i + 1)
-  }
-
-  const pages: (number | 'ellipsis')[] = [1]
-
-  if (current > 3) {
-    pages.push('ellipsis')
-  }
-
-  const start = Math.max(2, current - 1)
-  const end = Math.min(total - 1, current + 1)
-
-  for (let p = start; p <= end; p++) {
-    pages.push(p)
-  }
-
-  if (current < total - 2) {
-    pages.push('ellipsis')
-  }
-
-  pages.push(total)
-
-  return pages
-}
-
 function getDisplaySeconds(entry: AnalyticsTimeEntryRow): number {
   if (!entry.endedAt) return entry.durationSeconds
   const startedAt = new Date(entry.startedAt).getTime()
@@ -57,21 +27,6 @@ function getDisplaySeconds(entry: AnalyticsTimeEntryRow): number {
     return entry.durationSeconds
   }
   return Math.max(0, (endedAt - startedAt) / 1000)
-}
-
-function formatTimeRange(
-  entry: AnalyticsTimeEntryRow,
-  timezone: string,
-): string {
-  const format = (value: string) =>
-    new Date(value).toLocaleTimeString([], {
-      timeZone: timezone,
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  return `${format(entry.startedAt)} – ${
-    entry.endedAt ? format(entry.endedAt) : 'Now'
-  }`
 }
 
 function MemberAvatar({
@@ -198,7 +153,7 @@ function EntryMobileCard({
           <span className="text-xs text-smoke">No tags</span>
         )}
         {entry.billable && (
-          <span className="inline-block shrink-0 rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+          <span className="inline-block shrink-0 rounded-full bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
             Billable
           </span>
         )}
@@ -210,7 +165,7 @@ function EntryMobileCard({
             <button
               type="button"
               onClick={() => onEditEntry(entry)}
-              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-stone bg-eggshell px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
+              className="inline-flex h-control items-center justify-center gap-1.5 rounded-full border border-stone bg-eggshell px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
             >
               <Pencil className="size-3.5" />
               Edit
@@ -220,7 +175,7 @@ function EntryMobileCard({
             <button
               type="button"
               onClick={() => onDeleteEntry(entry)}
-              className="inline-flex h-8 items-center justify-center gap-1.5 rounded-xl border border-destructive/40 bg-eggshell px-2.5 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10"
+              className="inline-flex h-control items-center justify-center gap-1.5 rounded-xl border border-destructive/40 bg-eggshell px-2.5 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10"
             >
               <Trash2 className="size-3.5" />
               Delete
@@ -283,19 +238,19 @@ function EntriesTableHeader({
           {onPageSizeChange && (
             <label className="flex w-fit items-center gap-2 text-xs font-semibold text-smoke">
               Rows
-              <select
+              <NativeSelect
                 value={pageSize}
                 onChange={(event) =>
                   onPageSizeChange(Number(event.target.value))
                 }
-                className="h-8 rounded-xl border border-stone bg-eggshell px-2 text-xs font-bold text-foreground outline-none focus:ring-2 focus:ring-primary/30"
+                className="h-control text-xs font-bold"
               >
                 {pageSizeOptions.map((option) => (
                   <option key={option} value={option}>
                     {option}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
           )}
         </div>
@@ -309,7 +264,7 @@ function EntriesTableHeader({
           <button
             type="button"
             onClick={() => onBulkDeleteEntries(selectedEntries)}
-            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-xl border border-destructive/40 bg-eggshell px-2.5 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10"
+            className="inline-flex h-control items-center justify-center gap-1.5 rounded-xl border border-destructive/40 bg-eggshell px-2.5 text-xs font-semibold text-destructive transition-colors hover:bg-destructive/10"
           >
             <Trash2 className="size-3.5" />
             Delete selected
@@ -317,7 +272,7 @@ function EntriesTableHeader({
           <button
             type="button"
             onClick={onClearSelection}
-            className="inline-flex h-8 items-center justify-center rounded-full border border-stone bg-eggshell px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
+            className="inline-flex h-control items-center justify-center rounded-full border border-stone bg-eggshell px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
           >
             Clear
           </button>
@@ -531,7 +486,7 @@ function DesktopEntryRow({
       </td>
       <td className="px-4 py-2.5 text-center">
         {entry.billable ? (
-          <span className="inline-block rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+          <span className="inline-block rounded-full bg-success/10 px-2 py-0.5 text-xs font-semibold text-success">
             Billable
           </span>
         ) : (
@@ -545,7 +500,7 @@ function DesktopEntryRow({
               <button
                 type="button"
                 onClick={() => onEditEntry(entry)}
-                className="inline-flex size-8 items-center justify-center rounded-full border border-stone bg-eggshell text-foreground transition-colors hover:bg-accent"
+                className="inline-flex size-control items-center justify-center rounded-full border border-stone bg-eggshell text-foreground transition-colors hover:bg-accent"
                 aria-label={`Edit entry ${entry.description || entry.date}`}
                 title="Edit entry"
               >
@@ -556,7 +511,7 @@ function DesktopEntryRow({
               <button
                 type="button"
                 onClick={() => onDeleteEntry(entry)}
-                className="inline-flex size-8 items-center justify-center rounded-xl border border-destructive/40 bg-eggshell text-destructive transition-colors hover:bg-destructive/10"
+                className="inline-flex size-control items-center justify-center rounded-xl border border-destructive/40 bg-eggshell text-destructive transition-colors hover:bg-destructive/10"
                 aria-label={`Delete entry ${entry.description || entry.date}`}
                 title="Delete entry"
               >

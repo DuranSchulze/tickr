@@ -39,12 +39,12 @@ function statusFor(key: WorkspaceApiKeyMetadata): {
   if (key.expiresAt && new Date(key.expiresAt).getTime() <= Date.now()) {
     return {
       label: 'Expired',
-      className: 'bg-amber-500/10 text-amber-700 dark:text-amber-300',
+      className: 'bg-warning/10 text-warning',
     }
   }
   return {
     label: 'Active',
-    className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+    className: 'bg-success/10 text-success',
   }
 }
 

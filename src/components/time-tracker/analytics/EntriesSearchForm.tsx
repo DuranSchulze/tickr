@@ -26,7 +26,7 @@ export function EntriesSearchForm({
           defaultValue={searchQuery}
           placeholder="Search entries…"
           aria-label="Search time entries"
-          className="peer h-8 w-full rounded-xl border border-stone bg-eggshell pl-8 pr-8 text-xs text-foreground placeholder:text-smoke outline-none focus:ring-2 focus:ring-primary/30 md:w-52"
+          className="peer h-control w-full rounded-xl border border-stone bg-eggshell pl-8 pr-8 text-xs text-foreground placeholder:text-smoke outline-none focus:ring-2 focus:ring-primary/30 md:w-52"
         />
         <button
           type="button"
@@ -47,7 +47,7 @@ export function EntriesSearchForm({
       </div>
       <button
         type="submit"
-        className="inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary-action px-3 text-xs font-semibold text-primary-action-foreground transition-colors hover:bg-primary-action/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2"
+        className="inline-flex h-control shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary-action px-3 text-xs font-semibold text-primary-action-foreground transition-colors hover:bg-primary-action/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2"
       >
         <Search className="size-3.5" />
         Search

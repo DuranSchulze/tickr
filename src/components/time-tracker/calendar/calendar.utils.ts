@@ -1,3 +1,5 @@
+import { getUtcDateKey } from '#/lib/time-tracker/dates'
+
 export type CalendarDay = {
   date: Date
   dateKey: string
@@ -7,10 +9,6 @@ export type CalendarDay = {
 }
 
 export type CalendarView = 'month' | 'week'
-
-export function toDateKey(date: Date): string {
-  return date.toISOString().slice(0, 10)
-}
 
 export function toMonthKey(date: Date): string {
   return date.toISOString().slice(0, 7)
@@ -46,7 +44,7 @@ export function addMonths(month: string, amount: number): string {
 export function addDays(dateKey: string, amount: number): string {
   const date = new Date(`${dateKey}T00:00:00.000Z`)
   date.setUTCDate(date.getUTCDate() + amount)
-  return toDateKey(date)
+  return getUtcDateKey(date)
 }
 
 export function addWeeks(dateKey: string, amount: number): string {
@@ -76,7 +74,7 @@ export function buildCalendarDays(
     const date = new Date(gridStart)
     date.setUTCDate(gridStart.getUTCDate() + index)
 
-    const dateKey = toDateKey(date)
+    const dateKey = getUtcDateKey(date)
     return {
       date,
       dateKey,
@@ -101,7 +99,7 @@ export function buildWeekDays(
   return Array.from({ length: 7 }, (_, index) => {
     const date = new Date(weekStart)
     date.setUTCDate(weekStart.getUTCDate() + index)
-    const key = toDateKey(date)
+    const key = getUtcDateKey(date)
     return {
       date,
       dateKey: key,

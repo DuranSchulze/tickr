@@ -50,6 +50,17 @@ const runningAug19 = makeEntry(
   null,
 )
 
+describe('25% overtime label', () => {
+  it('keeps marked and unmarked entries of one task in one group', () => {
+    const [day] = groupEntriesByDay([
+      stoppedAug24,
+      { ...stoppedAug24, id: 'entry-overtime', overtime25: true },
+    ])
+    expect(day.taskGroups).toHaveLength(1)
+    expect(day.taskGroups[0].overtime25Count).toBe(1)
+  })
+})
+
 describe('withActiveEntryDayGroup', () => {
   it('returns groups unchanged without an active entry', () => {
     const groups = groupEntriesByDay([stoppedAug20])
@@ -119,5 +130,75 @@ describe('group timing review counts', () => {
     ]
 
     expect(groupEntriesByDay(entries)[0].taskGroups[0].affectedCount).toBe(2)
+  })
+})
+
+describe('grouped task child order', () => {
+  const start = '2026-08-24T12:05:00.000Z'
+  const end = '2026-08-24T12:35:00.000Z'
+  const at = (
+    id: string,
+    createdAt: string | undefined,
+    startedAt = start,
+  ): TimeEntry => ({ ...makeEntry(id, startedAt, end, 1800), createdAt })
+
+  // Every order must give the same result, so no test passes by array order.
+  function orders(entries: TimeEntry[]) {
+    return [entries, entries.toReversed()].map((input) =>
+      groupEntriesByDay(input)[0].taskGroups[0].entries.map((e) => e.id),
+    )
+  }
+
+  it('puts a duplicate below its source in the same group', () => {
+    const source = at('z-source', '2026-08-24T12:05:00.000Z')
+    const copy = at('a-copy', '2026-09-01T08:00:00.000Z')
+
+    for (const ids of orders([source, copy])) {
+      expect(ids).toEqual(['z-source', 'a-copy'])
+    }
+
+    const [day, ...otherDays] = groupEntriesByDay([copy, source])
+    expect(otherDays).toEqual([])
+    expect(day.dateKey).toBe(localDateKey(start))
+    expect(day.taskGroups).toHaveLength(1)
+    expect(day.taskGroups[0].completedSeconds).toBe(3600)
+  })
+
+  it('sorts by creation even when start times disagree', () => {
+    const createdFirst = at('late-start', '2026-08-24T13:00:00.000Z')
+    const createdLast = at(
+      'early-start',
+      '2026-08-24T14:00:00.000Z',
+      '2026-08-24T12:00:00.000Z',
+    )
+
+    for (const ids of orders([createdFirst, createdLast])) {
+      expect(ids).toEqual(['late-start', 'early-start'])
+    }
+    // The parent still resumes the most recently started entry.
+    expect(
+      groupEntriesByDay([createdLast, createdFirst])[0].taskGroups[0]
+        .latestEntry.id,
+    ).toBe('late-start')
+  })
+
+  it('breaks createdAt ties by start time, then id', () => {
+    const created = '2026-08-24T13:00:00.000Z'
+    const entries = [
+      at('b', created),
+      at('a', created),
+      at('c', created, '2026-08-24T12:00:00.000Z'),
+    ]
+
+    for (const ids of orders(entries)) expect(ids).toEqual(['c', 'a', 'b'])
+  })
+
+  it('falls back to the start time when createdAt is missing', () => {
+    const entries = [
+      at('new', '2026-08-24T12:10:00.000Z'),
+      at('legacy', undefined),
+    ]
+
+    for (const ids of orders(entries)) expect(ids).toEqual(['legacy', 'new'])
   })
 })

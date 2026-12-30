@@ -14,60 +14,64 @@
       "computedHash": ""
     },
     "harness-bug": {
-      "source": "zafajardo9/agentic-workflow-factory",
-      "commit": "d6de3cdf12e235a0c897f508789ac46e0c12f508",
+      "source": "zafajardo9/agentic-worflow-factory",
       "sourceType": "github",
       "skillPath": "skills/harness-bug/SKILL.md",
-      "computedHash": "047dd0d3017765a8ff6235ada07ad64c4f11b164f0529c600159abb0071ff85e"
+      "computedHash": "c89e4cdc5d61492d6807d372027b53aee7960bca954e4572de4efce3c8e923ce"
+    },
+    "harness-design": {
+      "source": "zafajardo9/agentic-worflow-factory",
+      "sourceType": "github",
+      "skillPath": "skills/harness-design/SKILL.md",
+      "computedHash": "9976415dd4022e4bbdc2e6527c2ba637e6c9d663373d02652fa199ed10a5492e"
     },
     "harness-execute": {
-      "source": "zafajardo9/agentic-workflow-factory",
-      "commit": "d6de3cdf12e235a0c897f508789ac46e0c12f508",
+      "source": "zafajardo9/agentic-worflow-factory",
       "sourceType": "github",
       "skillPath": "skills/harness-execute/SKILL.md",
-      "computedHash": "20adf2b6011230171abf546892642b403ef3e2bec2700357dc47b0d10631f566"
+      "computedHash": "8b41f92940c59c750ccba21d15d850077684767ac0ab39f04392ab159744c418"
     },
     "harness-meditate": {
-      "source": "zafajardo9/agentic-workflow-factory",
-      "commit": "d6de3cdf12e235a0c897f508789ac46e0c12f508",
+      "source": "zafajardo9/agentic-worflow-factory",
       "sourceType": "github",
       "skillPath": "skills/harness-meditate/SKILL.md",
-      "computedHash": "daa2ab9c56e8e7c259bfefc31cdfabf30cb1be774038bc6cce10c1f7c11d4985"
+      "computedHash": "cb6eb010f0553ee9bd8c6bd20add34a0b5dc749b7ce402063f5169ae34bb1b1b"
     },
     "harness-qa": {
-      "source": "zafajardo9/agentic-workflow-factory",
-      "commit": "d6de3cdf12e235a0c897f508789ac46e0c12f508",
+      "source": "zafajardo9/agentic-worflow-factory",
       "sourceType": "github",
       "skillPath": "skills/harness-qa/SKILL.md",
-      "computedHash": "58516f9e48c98a4cb11a9678401a1a8e2adde32d525f2671438d0a0578005440"
+      "computedHash": "0586b4ed3baee00a42dd210d2783cd951b1247f2ef6a0bc503b03b7974642af2"
     },
     "harness-reflect": {
-      "source": "zafajardo9/agentic-workflow-factory",
-      "commit": "d6de3cdf12e235a0c897f508789ac46e0c12f508",
+      "source": "zafajardo9/agentic-worflow-factory",
       "sourceType": "github",
       "skillPath": "skills/harness-reflect/SKILL.md",
-      "computedHash": "857a8cabe97dc804f23fef93589a2db4a39696d790c7e7568ed92908e9e65f1b"
+      "computedHash": "ac15563940c57095e4e2cf20337670e92ffadb8283b2451e73795a0e34b557b7"
     },
     "harness-review": {
-      "source": "zafajardo9/agentic-workflow-factory",
-      "commit": "d6de3cdf12e235a0c897f508789ac46e0c12f508",
+      "source": "zafajardo9/agentic-worflow-factory",
       "sourceType": "github",
       "skillPath": "skills/harness-review/SKILL.md",
-      "computedHash": "a5057e3e2cc1df1d11469eabc79e92dbe0b0f0cb4c5dffd524f44ae466a361ff"
+      "computedHash": "6afa39be3bfe164c726449ed1cf379cb3f8a8e34582bd533a6651b71e0548810"
     },
     "harness-spec": {
-      "source": "zafajardo9/agentic-workflow-factory",
-      "commit": "d6de3cdf12e235a0c897f508789ac46e0c12f508",
+      "source": "zafajardo9/agentic-worflow-factory",
       "sourceType": "github",
       "skillPath": "skills/harness-spec/SKILL.md",
-      "computedHash": "c450f5b5de41687c7209aba1304e4bd9f0077e1c171e263c0012b0caf914e7b5"
+      "computedHash": "e92e5b34eb4303ce3ab862a6d3750db194ab047d810c448f972aea101ca7990a"
     },
     "harness-workflow": {
-      "source": "zafajardo9/agentic-workflow-factory",
-      "commit": "d6de3cdf12e235a0c897f508789ac46e0c12f508",
+      "source": "zafajardo9/agentic-worflow-factory",
       "sourceType": "github",
       "skillPath": "skills/harness-workflow/SKILL.md",
-      "computedHash": "6dd0b2e26dcb486f58009be86f9fce42444a2a4f170655d318579917462d635b"
+      "computedHash": "ff18c9c42213d26bf11eaecbd9d4f5da2698e627f57f8fb18a19b9ecaf48ecd6"
+    },
+    "maki": {
+      "source": "zafajardo9/maki-track",
+      "sourceType": "github",
+      "skillPath": "plugins/maki/skills/maki/SKILL.md",
+      "computedHash": "9bda02add30ae15feea393221aebb58e6edafc6815a0456c43aaf0c17f22ed72"
     },
     "react-performance-optimization": {
       "source": "nickcrew/claude-ctx-plugin",
@@ -93,6 +97,12 @@
       "skillPath": "skills/tanstack-start/SKILL.md",
       "computedHash": ""
     },
+    "untangle-codebase": {
+      "source": "caldoai/skills",
+      "sourceType": "github",
+      "skillPath": "skills/untangle-codebase/SKILL.md",
+      "computedHash": "d5e9e1c4a1f30f34c0120dea773d0170004d6c19ef5e8f236c35773bd6c5bdbc"
+    },
     "web-design-guidelines": {
       "source": "vercel-labs/agent-skills",
       "sourceType": "github",
@@ -100,11 +110,10 @@
       "computedHash": ""
     },
     "web-research": {
-      "source": "zafajardo9/agentic-workflow-factory",
-      "commit": "d6de3cdf12e235a0c897f508789ac46e0c12f508",
+      "source": "zafajardo9/agentic-worflow-factory",
       "sourceType": "github",
       "skillPath": "skills/web-research/SKILL.md",
-      "computedHash": "161d4a60713c259f1195cc5239633297e4074f1a594c5dd8123683f5a7125503"
+      "computedHash": "c4aa7ac78e95c718bdaea7015987c607972a0b149642427e8ca6545b41f79340"
     }
   }
 }

@@ -94,11 +94,18 @@ export type TimeEntry = {
   taskId: string | null
   tagIds: string[]
   billable: boolean
+  // 25% overtime label. Missing on partial row conversions and on copies
+  // persisted offline before the field existed.
+  overtime25?: boolean
   startedAt: string
   endedAt: string | null
   durationSeconds: number
   notes: string
   entrySource: TimeEntrySource | null
+  // When the row was created; orders entries inside a grouped task. Always
+  // provided by the tracker's server serializers. Missing on partial row
+  // conversions and on copies persisted offline before the field existed.
+  createdAt?: string
   // Origin metadata — always provided by server serializers; omitted by
   // client-side optimistic entries and partial row conversions (reports,
   // analytics) until real data is available.
@@ -124,4 +131,14 @@ export type TrackerState = {
   members: Member[]
   memberClientBillableRates: MemberClientBillableRate[]
   entries: TimeEntry[]
+}
+
+export type MemberStat = {
+  memberId: string
+  totalSeconds: number
+  billableSeconds: number
+  entryCount: number
+  thisWeekSeconds: number
+  thisMonthSeconds: number
+  topProjects: Array<{ projectId: string; seconds: number }>
 }

@@ -366,6 +366,13 @@ code {
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.99 0 0);
 
+  /* Semantic status (merged from Forge). Use as text or a 10% tint:
+     bg-success/10 text-success. Both pass 4.5:1 on eggshell and taupe. */
+  --success: #216549;
+  --success-foreground: var(--eggshell);
+  --warning: #8a4b00;
+  --warning-foreground: var(--eggshell);
+
   --border: var(--stone);
   --input: var(--stone);
   --ring: var(--ink);
@@ -388,6 +395,11 @@ code {
        cards / dialogs         20px  → rounded-card, rounded-xl
        large feature cards     24px  → rounded-card-lg, rounded-3xl
        buttons / tags / pills  9999px */
+  /* ─── Control size (DESIGN.md §Control sizing) ────────────────────────── */
+  /* One height for every button, input, select, tab, and nav link. Use the
+     `h-control` / `size-control` utilities; the touch step is applied below. */
+  --control-height: 2.25rem; /* 36px */
+
   --radius-xs: 2px;
   --radius-input: 4px;
   --radius-card: 20px;
@@ -734,6 +746,7 @@ code {
 }
 
 @theme inline {
+  --spacing-control: var(--control-height);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -752,6 +765,10 @@ code {
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -968,6 +985,12 @@ code {
 /* DESIGN.md is light-only; this is the Trackly adaptation (PLAN.md §3.2).   */
 /* Same warm hue family as the light palette, but surfaces step *up* from the */
 /* canvas into the light instead of down.                                     */
+@media (width < 48rem), (pointer: coarse) {
+  :root {
+    --control-height: 2.75rem; /* 44px */
+  }
+}
+
 .dark {
   /* The palette names are SURFACE names, so they flip with the mode:
      `bg-eggshell` is always "the paper", `bg-ink` is always "the filled-ink
@@ -995,8 +1018,10 @@ code {
   --card-foreground: #f5f3f1;
   --popover: #1d1a18;
   --popover-foreground: #f5f3f1;
-  --primary: oklch(0.438 0.218 303.724);
-  --primary-foreground: oklch(0.977 0.014 308.299);
+  /* Light enough to read as text (4.5:1+) on every dark surface, including its
+     own 15% tint. Fills therefore take dark text, like the accent presets. */
+  --primary: oklch(0.74 0.16 303.7);
+  --primary-foreground: oklch(0.15 0.05 303.7);
   --secondary: #262220;
   --secondary-foreground: #f5f3f1;
   --muted: #262220;
@@ -1004,6 +1029,10 @@ code {
   --accent: #2a2523;
   --accent-foreground: #f5f3f1;
   --destructive: oklch(0.704 0.191 22.216);
+  --success: #8dd6b5;
+  --success-foreground: #161412;
+  --warning: #f5c56b;
+  --warning-foreground: #161412;
   --border: #35302b;
   --input: #35302b;
   --ring: #f5f3f1;
@@ -1024,8 +1053,8 @@ code {
   /* Sidebar sits deeper than the canvas (inverted vs light). */
   --sidebar: #12100e;
   --sidebar-foreground: #f5f3f1;
-  --sidebar-primary: oklch(0.627 0.265 303.9);
-  --sidebar-primary-foreground: oklch(0.977 0.014 308.299);
+  --sidebar-primary: oklch(0.74 0.16 303.7);
+  --sidebar-primary-foreground: oklch(0.15 0.05 303.7);
   --sidebar-accent: #262220;
   --sidebar-accent-foreground: #f5f3f1;
   --sidebar-border: #35302b;

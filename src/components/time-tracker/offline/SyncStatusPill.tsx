@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { useState } from 'react'
 import { AlertTriangle, Cloud, CloudOff, RefreshCw } from 'lucide-react'
 import { cn } from '#/lib/utils'
 import {
@@ -6,7 +6,7 @@ import {
   useSyncStatus,
 } from '#/lib/time-tracker/sync-status'
 
-const SyncIssuesDrawer = lazy(() => import('./SyncIssuesDrawer'))
+import SyncIssuesDrawer from './SyncIssuesDrawer'
 
 /**
  * Persistent sync status for the member's own offline work (offline-mode
@@ -14,7 +14,13 @@ const SyncIssuesDrawer = lazy(() => import('./SyncIssuesDrawer'))
  * items needing review. Status is conveyed by text and icon, never colour
  * alone, and changes are announced politely.
  */
-export function SyncStatusPill({ workspaceId }: { workspaceId: string }) {
+export function SyncStatusPill({
+  workspaceId,
+  compact = false,
+}: {
+  workspaceId: string
+  compact?: boolean
+}) {
   const owner = useCurrentOfflineOwner(workspaceId)
   const status = useSyncStatus(owner)
   const [open, setOpen] = useState(false)
@@ -45,7 +51,8 @@ export function SyncStatusPill({ workspaceId }: { workspaceId: string }) {
         onClick={() => setOpen(true)}
         aria-label={`Sync status: ${status.label}. Open sync details.`}
         className={cn(
-          'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border px-3 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/50',
+          'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/50',
+          compact ? 'px-1' : 'px-3',
           attention
             ? 'border-destructive/40 bg-destructive/10 text-destructive'
             : !status.online
@@ -54,9 +61,8 @@ export function SyncStatusPill({ workspaceId }: { workspaceId: string }) {
         )}
       >
         <Icon className="size-4 shrink-0" aria-hidden="true" />
-        <span className="hidden sm:inline">{shortLabel}</span>
-        {/* Compact on phones: the count still shows as text. */}
-        <span className="sm:hidden">
+        {!compact && <span className="hidden sm:inline">{shortLabel}</span>}
+        <span className={compact ? undefined : 'sm:hidden'}>
           {attention
             ? `${status.needsReview + status.needsConfirmation}!`
             : status.pending > 0
@@ -75,9 +81,7 @@ export function SyncStatusPill({ workspaceId }: { workspaceId: string }) {
         {status.label}
       </span>
       {open ? (
-        <Suspense fallback={null}>
-          <SyncIssuesDrawer owner={owner} open={open} onOpenChange={setOpen} />
-        </Suspense>
+        <SyncIssuesDrawer owner={owner} open={open} onOpenChange={setOpen} />
       ) : null}
     </>
   )

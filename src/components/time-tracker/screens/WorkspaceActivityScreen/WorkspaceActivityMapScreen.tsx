@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ArrowLeft, MapPinned } from 'lucide-react'
 import { useState } from 'react'
-import { DepartmentMemberActivitySheet } from '#/components/time-tracker/analytics/department/DepartmentMemberActivitySheet'
+import { DepartmentMemberActivitySheet } from '#/components/time-tracker/shared/DepartmentMemberActivitySheet'
 import {
   fetchWorkspaceActivity,
   getWorkspaceActivityQueryKey,
@@ -45,7 +45,7 @@ export function WorkspaceActivityMapScreen({
           departmentId: currentFilters.departmentId,
           q: currentFilters.q,
         }}
-        className="absolute left-4 top-4 z-20 inline-flex h-10 items-center gap-2 rounded-full border border-stone bg-eggshell/95 px-3 text-sm font-bold text-foreground no-underline shadow-[var(--shadow-whisper)] backdrop-blur transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:left-6 sm:top-6"
+        className="absolute left-4 top-4 z-20 inline-flex h-control items-center gap-2 rounded-full border border-stone bg-eggshell/95 px-3 text-sm font-bold text-foreground no-underline shadow-[var(--shadow-whisper)] backdrop-blur transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:left-6 sm:top-6"
       >
         <ArrowLeft className="size-4" aria-hidden="true" />
         Back to team activity
@@ -62,9 +62,9 @@ export function WorkspaceActivityMapScreen({
           Drag to explore, scroll to zoom, and select a pin to see the member.
         </p>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium">
-          <span className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+          <span className="inline-flex items-center gap-1.5 text-success">
             <span
-              className="size-2 rounded-full bg-emerald-500"
+              className="size-2 rounded-full bg-success"
               aria-hidden="true"
             />
             {runningTimerCount} with running timers

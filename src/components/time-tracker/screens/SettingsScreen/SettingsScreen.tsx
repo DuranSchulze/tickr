@@ -6,6 +6,7 @@ import { SmtpTestPanel } from './SmtpTestPanel'
 import { ResendTestPanel } from './ResendTestPanel'
 import { WorkspaceInfoPanel } from './WorkspaceInfoPanel'
 import { WorkspaceApiKeysPanel } from './WorkspaceApiKeysPanel'
+import { GoogleSheetsPanel } from './GoogleSheetsPanel'
 import { LocationTrackingPanel } from './LocationTrackingPanel'
 import { TrackingExpectationsPanel } from './TrackingExpectationsPanel'
 import { SettingsTabList } from './SettingsTabList'
@@ -102,6 +103,10 @@ export function SettingsScreen({
           )}
         >
           <WorkspaceApiKeysPanel />
+          <GoogleSheetsPanel
+            workspaceName={state.workspace.name}
+            members={state.members}
+          />
           <div className="grid items-start gap-4 xl:grid-cols-2">
             <SmtpTestPanel defaultEmail={currentMember.email} />
             <ResendTestPanel defaultEmail={currentMember.email} />

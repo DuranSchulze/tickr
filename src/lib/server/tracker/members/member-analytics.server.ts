@@ -1,3 +1,5 @@
+import { getUtcDateKey } from '#/lib/time-tracker/dates'
+import type { MemberStat } from '#/lib/time-tracker/types'
 import { db } from '#/db'
 import {
   analyticsDailyMemberMetrics,
@@ -8,20 +10,6 @@ import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm'
 import type { SQL } from 'drizzle-orm'
 import { requireWorkspaceAccess } from '../../workspace-access.server'
 import { memberScopeCondition } from '../shared/member-scope.server'
-
-export type MemberStat = {
-  memberId: string
-  totalSeconds: number
-  billableSeconds: number
-  entryCount: number
-  thisWeekSeconds: number
-  thisMonthSeconds: number
-  topProjects: Array<{ projectId: string; seconds: number }>
-}
-
-function utcDateKey(date: Date): string {
-  return date.toISOString().slice(0, 10)
-}
 
 export async function getMemberAnalytics(): Promise<MemberStat[]> {
   const access = await requireWorkspaceAccess()
@@ -46,8 +34,8 @@ export async function getMemberAnalytics(): Promise<MemberStat[]> {
   const monthStart = new Date(
     Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1),
   )
-  const weekStartKey = utcDateKey(weekStart)
-  const monthStartKey = utcDateKey(monthStart)
+  const weekStartKey = getUtcDateKey(weekStart)
+  const monthStartKey = getUtcDateKey(monthStart)
 
   // Totals come from the daily rollups (maintained on every entry write)
   // instead of fetching and aggregating every raw entry in the workspace.

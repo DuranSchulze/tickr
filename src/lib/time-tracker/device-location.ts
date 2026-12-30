@@ -16,6 +16,9 @@ const DEFAULT_TIMEOUT_MS = 12_000
 const DEFAULT_MAX_AGE_MS = 30_000
 const RETRY_TIMEOUT_MS = 8_000
 
+/** How long a passively captured fix stays reusable for new entries. */
+const ENTRY_LOCATION_REUSE_MS = 90_000
+
 export type LocationPermissionState =
   | 'granted'
   | 'denied'
@@ -97,6 +100,53 @@ function toDeviceLocation(
   }
 }
 
+let recentDeviceLocation: DeviceLocation | undefined
+
+/**
+ * Remembers the latest successful fix so entry creation can reuse a location
+ * the badge already resolved instead of starting a second geolocation request.
+ */
+function rememberDeviceLocation(
+  location: DeviceLocation | undefined,
+): DeviceLocation | undefined {
+  if (location) recentDeviceLocation = location
+  return location
+}
+
+/**
+ * Returns the most recent device fix while it is still fresh. Passive pollers
+ * (the location badge) populate this cache; `resolveEntryDeviceLocation` uses
+ * it to avoid a duplicate lookup when an entry is created.
+ */
+export function getRecentDeviceLocation(
+  maxAgeMs = ENTRY_LOCATION_REUSE_MS,
+): DeviceLocation | undefined {
+  if (!recentDeviceLocation) return undefined
+  const capturedAt = Date.parse(recentDeviceLocation.capturedAt)
+  if (!Number.isFinite(capturedAt) || Date.now() - capturedAt > maxAgeMs) {
+    return undefined
+  }
+  return recentDeviceLocation
+}
+
+/** Clears the memoized fix (e.g. on sign-out, or between tests). */
+export function clearRecentDeviceLocation() {
+  recentDeviceLocation = undefined
+}
+
+/**
+ * Device location for a new entry. Reuses a fix the badge captured recently;
+ * otherwise falls back to a live capture, which may still prompt for
+ * permission exactly as before when nothing is cached.
+ */
+export function resolveEntryDeviceLocation(
+  options?: CaptureDeviceLocationOptions,
+): Promise<DeviceLocation | undefined> {
+  const cached = getRecentDeviceLocation()
+  if (cached) return Promise.resolve(cached)
+  return captureDeviceLocation(options)
+}
+
 /**
  * Best-effort precise location capture for new time entries.
  *
@@ -131,15 +181,17 @@ export async function captureDeviceLocation(
   const precise = toDeviceLocation(
     await requestPosition(geolocation, true, timeoutMs, maximumAgeMs),
   )
-  if (precise) return precise
+  if (precise) return rememberDeviceLocation(precise)
 
   if (options?.retry === false) return undefined
-  return toDeviceLocation(
-    await requestPosition(
-      geolocation,
-      false,
-      Math.min(RETRY_TIMEOUT_MS, timeoutMs),
-      maximumAgeMs,
+  return rememberDeviceLocation(
+    toDeviceLocation(
+      await requestPosition(
+        geolocation,
+        false,
+        Math.min(RETRY_TIMEOUT_MS, timeoutMs),
+        maximumAgeMs,
+      ),
     ),
   )
 }

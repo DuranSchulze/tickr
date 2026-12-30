@@ -1,0 +1,1 @@
+ALTER TABLE "time_entries" ADD COLUMN "overtime_25" boolean DEFAULT false NOT NULL;

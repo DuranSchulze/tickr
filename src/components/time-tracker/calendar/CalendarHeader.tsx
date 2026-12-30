@@ -70,13 +70,13 @@ export function CalendarHeader({
           </div>
 
           <div className="grid gap-2 sm:flex sm:items-center">
-            <div className="grid grid-cols-2 rounded-xl bg-warm-taupe p-1">
+            <div className="grid grid-cols-2 rounded-full bg-warm-taupe p-1">
               {(['month', 'week'] as const).map((option) => (
                 <button
                   key={option}
                   type="button"
                   onClick={() => changeView(option)}
-                  className={`h-8 rounded px-3 text-sm font-bold capitalize transition-colors ${
+                  className={`h-control rounded-full px-3 text-sm font-bold capitalize transition-colors ${
                     view === option
                       ? 'bg-eggshell text-foreground shadow-[var(--shadow-whisper)]'
                       : 'text-smoke hover:text-foreground'
@@ -87,7 +87,7 @@ export function CalendarHeader({
               ))}
             </div>
 
-            <div className="grid grid-cols-[40px_1fr_40px] items-center gap-2 sm:flex">
+            <div className="grid grid-cols-[auto_1fr_auto] items-center gap-2 sm:flex">
               <Button
                 type="button"
                 variant="outline"

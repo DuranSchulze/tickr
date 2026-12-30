@@ -1,7 +1,17 @@
-import { useMemo, useRef, useState } from 'react'
-import { Check, ChevronsUpDown, Search } from 'lucide-react'
+import { usePickerSearch } from '#/components/ui/usePickerSearch'
+import { useMemo } from 'react'
+import { Check, ChevronsUpDown } from 'lucide-react'
 import { cn } from '#/lib/utils'
 import { Popover, PopoverContent, PopoverTrigger } from './popover'
+import {
+  PickerSearch,
+  filterTriggerClass,
+  filterPopoverClass,
+  filterListClass,
+  filterOptionClass,
+  filterOptionLabelClass,
+  selectedOptionClass,
+} from './picker-styles'
 
 export type ComboboxOption = {
   value: string
@@ -11,6 +21,7 @@ export type ComboboxOption = {
 }
 
 type ComboboxProps = {
+  id?: string
   options: ComboboxOption[]
   value: string
   onValueChange: (value: string) => void
@@ -43,6 +54,7 @@ export function filterComboboxOptions(
 }
 
 export function Combobox({
+  id,
   options,
   value,
   onValueChange,
@@ -54,9 +66,8 @@ export function Combobox({
   contentClassName,
   maxVisibleOptions = 80,
 }: ComboboxProps) {
-  const [open, setOpen] = useState(false)
-  const [search, setSearch] = useState('')
-  const inputRef = useRef<HTMLInputElement>(null)
+  const { open, setPickerOpen, search, setSearch, inputRef, focusSearch } =
+    usePickerSearch()
 
   const selectedOption = options.find((option) => option.value === value)
 
@@ -68,28 +79,19 @@ export function Combobox({
     return filterComboboxOptions(options, search, maxVisibleOptions)
   }, [maxVisibleOptions, open, options, search])
 
-  function handleOpenChange(nextOpen: boolean) {
-    setOpen(nextOpen)
-    if (!nextOpen) setSearch('')
-  }
-
   function handleSelect(nextValue: string) {
     onValueChange(nextValue)
-    setOpen(false)
-    setSearch('')
+    setPickerOpen(false)
   }
 
   return (
-    <Popover open={open} onOpenChange={disabled ? undefined : handleOpenChange}>
+    <Popover open={open} onOpenChange={disabled ? undefined : setPickerOpen}>
       <PopoverTrigger asChild>
         <button
+          id={id}
           type="button"
           disabled={disabled}
-          aria-expanded={open}
-          className={cn(
-            'flex h-10 w-full items-center justify-between gap-2 rounded-md border border-stone bg-eggshell px-3 text-left text-sm text-foreground outline-none transition-colors hover:bg-warm-taupe/60 disabled:cursor-not-allowed disabled:opacity-50',
-            className,
-          )}
+          className={cn(filterTriggerClass, className)}
         >
           <span
             className={cn(
@@ -107,28 +109,17 @@ export function Combobox({
         align="start"
         sideOffset={4}
         collisionPadding={8}
-        onOpenAutoFocus={(event) => {
-          event.preventDefault()
-          inputRef.current?.focus()
-        }}
-        className={cn(
-          'max-h-[min(var(--radix-popover-content-available-height),20rem)] w-[var(--radix-popover-trigger-width)] min-w-[min(18rem,calc(100vw-2rem))] gap-0 overflow-hidden rounded-lg border border-stone bg-popover p-0 shadow-[var(--shadow-whisper)]',
-          contentClassName,
-        )}
+        onOpenAutoFocus={focusSearch}
+        className={cn(filterPopoverClass, contentClassName)}
       >
-        <div className="flex items-center gap-2 border-b border-stone px-3 py-2">
-          <Search className="size-4 shrink-0 text-smoke" />
-          <input
-            ref={inputRef}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={searchPlaceholder}
-            aria-label={searchPlaceholder}
-            className="h-8 min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-smoke"
-          />
-        </div>
+        <PickerSearch
+          ref={inputRef}
+          value={search}
+          onChange={setSearch}
+          placeholder={searchPlaceholder}
+        />
 
-        <div className="max-h-[min(calc(var(--radix-popover-content-available-height)-3.5rem),16rem)] overflow-y-auto overscroll-contain py-1 [touch-action:pan-y] [-webkit-overflow-scrolling:touch]">
+        <div className={filterListClass}>
           {filteredOptions.length === 0 ? (
             <p className="m-0 px-3 py-3 text-sm text-smoke">{emptyText}</p>
           ) : (
@@ -138,11 +129,12 @@ export function Combobox({
                 <button
                   key={option.value}
                   type="button"
+                  aria-pressed={selected}
                   disabled={option.disabled}
                   onClick={() => handleSelect(option.value)}
                   className={cn(
-                    'flex min-h-10 w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50',
-                    selected && 'font-semibold text-foreground',
+                    filterOptionClass,
+                    selected && selectedOptionClass,
                   )}
                 >
                   <Check
@@ -151,10 +143,10 @@ export function Combobox({
                       !selected && 'opacity-0',
                     )}
                   />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate">{option.label}</span>
+                  <span className={filterOptionLabelClass}>
+                    <span className="block">{option.label}</span>
                     {option.description && (
-                      <span className="block truncate text-xs font-normal text-smoke">
+                      <span className="block text-xs font-normal text-smoke">
                         {option.description}
                       </span>
                     )}

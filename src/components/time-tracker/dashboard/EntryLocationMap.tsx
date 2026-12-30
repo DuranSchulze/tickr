@@ -50,7 +50,7 @@ export function EntryLocationMap({
       )}
       {isDevice && accuracyMeters != null && (
         <span className="bg-eggshell/80 text-smoke pointer-events-none absolute bottom-1.5 right-1.5 rounded px-1.5 py-0.5 text-[10px] font-medium">
-          GPS ±{accuracyMeters.toLocaleString('en-US')} m
+          Device estimate ±{accuracyMeters.toLocaleString('en-US')} m
         </span>
       )}
     </div>

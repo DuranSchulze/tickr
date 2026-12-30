@@ -1,3 +1,4 @@
+import { getLocalDateKey } from '#/lib/time-tracker/dates'
 import { useState } from 'react'
 import { Cake, X } from 'lucide-react'
 import { Calendar } from '#/components/ui/calendar'
@@ -13,13 +14,6 @@ function formatDate(dateStr: string): string {
     month: 'long',
     day: 'numeric',
   })
-}
-
-function dateToStr(date: Date): string {
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${year}-${month}-${day}`
 }
 
 export function BirthdayDialog({
@@ -66,7 +60,7 @@ export function BirthdayDialog({
         </div>
 
         <p className="mb-4 text-center text-sm text-smoke">
-          {selected ? formatDate(dateToStr(selected)) : 'Not set'}
+          {selected ? formatDate(getLocalDateKey(selected)) : 'Not set'}
         </p>
 
         <div className="flex justify-center">
@@ -75,7 +69,7 @@ export function BirthdayDialog({
             selected={selected}
             onSelect={(date) => {
               setSelected(date)
-              onChange(date ? dateToStr(date) : '')
+              onChange(date ? getLocalDateKey(date) : '')
             }}
             defaultMonth={BIRTHDAY_PICKER_DEFAULT_MONTH}
             captionLayout="dropdown"

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { buildWeeklyMemberReportPdf } from './member-report-export'
 import { buildGroupedTimeReportPdf } from './bulk-report-export'
 import type { MemberMonthlyReport } from '#/lib/server/tracker/member-report.server'
+import { buildReportDays } from './holidays'
 
 export function weeklyPdfFixture(): MemberMonthlyReport {
   return {
@@ -26,9 +27,12 @@ export function weeklyPdfFixture(): MemberMonthlyReport {
       durationSeconds: 3600,
       entrySource: 'MANUAL',
       billable: true,
+      overtime25: true,
       effectiveRate: 250,
       billableAmount: 250,
     })),
+    days: [],
+    holidays: [],
     summary: {
       totalSeconds: 288000,
       actualSeconds: 3600,
@@ -67,6 +71,7 @@ describe('server PDF report output', () => {
       currency: 'PHP',
       timezone: 'Asia/Manila',
       groups: [],
+      holidays: [],
       summary: {
         totalSeconds: 0,
         actualSeconds: 0,
@@ -78,5 +83,34 @@ describe('server PDF report output', () => {
       },
     })
     expect(doc.output()).toContain('No time entries match this selection.')
+  })
+  it('renders a full day grid for a member with no entries', async () => {
+    const fixture = weeklyPdfFixture()
+    const bytes = await buildWeeklyMemberReportPdf(
+      {
+        ...fixture,
+        entries: [],
+        days: buildReportDays('2026-10-18', '2026-10-24', [], []),
+        summary: {
+          ...fixture.summary,
+          totalSeconds: 0,
+          actualSeconds: 0,
+          overlapSeconds: 0,
+          billableSeconds: 0,
+          entryCount: 0,
+          totalBillableAmount: 0,
+        },
+      },
+      'Example Workspace',
+    )
+    const content = new TextDecoder().decode(bytes)
+    expect(content).toContain('No time entries in this period.')
+    expect(content).toContain('Daily breakdown')
+    for (const day of ['2026-10-18', '2026-10-21', '2026-10-24']) {
+      expect(content).toContain(day)
+    }
+    expect(content).toContain('Saturday')
+    expect(content).toContain('Sunday')
+    expect(content).toContain('No logs')
   })
 })

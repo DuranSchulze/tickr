@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react'
 import { UserPlus } from 'lucide-react'
-import type { Member, TrackerState } from '#/lib/time-tracker/types'
+import type { Member, TrackerState, MemberStat } from '#/lib/time-tracker/types'
 import { BulkExportButton } from '#/components/time-tracker/shared/BulkExportDialog'
 import { InviteMemberDialog } from '../../InviteMemberDialog'
 import { MembersTable } from '../../MembersTable'
-import type { MemberStat } from '../../MembersTable'
 import { PendingInvitesPanel } from '../../PendingInvitesPanel'
 import { WorkspaceBillingPanel } from '../../WorkspaceBillingPanel'
 import {

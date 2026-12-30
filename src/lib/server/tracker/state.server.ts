@@ -1,25 +1,28 @@
+import {
+  getTrackerStateScope,
+  loadTrackerCatalogs,
+  projectTrackerState,
+  projectTrackerMember,
+  groupTrackerMemberCohorts,
+  trackerMemberColumns,
+} from './state-shared.server'
 import { db } from '#/db'
 import {
-  workspaceRoles,
-  departments,
   cohorts,
-  projects,
-  clients,
-  tags,
   workspaceMembers,
   cohortMembers,
   users,
   timeEntries,
   timeEntryTags,
-  projectTasks,
   memberClientBillableRates,
 } from '#/db/schema'
 import { and, eq, gte, isNull, or, asc } from 'drizzle-orm'
 import type { TrackerState } from '#/lib/time-tracker/types'
 import { requireWorkspaceAccess } from '../workspace-access.server'
-import { toIso } from './shared/dates'
-import { can, permissionScope } from './shared/role-gates.server'
-import { memberScopeCondition } from './shared/member-scope.server'
+import {
+  timeEntryListColumns,
+  toTrackerTimeEntry,
+} from './shared/time-entry-columns'
 
 // 62 days guarantees the month view can navigate one full month back even
 // from the last day of a 31-day month (31 + 31). Older entries live in the
@@ -28,21 +31,8 @@ const ENTRIES_WINDOW_DAYS = 62
 
 export async function getTrackerState(): Promise<TrackerState> {
   const access = await requireWorkspaceAccess()
-  const workspaceId = access.workspace.id
-  const memberId = access.member.id
-  const canViewMembers = can(access, 'members.view')
-  const canViewCatalogs = can(access, 'catalogs.view')
-  const canManageCatalogs = can(access, 'catalogs.manage')
-  const canViewSettings = can(access, 'workspace.settings.view')
-  const memberVisibilityScope = canViewMembers
-    ? permissionScope(access, 'members.view')
-    : 'self'
-  const visibleMemberCondition = canViewMembers
-    ? memberScopeCondition(access, 'members.view')
-    : and(
-        eq(workspaceMembers.workspaceId, workspaceId),
-        eq(workspaceMembers.id, memberId),
-      )
+  const scope = getTrackerStateScope(access)
+  const { workspaceId, memberId, visibleMemberCondition } = scope
 
   const windowStart = new Date()
   windowStart.setUTCDate(windowStart.getUTCDate() - ENTRIES_WINDOW_DAYS)
@@ -62,86 +52,18 @@ export async function getTrackerState(): Promise<TrackerState> {
   )
 
   const [
-    rolesRows,
-    departmentsRows,
-    cohortsRows,
-    projectsRows,
-    clientsRows,
-    tagsRows,
+    catalogs,
     memberRows,
     entryRows,
     cohortMemberData,
     entryTagData,
-    projectTasksRows,
     memberClientRateRows,
   ] = await Promise.all([
-    db
-      .select()
-      .from(workspaceRoles)
-      .where(
-        canViewCatalogs || canViewMembers
-          ? eq(workspaceRoles.workspaceId, workspaceId)
-          : and(
-              eq(workspaceRoles.workspaceId, workspaceId),
-              eq(workspaceRoles.id, access.member.workspaceRoleId ?? ''),
-            ),
-      )
-      .orderBy(asc(workspaceRoles.permissionLevel), asc(workspaceRoles.name)),
-    db
-      .select()
-      .from(departments)
-      .where(
-        canViewCatalogs || memberVisibilityScope === 'workspace'
-          ? eq(departments.workspaceId, workspaceId)
-          : access.member.departmentId
-            ? and(
-                eq(departments.workspaceId, workspaceId),
-                eq(departments.id, access.member.departmentId),
-              )
-            : and(
-                eq(departments.workspaceId, workspaceId),
-                eq(departments.id, ''),
-              ),
-      )
-      .orderBy(asc(departments.name)),
-    db
-      .select()
-      .from(cohorts)
-      .where(
-        canViewCatalogs || memberVisibilityScope === 'workspace'
-          ? eq(cohorts.workspaceId, workspaceId)
-          : access.member.departmentId
-            ? and(
-                eq(cohorts.workspaceId, workspaceId),
-                eq(cohorts.departmentId, access.member.departmentId),
-              )
-            : and(eq(cohorts.workspaceId, workspaceId), eq(cohorts.id, '')),
-      )
-      .orderBy(asc(cohorts.name)),
-    db
-      .select()
-      .from(projects)
-      .where(
-        and(
-          eq(projects.workspaceId, workspaceId),
-          eq(projects.archived, false),
-        ),
-      )
-      .orderBy(asc(projects.name)),
-    db
-      .select()
-      .from(clients)
-      .where(eq(clients.workspaceId, workspaceId))
-      .orderBy(asc(clients.name)),
-    db
-      .select()
-      .from(tags)
-      .where(and(eq(tags.workspaceId, workspaceId), eq(tags.archived, false)))
-      .orderBy(asc(tags.name)),
+    loadTrackerCatalogs(access, scope),
     // Members with their linked user resolved in the same query.
     db
       .select({
-        member: workspaceMembers,
+        member: trackerMemberColumns,
         userName: users.name,
         userImage: users.image,
       })
@@ -150,7 +72,7 @@ export async function getTrackerState(): Promise<TrackerState> {
       .where(visibleMemberCondition)
       .orderBy(asc(workspaceMembers.email)),
     db
-      .select()
+      .select(timeEntryListColumns)
       .from(timeEntries)
       .where(entriesWhere)
       .orderBy(asc(timeEntries.startedAt)),
@@ -174,16 +96,6 @@ export async function getTrackerState(): Promise<TrackerState> {
       .where(entriesWhere),
     db
       .select()
-      .from(projectTasks)
-      .where(
-        and(
-          eq(projectTasks.workspaceId, workspaceId),
-          eq(projectTasks.archived, false),
-        ),
-      )
-      .orderBy(asc(projectTasks.name)),
-    db
-      .select()
       .from(memberClientBillableRates)
       .where(
         and(
@@ -195,13 +107,8 @@ export async function getTrackerState(): Promise<TrackerState> {
 
   // Member roles are always roles of this workspace, so the full roles list
   // already fetched above doubles as the lookup table.
-  const roleMap = new Map(rolesRows.map((r) => [r.id, r]))
-  const cohortsByMember = new Map<string, string[]>()
-  for (const cm of cohortMemberData) {
-    const list = cohortsByMember.get(cm.memberId) ?? []
-    list.push(cm.cohortId)
-    cohortsByMember.set(cm.memberId, list)
-  }
+  const roleMap = new Map(catalogs.rolesRows.map((r) => [r.id, r]))
+  const cohortsByMember = groupTrackerMemberCohorts(cohortMemberData)
   const tagsByEntry = new Map<string, string[]>()
   for (const et of entryTagData) {
     const list = tagsByEntry.get(et.timeEntryId) ?? []
@@ -209,105 +116,23 @@ export async function getTrackerState(): Promise<TrackerState> {
     tagsByEntry.set(et.timeEntryId, list)
   }
 
-  return {
-    workspace: {
-      id: access.workspace.id,
-      name: access.workspace.name,
-      timezone: access.workspace.timezone,
-      defaultBillableRate: Number(access.workspace.defaultBillableRate),
-      billableCurrency: access.workspace.billableCurrency,
-      googleSheetUrl: canViewSettings ? access.workspace.googleSheetUrl : null,
-      googleSheetSyncedAt:
-        canViewSettings && access.workspace.googleSheetSyncedAt
-          ? access.workspace.googleSheetSyncedAt.toISOString()
-          : null,
-      locationTrackingEnabled: access.workspace.locationTrackingEnabled,
-      expectedDailyHours: Number(access.workspace.expectedDailyHours),
-      payrollCutoffDays: access.workspace.payrollCutoffDays,
-    },
-    currentMemberId: memberId,
-    roles: rolesRows.map((role) => ({
-      id: role.id,
-      name: role.name,
-      permissionLevel: role.permissionLevel,
-      color: role.color,
-    })),
-    departments: departmentsRows.map((d) => ({
-      id: d.id,
-      name: d.name,
-      description: d.description ?? '',
-      color: d.color,
-    })),
-    cohorts: cohortsRows.map((c) => ({
-      id: c.id,
-      name: c.name,
-      departmentId: c.departmentId ?? '',
-    })),
-    projects: projectsRows.map((p) => ({
-      id: p.id,
-      name: p.name,
-      color: p.color,
-      clientId: p.clientId,
-    })),
-    projectTasks: projectTasksRows.map((t) => ({
-      id: t.id,
-      projectId: t.projectId,
-      name: t.name,
-      archived: t.archived,
-    })),
-    clients: clientsRows.map((c) => ({
-      id: c.id,
-      name: c.name,
-      clientStatus: c.clientStatus,
-      defaultBillableRate:
-        canManageCatalogs && c.defaultBillableRate != null
-          ? Number(c.defaultBillableRate)
-          : null,
-    })),
-    tags: tagsRows.map((t) => ({
-      id: t.id,
-      name: t.name,
-      color: t.color,
-    })),
+  return projectTrackerState(access, scope, {
+    ...catalogs,
+    memberClientRateRows,
     members: memberRows.map(({ member, userName, userImage }) => {
       const role = member.workspaceRoleId
         ? roleMap.get(member.workspaceRoleId)
         : null
-      return {
-        id: member.id,
-        name: userName ?? member.email,
-        email: member.email,
-        image: userImage ?? null,
-        workspaceRoleId: member.workspaceRoleId ?? '',
-        roleName: role?.name ?? 'No role',
-        permissionLevel: role?.permissionLevel ?? 'EMPLOYEE',
-        departmentId: member.departmentId ?? '',
-        cohortIds: cohortsByMember.get(member.id) ?? [],
-        status: member.status,
-        billableRate:
-          member.billableRate == null ? null : Number(member.billableRate),
-      }
+      return projectTrackerMember({
+        member,
+        userName,
+        userImage,
+        role: role ?? undefined,
+        cohortIds: cohortsByMember.get(member.id),
+      })
     }),
-    memberClientBillableRates: memberClientRateRows.map((rate) => ({
-      workspaceMemberId: rate.workspaceMemberId,
-      clientId: rate.clientId,
-      billableRate: Number(rate.billableRate),
-      effectiveFrom: rate.effectiveFrom,
-      effectiveTo: rate.effectiveTo,
-    })),
-    entries: entryRows.map((entry) => ({
-      id: entry.id,
-      workspaceMemberId: entry.workspaceMemberId,
-      description: entry.description,
-      projectId: entry.projectId ?? '',
-      taskId: entry.taskId ?? null,
-      tagIds: tagsByEntry.get(entry.id) ?? [],
-      billable: entry.billable,
-      startedAt: entry.startedAt.toISOString(),
-      endedAt: toIso(entry.endedAt),
-      durationSeconds: entry.durationSeconds,
-      notes: entry.notes ?? '',
-      entrySource: entry.entrySource,
-    })),
-  }
+    entries: entryRows.map((entry) =>
+      toTrackerTimeEntry(entry, tagsByEntry.get(entry.id) ?? []),
+    ),
+  })
 }

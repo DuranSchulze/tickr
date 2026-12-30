@@ -1,3 +1,4 @@
+import { FilterSelect } from '#/components/ui/filter-select'
 import type { DepartmentDashboard } from '#/lib/server/tracker/department-dashboard.server'
 import { formatCurrency } from '#/lib/time-tracker/billing'
 import { formatDuration } from '#/lib/time-tracker/store'
@@ -94,7 +95,6 @@ export function DepartmentDashboardScreen({
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <p
@@ -120,33 +120,25 @@ export function DepartmentDashboardScreen({
       {canFilterDepartments && (
         <section className="rounded-xl border border-stone bg-eggshell p-4 shadow-[var(--shadow-whisper)]">
           <div className="grid gap-3 md:grid-cols-[minmax(180px,260px)_minmax(240px,1fr)] md:items-end">
-            <div className="min-w-0 flex flex-col gap-1">
-              <label
-                htmlFor="department-analytics-department"
-                className="text-xs font-semibold text-smoke"
-              >
-                Department
-              </label>
-              <select
-                id="department-analytics-department"
-                value={filters.departmentId}
-                onChange={(event) =>
-                  onChangeFilters({
-                    departmentId: event.target.value || undefined,
-                    memberId: undefined,
-                    q: undefined,
-                  })
-                }
-                className="h-10 w-full min-w-0 rounded-xl border border-stone bg-eggshell px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
-              >
-                <option value="">All departments</option>
-                {availableDepartments.map((dept) => (
-                  <option key={dept.id} value={dept.id}>
-                    {dept.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <FilterSelect
+              id="department-analytics-department"
+              label="Department"
+              value={filters.departmentId}
+              onChange={(departmentId) =>
+                onChangeFilters({
+                  departmentId: departmentId || undefined,
+                  memberId: undefined,
+                  q: undefined,
+                })
+              }
+              options={[
+                { value: '', label: 'All departments' },
+                ...availableDepartments.map((option) => ({
+                  value: option.id,
+                  label: option.name,
+                })),
+              ]}
+            />
 
             <div className="min-w-0 flex flex-col gap-1">
               <p className="m-0 text-xs font-semibold text-smoke">Member</p>
@@ -215,7 +207,6 @@ export function DepartmentDashboardScreen({
         </div>
       </DepartmentSectionFrame>
 
-      {/* Member breakdown */}
       <MemberBreakdownTable
         members={membersBreakdown}
         currency={summary.currency}
@@ -228,7 +219,6 @@ export function DepartmentDashboardScreen({
         <DepartmentTopTagsChart tags={dashboard.topTags} />
       </div>
 
-      {/* Project breakdown */}
       <DepartmentProjectBreakdown
         projects={dashboard.projectsBreakdown}
         topProjects={dashboard.topProjectsBreakdown}

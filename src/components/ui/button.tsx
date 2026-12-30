@@ -29,16 +29,19 @@ const buttonVariants = cva(
       },
       size: {
         default:
-          'h-9 gap-1.5 px-2.5 in-data-[slot=button-group]:rounded-full has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2',
+          'h-control gap-2 px-3 in-data-[slot=button-group]:rounded-full',
+        // Compact exception: inline tools inside dense rows only.
         xs: "h-6 gap-1 rounded-full px-2 text-xs in-data-[slot=button-group]:rounded-full has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: 'h-8 gap-1 rounded-full px-2.5 in-data-[slot=button-group]:rounded-full has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5',
-        lg: 'h-10 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2',
-        icon: 'size-9 rounded-full',
+        // sm / default / lg share one height (DESIGN.md §Control sizing). The
+        // names stay so existing call sites keep working.
+        sm: 'h-control gap-2 rounded-full px-3 in-data-[slot=button-group]:rounded-full',
+        lg: 'h-control gap-2 px-3',
+        icon: 'size-control rounded-full',
         'icon-xs':
           "size-6 rounded-full in-data-[slot=button-group]:rounded-full [&_svg:not([class*='size-'])]:size-3",
         'icon-sm':
-          'size-8 rounded-full in-data-[slot=button-group]:rounded-full',
-        'icon-lg': 'size-10 rounded-full',
+          'size-control rounded-full in-data-[slot=button-group]:rounded-full',
+        'icon-lg': 'size-control rounded-full',
       },
     },
     defaultVariants: {

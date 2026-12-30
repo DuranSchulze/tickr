@@ -12,6 +12,8 @@ import {
 import { ThemeControls } from '#/components/settings/ThemeSection'
 import { Info } from '../shared/Info'
 import { MemberStatusBadge } from '../shared/MemberStatusBadge'
+import { ChangeEmailDialog } from './ChangeEmailDialog'
+import { ImageUploader } from './ImageUploader'
 
 export function ProfileSidebar({
   name,
@@ -24,6 +26,7 @@ export function ProfileSidebar({
   departmentName,
   cohortNames,
   onChangePassword,
+  onAvatarChange,
 }: {
   name: string
   email: string
@@ -35,30 +38,44 @@ export function ProfileSidebar({
   departmentName: string
   cohortNames: string
   onChangePassword: () => void
+  /** Present when uploads are available; makes the avatar itself uploadable. */
+  onAvatarChange?: (url: string) => void
 }) {
   const [appearanceOpen, setAppearanceOpen] = useState(false)
+
+  const initialsAvatar = (
+    <span
+      className="flex size-24 items-center justify-center rounded-full text-2xl font-bold text-primary-action-foreground"
+      style={{ backgroundColor: roleColor }}
+    >
+      {initials}
+    </span>
+  )
 
   return (
     <div className="grid h-fit gap-4">
       <section className="rounded-xl border border-stone bg-eggshell p-6 text-center shadow-[var(--shadow-whisper)]">
         <div className="mb-4 flex justify-center">
-          {avatarUrl ? (
+          {onAvatarChange ? (
+            <ImageUploader
+              currentUrl={avatarUrl}
+              onChange={onAvatarChange}
+              fallback={initialsAvatar}
+            />
+          ) : avatarUrl ? (
             <img
               src={avatarUrl}
               alt={name}
               className="size-24 rounded-full object-cover ring-4 ring-muted"
             />
           ) : (
-            <div
-              className="flex size-24 items-center justify-center rounded-full text-2xl font-bold text-primary-action-foreground ring-4 ring-muted"
-              style={{ backgroundColor: roleColor }}
-            >
-              {initials}
+            <div className="rounded-full ring-4 ring-muted">
+              {initialsAvatar}
             </div>
           )}
         </div>
         <h2 className="m-0 text-2xl font-bold text-foreground">{name}</h2>
-        <p className="m-0 mt-1 text-sm text-smoke">{email}</p>
+        <p className="m-0 mt-1 text-sm break-all text-smoke">{email}</p>
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
           <span
             className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold text-primary-action-foreground"
@@ -87,6 +104,7 @@ export function ProfileSidebar({
           <Palette className="size-3.5" />
           Appearance
         </Button>
+        <ChangeEmailDialog currentEmail={email} />
         <Button
           type="button"
           variant="outline"

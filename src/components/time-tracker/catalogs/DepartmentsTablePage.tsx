@@ -119,7 +119,7 @@ export function DepartmentsTablePage({
                     <button
                       type="button"
                       onClick={() => dispatch({ editingDept: dept })}
-                      className="grid size-8 place-items-center rounded-full text-smoke hover:bg-accent hover:text-foreground"
+                      className="grid size-control place-items-center rounded-full text-smoke hover:bg-accent hover:text-foreground"
                       title="Edit"
                     >
                       <Pencil className="size-3.5" />
@@ -128,7 +128,7 @@ export function DepartmentsTablePage({
                       type="button"
                       disabled={deletingId === dept.id}
                       onClick={() => handleDelete(dept)}
-                      className="grid size-8 place-items-center rounded-full text-smoke hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                      className="grid size-control place-items-center rounded-full text-smoke hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
                       title="Delete"
                     >
                       <Trash2 className="size-3.5" />

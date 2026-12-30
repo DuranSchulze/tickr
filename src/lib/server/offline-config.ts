@@ -1,11 +1,6 @@
 import { createServerFn } from '@tanstack/react-start'
 
-/** Offline-mode rollout switches; see `readOfflineConfig`. */
-export type OfflineConfig = {
-  queueV2: boolean
-  cache: boolean
-  graceHours: number
-}
+import type { OfflineConfig } from '#/lib/time-tracker/offline-config'
 
 export const getOfflineConfigFn = createServerFn({ method: 'GET' }).handler(
   async (): Promise<OfflineConfig> => {

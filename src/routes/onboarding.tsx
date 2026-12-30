@@ -290,7 +290,7 @@ function OnboardingPage() {
               <TimezoneSelect
                 value={timezone}
                 onChange={setTimezone}
-                className="h-11 rounded-md border border-stone bg-eggshell px-3 text-sm text-foreground outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/20"
+                className="h-11"
               />
             </label>
 

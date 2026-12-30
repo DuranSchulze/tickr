@@ -40,6 +40,9 @@ import type {
 } from '#/lib/time-tracker/export-sort'
 import type { ExportOngoingTaskSummary } from '#/lib/time-tracker/export-ongoing-tasks'
 import type { TimeEntrySource } from '#/lib/time-tracker/entry-source'
+import { buildReportDays } from '#/lib/time-tracker/holidays'
+import type { Holiday, ReportDay } from '#/lib/time-tracker/holidays'
+import { getHolidaysForRange } from '../holidays.server'
 
 export type BulkReportScopeType = 'all' | 'client' | 'department' | 'tag'
 
@@ -56,6 +59,7 @@ export type BulkReportEntry = {
   durationSeconds: number
   entrySource: TimeEntrySource | null
   billable: boolean
+  overtime25: boolean
   effectiveRate: number
   billableAmount: number | null
 }
@@ -65,6 +69,8 @@ export type BulkReportGroup = {
   label: string // member name
   email: string
   entries: BulkReportEntry[]
+  /** Every calendar day in the range, including days with no logs (TIM-24). */
+  days: ReportDay[]
   subtotal: {
     totalSeconds: number
     actualSeconds: number
@@ -83,6 +89,8 @@ export type BulkReport = {
   currency: string
   timezone: string
   groups: BulkReportGroup[]
+  /** Holidays inside the range (API + `DAILY_REPORT_HOLIDAYS`). */
+  holidays: Holiday[]
   summary: {
     totalSeconds: number
     actualSeconds: number
@@ -375,6 +383,7 @@ export async function getBulkReport(data: {
       durationSeconds: timeEntries.durationSeconds,
       entrySource: timeEntries.entrySource,
       billable: timeEntries.billable,
+      overtime25: timeEntries.overtime25,
       projectName: projects.name,
       clientId: projects.clientId,
       clientName: clients.name,
@@ -457,6 +466,7 @@ export async function getBulkReport(data: {
         label: e.memberUserName ?? e.memberEmail ?? 'Unknown',
         email: e.memberEmail ?? '',
         entries: [],
+        days: [],
         subtotal: {
           totalSeconds: 0,
           actualSeconds: 0,
@@ -497,6 +507,7 @@ export async function getBulkReport(data: {
         durationSeconds: slice.seconds,
         entrySource: e.entrySource,
         billable: e.billable,
+        overtime25: e.overtime25,
         effectiveRate,
         billableAmount: amount,
       })
@@ -515,10 +526,74 @@ export async function getBulkReport(data: {
     }
   }
 
+  // Members in scope with no entries still get a full day grid (TIM-24).
+  // Only member-defined scopes have a roster: "everything" and "department".
+  // Client and tag scopes are defined by entries, so a member without a
+  // matching entry is not "in scope" there — and neither is a client filter.
+  const rosterScope =
+    (data.scopeType === 'all' || data.scopeType === 'department') &&
+    !data.clientId
+  if (rosterScope) {
+    const rosterConditions: SQL[] = [
+      eq(workspaceMembers.workspaceId, access.workspace.id),
+      eq(workspaceMembers.status, 'ACTIVE'),
+    ]
+    if (level === 'OWNER' || level === 'ADMIN') {
+      // whole workspace
+    } else if (level === 'MANAGER' && access.member.departmentId) {
+      rosterConditions.push(
+        eq(workspaceMembers.departmentId, access.member.departmentId),
+      )
+    } else {
+      rosterConditions.push(eq(workspaceMembers.id, access.member.id))
+    }
+    if (data.scopeType === 'department' && data.scopeId) {
+      rosterConditions.push(eq(workspaceMembers.departmentId, data.scopeId))
+    }
+    if (data.memberId) {
+      rosterConditions.push(eq(workspaceMembers.id, data.memberId))
+    }
+    const roster = await db
+      .select({
+        id: workspaceMembers.id,
+        email: workspaceMembers.email,
+        name: users.name,
+      })
+      .from(workspaceMembers)
+      .leftJoin(users, eq(workspaceMembers.userId, users.id))
+      .where(and(...rosterConditions))
+    for (const member of roster) {
+      if (groupMap.has(member.id)) continue
+      groupMap.set(member.id, {
+        key: member.id,
+        label: member.name ?? member.email,
+        email: member.email,
+        entries: [],
+        days: [],
+        subtotal: {
+          totalSeconds: 0,
+          actualSeconds: 0,
+          overlapSeconds: 0,
+          billableSeconds: 0,
+          billableAmount: 0,
+          entryCount: 0,
+        },
+      })
+    }
+  }
+
+  const holidays = await getHolidaysForRange(range.startDate, range.endDate)
+
   const groups = Array.from(groupMap.values()).sort((a, b) =>
     a.label.localeCompare(b.label),
   )
   for (const group of groups) {
+    group.days = buildReportDays(
+      range.startDate,
+      range.endDate,
+      group.entries,
+      holidays,
+    )
     sortReportEntries(group.entries, data.sortBy, data.sortOrder)
     const groupSummary = summarizeWorkIntervals(
       group.entries.map((entry) => ({
@@ -562,6 +637,7 @@ export async function getBulkReport(data: {
     currency,
     timezone,
     groups,
+    holidays,
     summary: {
       totalSeconds,
       actualSeconds: workSummary.actualSeconds,

@@ -98,6 +98,9 @@ async function recordAuthFailure(input: {
   })
 }
 
+/** Saving every use would add a database write to every API request. */
+const KEY_USE_SAVE_INTERVAL_MS = 60_000
+
 async function buildContextFromKeyRow(
   row: {
     key: typeof workspaceApiKeys.$inferSelect
@@ -135,13 +138,17 @@ async function buildContextFromKeyRow(
     throw new ExternalApiError(401, 'invalid_api_key', 'Invalid API key.')
   }
 
-  await db
-    .update(workspaceApiKeys)
-    .set({
-      lastUsedAt: now,
-      lastUsedIp: request ? readClientIp(request) : null,
-    })
-    .where(eq(workspaceApiKeys.id, row.key.id))
+  // A new IP address is always saved: it can mean a leaked key.
+  const lastUsedIp = request ? readClientIp(request) : null
+  const savedRecently =
+    row.key.lastUsedAt !== null &&
+    now.getTime() - row.key.lastUsedAt.getTime() < KEY_USE_SAVE_INTERVAL_MS
+  if (!savedRecently || row.key.lastUsedIp !== lastUsedIp) {
+    await db
+      .update(workspaceApiKeys)
+      .set({ lastUsedAt: now, lastUsedIp })
+      .where(eq(workspaceApiKeys.id, row.key.id))
+  }
 
   return {
     keyId: row.key.id,

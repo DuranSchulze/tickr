@@ -1,3 +1,4 @@
+import { addDateKeyDays } from '#/lib/time-tracker/dates'
 import type { z } from 'zod'
 import { db } from '#/db'
 import {
@@ -12,19 +13,13 @@ import type { WorkspaceAccess } from '../../workspace-access.server'
 import { assertCanManageMembers } from '../shared/role-gates.server'
 import { assertCanManageMemberTarget } from '../shared/member-scope.server'
 import { createAuditLog } from '../audit/audit-logger.server'
-import { formatDateInTimeZone, parseDateOnly, toDateKey } from '../shared/dates'
+import { formatDateInTimeZone } from '../shared/dates'
 import type {
   memberIdSchema,
   setMemberClientBillableRateSchema,
   unsetMemberClientBillableRateSchema,
   updateMemberBillableRateSchema,
 } from '../shared/schemas'
-
-function previousDateKey(dateKey: string) {
-  const date = parseDateOnly(dateKey)
-  date.setUTCDate(date.getUTCDate() - 1)
-  return toDateKey(date)
-}
 
 function todayInWorkspace(timeZone: string) {
   return formatDateInTimeZone(new Date(), timeZone || 'UTC')
@@ -160,7 +155,7 @@ export async function setMemberClientBillableRate(
     access.workspace.id,
     data.clientId,
   )
-  const closeDate = previousDateKey(data.effectiveFrom)
+  const closeDate = addDateKeyDays(data.effectiveFrom, -1)
 
   await db
     .delete(memberClientBillableRates)
@@ -233,7 +228,7 @@ export async function unsetMemberClientBillableRate(
     access.workspace.id,
     data.clientId,
   )
-  const closeDate = previousDateKey(data.effectiveFrom)
+  const closeDate = addDateKeyDays(data.effectiveFrom, -1)
 
   await db
     .delete(memberClientBillableRates)

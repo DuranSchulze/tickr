@@ -1,3 +1,4 @@
+import { trackerKeys } from './query-keys'
 // ─────────────────────────────────────────────────────────────────────────────
 // Cross-TAB sync for time-entry data (same browser only).
 //
@@ -21,17 +22,17 @@ import type { QueryClient } from '@tanstack/react-query'
 const TASK_SYNC_CHANNEL = 'tickr:task-data-sync:v1'
 const TASK_SYNC_VERSION = 1
 
-const taskQueryRoots = new Set([
-  'tracker-state',
-  'tracker-state-lite',
-  'analytics',
-  'reports',
-  'analytics-overview',
-  'department-dashboard',
-  'department-member-detail',
-  'department-member-calendar',
-  'my-performance',
-  'workspace-activity',
+const taskQueryRoots = new Set<string>([
+  trackerKeys.state[0],
+  trackerKeys.stateLite[0],
+  trackerKeys.analyticsQueries[0],
+  trackerKeys.reportQueries[0],
+  trackerKeys.analyticsOverviews[0],
+  trackerKeys.departmentDashboards[0],
+  trackerKeys.departmentMemberDetails[0],
+  trackerKeys.departmentMemberCalendars[0],
+  trackerKeys.myPerformance[0],
+  trackerKeys.workspaceActivity[0],
 ])
 
 const taskRoutePrefixes = [

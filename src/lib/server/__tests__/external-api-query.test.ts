@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { toCursorValue } from '../integrations/external-api-cursor'
 import {
   clientsListQuerySchema,
   departmentsListQuerySchema,
@@ -163,6 +164,25 @@ describe('external API query validation', () => {
     expect(departmentsListQuerySchema.parse({ search: 'ops' })).toMatchObject({
       search: 'ops',
     })
+  })
+})
+
+describe('time entry cursor values', () => {
+  it.each([
+    ['2026-03-01 00:00:00+00', '2026-03-01T00:00:00.000000Z'],
+    ['2026-03-01 00:00:00.12+00', '2026-03-01T00:00:00.120000Z'],
+    ['2026-03-01 07:59:59.123456+08', '2026-02-28T23:59:59.123456Z'],
+    ['2026-03-01 05:30:00.000001+05:30', '2026-03-01T00:00:00.000001Z'],
+    ['2026-02-28T19:00:00.5-0500', '2026-03-01T00:00:00.500000Z'],
+  ])('converts %s to UTC without losing precision', (raw, expected) => {
+    expect(toCursorValue('startedAt', raw)).toBe(expected)
+  })
+
+  it('keeps durations and refuses unknown formats', () => {
+    expect(toCursorValue('durationSeconds', 3600)).toBe('3600')
+    expect(() =>
+      toCursorValue('startedAt', String(new Date(0).getTime())),
+    ).toThrow()
   })
 })
 

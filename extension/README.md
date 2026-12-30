@@ -117,13 +117,6 @@ removed this, add it back.
 While in the side panel, click **"Open in full app"** at the bottom of the
 panel — it opens a new tab with the full Trackly interface.
 
-### Page Context
-
-When the side panel opens, it captures the active tab's title and URL on demand
-with `chrome.scripting` and stores it in `chrome.storage.session`. This is
-available for future features like auto-filling the timer description with the
-page title.
-
 ## Build for Distribution
 
 To package the extension for the Chrome Web Store:

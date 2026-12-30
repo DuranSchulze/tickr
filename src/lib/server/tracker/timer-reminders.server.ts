@@ -138,8 +138,9 @@ async function getRunningTimers(): Promise<ReminderCandidate[]> {
  * Sends a reminder email for every running timer that has crossed one of the
  * milestone thresholds (4h, 6h, 8h) and hasn't been reminded for it yet.
  * One email per milestone per timer — if several milestones were crossed since
- * the last run, only the lowest outstanding one is sent so users never get a
- * burst of duplicate emails.
+ * the last run (for example after a missed cron run), only the highest one is
+ * sent and the lower ones are recorded as covered, so a 9-hour timer gets one
+ * "8 hours" email instead of stale "4 hours", then "6", then "8" emails.
  */
 export async function sendTimerReminders(
   now = new Date(),
@@ -200,7 +201,7 @@ export async function sendTimerReminders(
     }
 
     due++
-    const milestoneHours = dueKinds[0]
+    const milestoneHours = dueKinds[dueKinds.length - 1]
 
     try {
       await sendTimerReminderEmail({
@@ -217,20 +218,24 @@ export async function sendTimerReminders(
         taskName: timer.taskName,
         timerUrl: `${getAppUrl()}/app/time-tracker?focus=timer`,
       })
+      // Record the sent milestone and every lower one it covers.
+      const reminderDate = safeLocalParts(now, timer.timezone).dateKey
       await db
         .insert(timerReminderEmails)
-        .values({
-          timeEntryId: timer.entryId,
-          workspaceId: timer.workspaceId,
-          workspaceMemberId: timer.workspaceMemberId,
-          reminderDate: safeLocalParts(now, timer.timezone).dateKey,
-          kind: kindForHours(milestoneHours),
-          sentAt: now,
-        })
+        .values(
+          dueKinds.map((hours) => ({
+            timeEntryId: timer.entryId,
+            workspaceId: timer.workspaceId,
+            workspaceMemberId: timer.workspaceMemberId,
+            reminderDate,
+            kind: kindForHours(hours),
+            sentAt: now,
+          })),
+        )
         .onConflictDoNothing({
           target: [timerReminderEmails.timeEntryId, timerReminderEmails.kind],
         })
-      alreadySent.add(kindForHours(milestoneHours))
+      for (const hours of dueKinds) alreadySent.add(kindForHours(hours))
       sent++
     } catch (err) {
       failureCount++

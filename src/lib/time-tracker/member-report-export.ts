@@ -21,6 +21,7 @@ function toGroupedReport(report: MemberMonthlyReport): BulkReport {
         label: report.memberName,
         email: report.memberEmail,
         entries: report.entries,
+        days: report.days,
         subtotal: {
           totalSeconds: report.summary.totalSeconds,
           actualSeconds: report.summary.actualSeconds,
@@ -31,6 +32,7 @@ function toGroupedReport(report: MemberMonthlyReport): BulkReport {
         },
       },
     ],
+    holidays: report.holidays,
     summary: {
       totalSeconds: report.summary.totalSeconds,
       actualSeconds: report.summary.actualSeconds,

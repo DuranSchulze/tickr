@@ -1,3 +1,4 @@
+import { addDateKeyDays } from '#/lib/time-tracker/dates'
 import '@tanstack/react-start/server-only'
 import { sql } from 'drizzle-orm'
 import type { SQLWrapper } from 'drizzle-orm'
@@ -17,7 +18,8 @@ import type {
 } from '#/lib/time-tracker/daily-report'
 import type { DailyReportDataset } from '#/lib/time-tracker/daily-report-export'
 import type { DailyReportScope } from '#/lib/time-tracker/daily-report-link'
-import { addDateKeyDays } from '#/lib/time-tracker/timesheet'
+import { leaveDetailVariants } from '#/lib/time-tracker/leave'
+
 import { getWorkspaceDateRange } from './shared/dates'
 
 export const NO_DEPARTMENT = 'No department'
@@ -137,22 +139,25 @@ export async function loadWorkspaces(ids: string[]) {
 export const LEAVE_DECLARED = 'DAY_LEAVE_DECLARED'
 export const LEAVE_WITHDRAWN = 'DAY_LEAVE_WITHDRAWN'
 
-export function leaveDetails(date: string) {
-  return `leave:${date}`
-}
-
-/** Latest leave answer for a member and date; withdrawing reverses it. */
+/**
+ * Latest leave answer for a member and date across the legacy untyped details
+ * and the typed `leave:<date>:<TYPE>` forms; withdrawing reverses any of them.
+ */
 function onLeaveSql(
   memberId: SQLWrapper,
   workspaceId: SQLWrapper,
   date: string,
 ) {
+  const variants = leaveDetailVariants(date)
   return sql`coalesce((
     select a.action = ${LEAVE_DECLARED} from audit_logs a
     where a.workspace_id = ${workspaceId} and a.target_type = 'member'
       and a.target_id = ${memberId}
       and a.action in (${LEAVE_DECLARED}, ${LEAVE_WITHDRAWN})
-      and a.details = ${leaveDetails(date)}
+      and a.details in (${sql.join(
+        variants.map((value) => sql`${value}`),
+        sql`, `,
+      )})
     order by a.created_at desc, a.id desc limit 1
   ), false)`
 }

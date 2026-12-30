@@ -1,5 +1,6 @@
 import { memo } from 'react'
-import type { CalendarEntry } from '#/lib/server/tracker.server'
+import type { CalendarEntry } from '#/lib/time-tracker/calendar'
+import { holidayBadgeLabel, holidayTitle } from '#/lib/time-tracker/holidays'
 import { CalendarEntryChip } from './CalendarEntryChip'
 
 export const CalendarDayCell = memo(function CalendarDayCell({
@@ -8,6 +9,7 @@ export const CalendarDayCell = memo(function CalendarDayCell({
   entries,
   isCurrentMonth,
   isToday,
+  holidayName,
   formatTime,
   onSelectEntry,
   onSelectDay,
@@ -17,6 +19,8 @@ export const CalendarDayCell = memo(function CalendarDayCell({
   entries: CalendarEntry[]
   isCurrentMonth: boolean
   isToday: boolean
+  /** Holiday label (TIM-24); informational only. */
+  holidayName?: string | null
   formatTime: (seconds: number) => string
   onSelectEntry: (entry: CalendarEntry) => void
   onSelectDay: (dateKey: string) => void
@@ -33,7 +37,9 @@ export const CalendarDayCell = memo(function CalendarDayCell({
         type="button"
         onClick={() => onSelectDay(dateKey)}
         className="flex items-center justify-between gap-2 border-b border-stone/50 px-2 py-1.5 text-left transition-colors hover:bg-warm-taupe/40 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary/30"
-        aria-label={`Open ${dateKey} activity`}
+        aria-label={`Open ${dateKey} activity${
+          holidayName ? ` (${holidayTitle(holidayName)})` : ''
+        }`}
       >
         <span
           className={`flex size-7 items-center justify-center rounded-full text-sm font-black ${
@@ -46,6 +52,14 @@ export const CalendarDayCell = memo(function CalendarDayCell({
         >
           {dayNumber}
         </span>
+        {holidayName && (
+          <span
+            className="min-w-0 truncate rounded-full bg-sky-600/10 px-2 py-0.5 text-[10px] font-semibold text-sky-800 dark:text-sky-300"
+            title={holidayTitle(holidayName)}
+          >
+            {holidayBadgeLabel(holidayName)}
+          </span>
+        )}
         {entries.length > 0 && (
           <span className="shrink-0 rounded-full bg-warm-taupe px-2 py-0.5 text-[10px] font-black uppercase tracking-wide text-smoke">
             {entryLabel}

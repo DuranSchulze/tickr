@@ -99,7 +99,7 @@ export function ShareLinkPanel({
               className="shrink-0 rounded-xl p-1.5 text-smoke transition-colors hover:bg-accent hover:text-foreground"
             >
               {copied ? (
-                <Check className="size-4 text-green-500" />
+                <Check className="size-4 text-success" />
               ) : (
                 <Copy className="size-4" />
               )}
@@ -240,7 +240,7 @@ export function ShareButtonCompact({
                     className="shrink-0 rounded p-1 text-smoke transition-colors hover:bg-accent hover:text-foreground"
                   >
                     {copied ? (
-                      <Check className="size-3.5 text-green-500" />
+                      <Check className="size-3.5 text-success" />
                     ) : (
                       <Copy className="size-3.5" />
                     )}

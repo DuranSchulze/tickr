@@ -1,3 +1,4 @@
+import { trackerKeys } from './query-keys'
 import { getWorkspaceActivityFn } from '#/lib/server/tracker'
 
 export type WorkspaceActivityFilters = {
@@ -19,7 +20,7 @@ export function getWorkspaceActivityQueryKey(
 ) {
   const normalized = normalizeWorkspaceActivityFilters(filters)
   return [
-    'workspace-activity',
+    ...trackerKeys.workspaceActivity,
     normalized.departmentId ?? '',
     normalized.q ?? '',
   ] as const

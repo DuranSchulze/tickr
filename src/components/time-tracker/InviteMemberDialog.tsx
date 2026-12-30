@@ -1,3 +1,4 @@
+import { NativeSelect } from '#/components/ui/native-select'
 import { useState } from 'react'
 import { useRouter } from '@tanstack/react-router'
 import { Loader2, Mail } from 'lucide-react'
@@ -114,7 +115,6 @@ export function InviteMemberDialog({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="grid gap-4">
-          {/* Emails */}
           <label className="grid gap-1.5 text-xs font-semibold text-foreground">
             Email addresses
             <textarea
@@ -132,29 +132,30 @@ export function InviteMemberDialog({
             )}
           </label>
 
-          {/* Role + Department */}
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1.5 text-xs font-semibold text-foreground min-w-0">
               Role
-              <select
+              <NativeSelect
                 value={workspaceRoleId}
                 onChange={(e) => setWorkspaceRoleId(e.target.value)}
                 required
-                className="h-10 w-full rounded-lg border border-stone bg-eggshell px-3 text-sm text-foreground outline-none focus:border-primary"
+                containerClassName="w-full"
+                className="h-control"
               >
                 {roles.map((role) => (
                   <option key={role.id} value={role.id}>
                     {role.name}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
             <label className="grid gap-1.5 text-xs font-semibold text-foreground min-w-0">
               Department
-              <select
+              <NativeSelect
                 value={departmentId}
                 onChange={(e) => setDepartmentId(e.target.value)}
-                className="h-10 w-full rounded-lg border border-stone bg-eggshell px-3 text-sm text-foreground outline-none focus:border-primary"
+                containerClassName="w-full"
+                className="h-control"
               >
                 <option value="">Unassigned</option>
                 {departments.map((department) => (
@@ -162,7 +163,7 @@ export function InviteMemberDialog({
                     {department.name}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
           </div>
 

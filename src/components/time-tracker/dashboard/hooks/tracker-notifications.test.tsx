@@ -25,7 +25,7 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ setQueryData: vi.fn(), invalidateQueries: vi.fn() }),
 }))
-vi.mock('#/lib/time-tracker/overlap-confirmation', () => ({
+vi.mock('#/components/time-tracker/shared/overlap-confirmation', () => ({
   confirmTimeEntryOverlap: async () => true,
 }))
 vi.mock('#/lib/time-tracker/task-sync', () => ({
