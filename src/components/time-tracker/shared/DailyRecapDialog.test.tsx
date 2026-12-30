@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { ReactNode } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   cleanup,
   fireEvent,
@@ -11,24 +11,21 @@ import {
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { DailyRecapDialog } from './DailyRecapDialog'
 
-const { getRecap, setLeave, confirmMissing } = vi.hoisted(() => ({
+const { getRecap, setLeave, missingDialog } = vi.hoisted(() => ({
   getRecap: vi.fn(),
   setLeave: vi.fn(),
-  confirmMissing: vi.fn(),
+  missingDialog: vi.fn((_props: { skipDates?: unknown[] }) => null),
 }))
 
 vi.mock('#/lib/server/daily-recap', () => ({
   getDailyRecapFn: getRecap,
   setDailyLeaveFn: setLeave,
 }))
-vi.mock('#/lib/server/missing-weekday', () => ({
-  confirmMissingWeekdayFn: confirmMissing,
-}))
 vi.mock('#/lib/time-tracker/useNetworkStatus', () => ({
   useNetworkStatus: () => ({ isOnline: true }),
 }))
 vi.mock('./MissingWeekdayDialog', () => ({
-  MissingWeekdayDialog: () => null,
+  MissingWeekdayDialog: missingDialog,
 }))
 vi.mock('@tanstack/react-router', () => ({
   Link: ({
@@ -85,11 +82,25 @@ function renderDialog() {
   )
 }
 
+beforeAll(() => {
+  // jsdom has no layout APIs, which the Radix select needs to open.
+  Element.prototype.scrollIntoView = vi.fn()
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  )
+})
+
 afterEach(() => {
   cleanup()
   getRecap.mockReset()
   setLeave.mockReset()
-  confirmMissing.mockReset()
+  missingDialog.mockClear()
+  localStorage.clear()
 })
 
 describe('DailyRecapDialog leave type', () => {
@@ -104,8 +115,10 @@ describe('DailyRecapDialog leave type', () => {
     setLeave.mockResolvedValue('saved')
     renderDialog()
 
-    const select = await screen.findByLabelText<HTMLSelectElement>('Leave type')
-    expect(select.value).toBe('')
+    const select = await screen.findByRole('combobox', {
+      name: 'Leave type',
+    })
+    expect(select.textContent).toContain('Select leave type…')
 
     fireEvent.click(screen.getByRole('button', { name: 'Mark as leave' }))
     expect((await screen.findByRole('alert')).textContent).toContain(
@@ -114,7 +127,12 @@ describe('DailyRecapDialog leave type', () => {
     expect(setLeave).not.toHaveBeenCalled()
     expect(document.activeElement).toBe(select)
 
-    fireEvent.change(select, { target: { value: 'SICK_LEAVE' } })
+    fireEvent.keyDown(select, { key: 'ArrowDown' })
+    fireEvent.keyDown(
+      await screen.findByRole('option', { name: 'Sick Leave' }),
+      { key: 'Enter' },
+    )
+    expect(select.textContent).toContain('Sick Leave')
     expect(screen.queryByRole('alert')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Mark as Sick Leave' }))
 
@@ -155,6 +173,51 @@ describe('DailyRecapDialog leave type', () => {
           onLeave: false,
         },
       }),
+    )
+  })
+})
+
+describe('DailyRecapDialog closing', () => {
+  it('offers only adding time or marking leave for an unanswered day', async () => {
+    getRecap.mockResolvedValue(baseRecap)
+    renderDialog()
+
+    expect(
+      await screen.findByRole('link', { name: 'Add my time' }),
+    ).toBeTruthy()
+    expect(
+      screen.getAllByRole('button').map((button) => button.textContent),
+    ).toEqual(['Mark as leave', 'Close'])
+  })
+
+  it('does not ask again about a day that was closed unanswered', async () => {
+    getRecap.mockResolvedValue(baseRecap)
+    renderDialog()
+    fireEvent.click(await screen.findByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(setLeave).not.toHaveBeenCalled()
+
+    // Reopening the app: neither prompt may repeat the date.
+    cleanup()
+    missingDialog.mockClear()
+    renderDialog()
+    await waitFor(() => expect(missingDialog).toHaveBeenCalled())
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    // A later check-in for Saturday still skips the closed weekday.
+    cleanup()
+    getRecap.mockResolvedValue({
+      ...baseRecap,
+      date: '2026-12-26',
+      dayKind: 'saturday',
+    })
+    renderDialog()
+    fireEvent.click(await screen.findByRole('button', { name: 'Close' }))
+    await waitFor(() =>
+      expect(missingDialog.mock.lastCall?.[0].skipDates).toEqual([
+        '2026-12-26',
+        '2026-12-21',
+      ]),
     )
   })
 })

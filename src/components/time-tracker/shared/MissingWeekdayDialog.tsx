@@ -24,12 +24,12 @@ const dateLabel = new Intl.DateTimeFormat('en', {
 export function MissingWeekdayDialog({
   workspaceId,
   userId,
-  skipDate,
+  skipDates = [],
 }: {
   workspaceId: string
   userId: string
-  /** A date the morning check-in already asked about this session. */
-  skipDate?: string
+  /** Dates the morning check-in already asked about. */
+  skipDates?: Array<string | null | undefined>
 }) {
   const { isOnline } = useNetworkStatus()
   const queryClient = useQueryClient()
@@ -63,7 +63,7 @@ export function MissingWeekdayDialog({
   if (
     !isOnline ||
     !date ||
-    date === skipDate ||
+    skipDates.includes(date) ||
     dismissed.includes(dismissalKey)
   )
     return null

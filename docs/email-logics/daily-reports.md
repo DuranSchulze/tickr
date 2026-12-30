@@ -41,10 +41,10 @@ If that day is Short or has no time, the dialog asks **"Were you on leave on
   flagged. For a Monday–Friday with no entries it also stores the existing N/A
   confirmation, so the weekly department export shows the day as accounted
   for. The member can undo it.
-- **No work to log (N/A)** appears for a Monday–Friday with no time. It saves
-  the existing N/A confirmation without adding tracked hours.
-- **No, I'll add my time** opens the Timesheet for that week.
-- **Later** asks again the next time the app is opened.
+- **Add my time** opens the Timesheet for that week.
+- Closing the dialog leaves the day unanswered and does not ask about it again
+  on that browser. No N/A is recorded, so the day stays Short or No time in
+  reports.
 
 Answers are audit events (`DAY_LEAVE_DECLARED` and `DAY_LEAVE_WITHDRAWN`,
 shown under **Attendance** in Audit logs), so no new table is needed. Typed
@@ -56,7 +56,8 @@ uses `leave:<date>` so it reverses either form. Members can answer for the last
 
 The check-in shows first. After it is closed, or when there is none, the
 missing-weekday N/A prompt may ask about an earlier weekday. It never asks about
-the date the check-in covered. On a Monday, for example, the check-in covers
+the date the check-in covered, or the last weekday closed in an earlier
+check-in on that browser. On a Monday, for example, the check-in covers
 Saturday and the N/A prompt can still ask about Friday. Code:
 `src/components/time-tracker/shared/DailyRecapDialog.tsx`,
 `src/components/time-tracker/shared/MissingWeekdayDialog.tsx`, and
