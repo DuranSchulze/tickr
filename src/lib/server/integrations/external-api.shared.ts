@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { allPasswordRulesPass } from '#/lib/auth-validation'
+import { TIME_ENTRY_SORTS, parseCursorParameter } from './external-api-cursor'
 
 export const listQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
@@ -68,7 +69,7 @@ export const departmentsListQuerySchema = listQuerySchema.extend({
   sortDir: sortDirQuerySchema,
 })
 
-export const timeEntriesQuerySchema = listQuerySchema.extend({
+const timeEntryFiltersSchema = listQuerySchema.extend({
   search: searchQuerySchema,
   memberId: idQuerySchema,
   projectId: idQuerySchema,
@@ -77,14 +78,29 @@ export const timeEntriesQuerySchema = listQuerySchema.extend({
   running: booleanQuerySchema,
   startDate: z.string().datetime().optional(),
   endDate: z.string().datetime().optional(),
-  sortBy: z
-    .enum(['startedAt', 'createdAt', 'updatedAt', 'durationSeconds'])
-    .default('startedAt'),
+  sortBy: z.enum(TIME_ENTRY_SORTS).default('startedAt'),
   sortDir: sortDirQuerySchema,
 })
 
+export const timeEntriesQuerySchema = timeEntryFiltersSchema
+  .extend({
+    cursor: z.string().max(500).transform(parseCursorParameter).optional(),
+  })
+  .superRefine((query, context) => {
+    if (
+      query.cursor &&
+      (query.cursor.sortBy !== query.sortBy ||
+        query.cursor.sortDir !== query.sortDir)
+    ) {
+      context.addIssue({
+        code: 'custom',
+        message: 'cursor must be used with the same sortBy and sortDir.',
+      })
+    }
+  })
+
 /** Personal requests deliberately have a stricter date contract than service keys. */
-export const personalTimeEntriesQuerySchema = timeEntriesQuerySchema
+export const personalTimeEntriesQuerySchema = timeEntryFiltersSchema
   .extend({
     userId: z.string().trim().min(1).max(255).optional(),
     workspaceId: z.string().trim().min(1).max(30).optional(),
@@ -181,6 +197,27 @@ export function listPayload<T>(data: T[], query: ListQuery, total: number) {
       total,
       totalPages,
       hasMore: query.page < totalPages,
+    },
+  }
+}
+
+/**
+ * Time entries accept `page` or `cursor`. Both report the exact total and a
+ * `nextCursor`; a cursor request has no page number.
+ */
+export function timeEntriesPayload<T>(
+  result: { data: T[]; total: number; nextCursor: string | null },
+  query: TimeEntriesQuery,
+) {
+  const { data, pagination } = listPayload(result.data, query, result.total)
+  return {
+    data,
+    pagination: {
+      ...pagination,
+      ...(query.cursor
+        ? { page: null, hasMore: result.nextCursor !== null }
+        : {}),
+      nextCursor: result.nextCursor,
     },
   }
 }

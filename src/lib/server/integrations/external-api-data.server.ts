@@ -37,6 +37,8 @@ import {
   formatTimeOfDayInTimeZone,
   getWorkspaceDateRange,
 } from '../tracker/shared/dates'
+import { encodeTimeEntryCursor, toCursorValue } from './external-api-cursor'
+import type { TimeEntryCursor } from './external-api-cursor'
 import type {
   ClientsListQuery,
   DepartmentsListQuery,
@@ -561,6 +563,20 @@ const TIME_ENTRY_SORT_COLUMNS = {
   durationSeconds: timeEntries.durationSeconds,
 } as const
 
+/** Entries after the cursor, in the list's order: sort column, then id. */
+function afterCursor(cursor: TimeEntryCursor) {
+  const column = TIME_ENTRY_SORT_COLUMNS[cursor.sortBy]
+  const value =
+    cursor.sortBy === 'durationSeconds'
+      ? sql`${cursor.value}::int`
+      : sql`${cursor.value}::timestamptz`
+  const afterId = sql`${timeEntries.id} > ${cursor.id}`
+  // The first comparison is redundant, but lets Postgres seek in an index.
+  return cursor.sortDir === 'desc'
+    ? sql`${column} <= ${value} and (${column} < ${value} or ${afterId})`
+    : sql`${column} >= ${value} and (${column} > ${value} or ${afterId})`
+}
+
 export async function listExternalTimeEntries(
   workspaceId: string,
   query: TimeEntriesQuery,
@@ -593,10 +609,15 @@ export async function listExternalTimeEntries(
       : undefined,
   ].filter(Boolean)
 
-  const [rows, [countRow]] = await Promise.all([
+  const [fetched, [countRow]] = await Promise.all([
     db
       .select({
         entry: externalTimeEntryColumns,
+        // Undecoded, so timestamps keep their microseconds. Do not format it in
+        // SQL: Postgres would do that for every row the page skips.
+        cursorValue: sql<
+          string | number
+        >`${TIME_ENTRY_SORT_COLUMNS[query.sortBy]}`,
         memberName: users.name,
         memberEmail: workspaceMembers.email,
         projectName: projects.name,
@@ -612,18 +633,36 @@ export async function listExternalTimeEntries(
       .leftJoin(projects, eq(timeEntries.projectId, projects.id))
       .leftJoin(clients, eq(projects.clientId, clients.id))
       .leftJoin(projectTasks, eq(timeEntries.taskId, projectTasks.id))
-      .where(and(...conditions))
+      .where(
+        and(
+          ...conditions,
+          query.cursor ? afterCursor(query.cursor) : undefined,
+        ),
+      )
       .orderBy(
         orderByColumn(TIME_ENTRY_SORT_COLUMNS[query.sortBy], query.sortDir),
         asc(timeEntries.id),
       )
-      .limit(p.limit)
-      .offset(p.offset),
+      // One extra row shows whether another page follows.
+      .limit(p.limit + 1)
+      .offset(query.cursor ? 0 : p.offset),
     db
       .select({ count: sql<number>`count(*)::int` })
       .from(timeEntries)
       .where(and(...conditions)),
   ])
+
+  const rows = fetched.slice(0, p.limit)
+  const lastRow = rows.at(-1)
+  const nextCursor =
+    fetched.length > p.limit && lastRow
+      ? encodeTimeEntryCursor({
+          sortBy: query.sortBy,
+          sortDir: query.sortDir,
+          value: toCursorValue(query.sortBy, lastRow.cursorValue),
+          id: lastRow.entry.id,
+        })
+      : null
 
   const tagRows =
     rows.length > 0
@@ -667,6 +706,7 @@ export async function listExternalTimeEntries(
       updatedAt: row.entry.updatedAt.toISOString(),
     })),
     total: countRow?.count ?? 0,
+    nextCursor,
   }
 }
 

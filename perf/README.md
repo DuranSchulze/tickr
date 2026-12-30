@@ -102,3 +102,51 @@ database, and catches the most common performance regression. It does not measur
 Those are real gaps. API latency and load testing in particular would need a live
 database and seeded fixtures, and `package.json`'s `db:seed` currently points at
 `src/db/seed.ts`, which does not exist. Adding them is a separate, larger piece of work.
+
+## Public API response times
+
+`pnpm perf:api` times every `/api/v1` data endpoint through its real handler and
+API-key authentication. It takes one to two minutes, needs no build, database, or
+secrets, and is not part of `pnpm test` or CI. It never connects to a real database:
+it runs the migrations in an in-memory Postgres (PGlite) with 100,000 time entries,
+5,000 tasks, 1,000 projects, and 200 members in one workspace.
+
+Use it to compare requests, or the same request before and after a change. It does not
+predict production latency: there is no network, and PGlite differs from a Postgres
+server. **Round trips** matters most for production, because each one adds a full
+network wait to the database. Run it on its own; other work on the machine skews it.
+
+### Baseline (2026-12-30, before any TIM-27 API changes)
+
+Medians of 20 requests, from the second of two runs.
+
+| Request                                 | Median ms | Round trips | Why                                    |
+| --------------------------------------- | --------: | ----------: | -------------------------------------- |
+| Members, clients, projects, tasks, tags |   4 to 10 |      3 to 4 |                                        |
+| Time entries, one member and month      |       9.0 |           4 |                                        |
+| Time entries, first page                |      32.6 |           4 | Mostly the exact count                 |
+| Time entries, page 1,000                |     174.8 |           4 | Reads and discards 49,950 rows         |
+| Time entries, last page                 |     358.0 |           4 | Reads and discards 99,950 rows         |
+| Time entries, search with no match      |     223.5 |           3 | Row and count queries scan every entry |
+| Time entries, sorted by duration        |     185.8 |           4 | Full scan and sort                     |
+| Time entries, sorted by created date    |     185.2 |           4 | Full scan and sort                     |
+
+An API-key request spends its first two round trips on authentication: reading the
+key, then saving when it was last used.
+
+### After cursor paging and fewer key writes (2026-12-30)
+
+| Request                              | Before ms | After ms | Round trips |
+| ------------------------------------ | --------: | -------: | ----------: |
+| Page 1,000, read with `cursor`       |     174.8 |     30.6 |      4 to 3 |
+| Last page, read with `cursor`        |     358.0 |     32.9 |      4 to 3 |
+| Page 1,000 by created date, `cursor` |         - |     94.3 |           3 |
+| Last page, read with `page`          |     358.0 |    358.9 |      4 to 3 |
+
+Most API-key requests now make one round trip fewer, because the last-used time is
+saved at most once a minute per key. Most of the remaining cursor time is the exact
+count. Requests that use `page` take the same time as before.
+
+Set `API_PERF_ONLY` to a regular expression to measure matching requests only, for
+example `API_PERF_ONLY=cursor`. Compare before and after runs back to back: timings on
+the same machine have varied by more than 50% when it was busy.

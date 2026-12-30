@@ -93,6 +93,8 @@ function seed(source: Record<string, Row[]> = {}) {
   state.sqlFields.tagIds = (ctx) => tagIdsFor(fixture, ctx.time_entries?.id)
   state.sqlFields.startedAt = (ctx) =>
     (ctx.time_entries.startedAt as Date).toISOString().replace('Z', '000Z')
+  // Selected by the external time-entry list for its paging cursor.
+  state.sqlFields.cursorValue = state.sqlFields.startedAt
 }
 
 const on = (table: string) => state.statements.filter((s) => s.table === table)

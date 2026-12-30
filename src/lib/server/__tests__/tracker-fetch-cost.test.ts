@@ -79,6 +79,8 @@ function seed(source: Record<string, Row[]>) {
   state.sqlFields.tagIds = (ctx) => tagIdsFor(fixture, ctx.time_entries?.id)
   state.sqlFields.startedAt = (ctx) =>
     (ctx.time_entries.startedAt as Date).toISOString().replace('Z', '000Z')
+  // Selected by the external time-entry list for its paging cursor.
+  state.sqlFields.cursorValue = state.sqlFields.startedAt
 }
 
 // Manila calendar day 2026-11-30 → [2026-11-29T16:00Z, 2026-11-30T16:00Z).
@@ -133,17 +135,21 @@ const SCENARIOS: Scenario[] = [
   },
   {
     name: 'listExternalTimeEntries',
-    run: () => {
+    run: async () => {
       const sorted = byStartDesc(fixture.entries)
       seed({
         time_entries: sorted,
         time_entry_tags: linksFor(sorted.slice(0, 50)),
       })
       state.aggregates.count = () => fixture.entries.length
-      return external.listExternalTimeEntries(WORKSPACE_ID, {
-        ...listQuery,
-        sortBy: 'startedAt',
-      } as never)
+      // Added by TIM-27; everything else must still match the original hash.
+      const { nextCursor, ...original } =
+        await external.listExternalTimeEntries(WORKSPACE_ID, {
+          ...listQuery,
+          sortBy: 'startedAt',
+        } as never)
+      expect(nextCursor).toEqual(expect.any(String))
+      return original
     },
   },
   {

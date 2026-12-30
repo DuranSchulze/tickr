@@ -274,6 +274,29 @@ List endpoints support these query parameters:
 | ----------- | -------------------------------------------------- |
 | `startDate` | Optional ISO datetime lower bound for `startedAt`. |
 | `endDate`   | Optional ISO datetime upper bound for `startedAt`. |
+| `cursor`    | Optional. Continues from the previous response.    |
+
+#### Reading many time entries
+
+Use `cursor` instead of `page` to read a long list, such as a full export or sync. High page numbers get slower because the database must read past every earlier entry; a cursor continues from where the last response ended.
+
+1. Send your first request with the filters, sorting, and `limit` you want, without `page` or `cursor`.
+2. Read `pagination.nextCursor` from the response.
+3. Send the same request again with `cursor` set to that value.
+4. Repeat until `nextCursor` is `null`.
+
+```bash
+curl -G -H "Authorization: Bearer tickr_your_api_key_here" \
+  --data-urlencode "limit=100" \
+  --data-urlencode "cursor=$NEXT_CURSOR" \
+  "http://localhost:3000/api/v1/time-entries"
+```
+
+- Treat the cursor as an opaque value: do not build or edit it.
+- Keep the same filters, `sortBy`, and `sortDir`. A changed sort returns `400`.
+- `cursor` and `page` cannot be combined. In cursor responses, `pagination.page` is `null`; `total` is still exact.
+- New entries do not make a cursor repeat or skip existing ones. An entry whose sort value changes while you read can move, so prefer `startedAt` or `createdAt` over `updatedAt`.
+- User JWTs do not support `cursor`; use `page`.
 
 Example:
 
@@ -539,7 +562,7 @@ List endpoints return:
 }
 ```
 
-The `pagination` object always includes `total` (matching records after filters) and `totalPages`, so integrators can render page controls or build cursor loops without extra requests.
+The `pagination` object always includes `total` (matching records after filters) and `totalPages`, so integrators can render page controls without extra requests. `GET /api/v1/time-entries` with an API key or developer JWT also returns `nextCursor`; see [Reading many time entries](#reading-many-time-entries).
 
 Error responses return:
 

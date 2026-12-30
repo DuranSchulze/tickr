@@ -28,6 +28,7 @@ import {
   tasksListQuerySchema,
   timeEntriesQuerySchema,
   personalTimeEntriesQuerySchema,
+  timeEntriesPayload,
 } from './external-api.shared'
 import type { ExternalApiContext } from './external-api-auth.server'
 import type { ListQuery, MembersListQuery } from './external-api.shared'
@@ -470,6 +471,13 @@ export async function handleTimeEntriesRequest(
     const context = await requireExternalApiKey(request)
     const input = queryObject(request)
     if (context.userId !== null) {
+      if ('cursor' in input) {
+        throw new ExternalApiError(
+          400,
+          'invalid_query',
+          'cursor is not available for user JWTs. Use page and limit.',
+        )
+      }
       const parsed = personalTimeEntriesQuerySchema.safeParse(input)
       if (!parsed.success) return validationError(parsed.error)
       if (parsed.data.userId && parsed.data.userId !== context.userId) {
@@ -500,6 +508,13 @@ export async function handleTimeEntriesRequest(
         'userId, workspaceId, and date require a user JWT.',
       )
     }
+    if ('cursor' in input && 'page' in input) {
+      throw new ExternalApiError(
+        400,
+        'invalid_query',
+        'Use cursor or page, not both.',
+      )
+    }
     const parsed = timeEntriesQuerySchema.safeParse(input)
     if (!parsed.success) return validationError(parsed.error)
     const { listExternalTimeEntries } =
@@ -508,7 +523,7 @@ export async function handleTimeEntriesRequest(
       context.workspaceId,
       parsed.data,
     )
-    return jsonResponse(listPayload(result.data, parsed.data, result.total))
+    return jsonResponse(timeEntriesPayload(result, parsed.data))
   } catch (error) {
     return externalApiErrorResponse(error)
   }
